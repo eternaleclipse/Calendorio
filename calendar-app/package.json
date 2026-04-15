@@ -1,0 +1,15 @@
+{
+  "name": "calendorio",
+  "version": "0.1.0",
+  "description": "Calendorio - a self-contained calendar app with JSON file storage and external sync",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "vitest": "^3.1.0"
+  }
+}

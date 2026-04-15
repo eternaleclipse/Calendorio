@@ -1,0 +1,143 @@
+const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/**
+ * Get Monday-based weekday index (0=Mon, 6=Sun).
+ */
+export function weekday(date) {
+  return (date.getDay() + 6) % 7;
+}
+
+/**
+ * Get the start of the week (Monday) for a given date, respecting weekStartDay.
+ * @param {Date} date
+ * @param {number} weekStartDay - 0=Monday, 6=Sunday
+ * @returns {Date}
+ */
+export function startOfWeek(date, weekStartDay = 0) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  const dayIdx = weekday(d);
+  const diff = (dayIdx - weekStartDay + 7) % 7;
+  d.setDate(d.getDate() - diff);
+  return d;
+}
+
+/**
+ * Add days to a date.
+ */
+export function addDays(date, n) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+
+/**
+ * Check if two dates are the same calendar day.
+ */
+export function isSameDay(a, b) {
+  return a.getFullYear() === b.getFullYear()
+    && a.getMonth() === b.getMonth()
+    && a.getDate() === b.getDate();
+}
+
+/**
+ * Check if a date is today.
+ */
+export function isToday(date) {
+  return isSameDay(date, new Date());
+}
+
+/**
+ * Format time as HH:MM.
+ * @param {Date} date
+ * @param {'24h'|'12h'} format
+ */
+export function formatTime(date, format = '24h') {
+  const h = date.getHours();
+  const m = date.getMinutes();
+  if (format === '12h') {
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+  }
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/**
+ * Format a date for display: "April 2026" or "Apr 7 – 13, 2026".
+ */
+export function formatMonthYear(date) {
+  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+export function formatWeekRange(startDate, days = 7) {
+  const end = addDays(startDate, days - 1);
+  const sMonth = MONTH_NAMES[startDate.getMonth()];
+  const eMonth = MONTH_NAMES[end.getMonth()];
+  if (startDate.getMonth() === end.getMonth()) {
+    return `${sMonth} ${startDate.getDate()} \u2013 ${end.getDate()}, ${end.getFullYear()}`;
+  }
+  return `${sMonth} ${startDate.getDate()} \u2013 ${eMonth} ${end.getDate()}, ${end.getFullYear()}`;
+}
+
+export function formatDayHeader(date) {
+  return `${MONTH_NAMES[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+}
+
+/**
+ * Short weekday name.
+ */
+export function weekdayShort(date) {
+  return WEEKDAY_SHORT[weekday(date)];
+}
+
+/**
+ * ISO week number.
+ */
+export function weekNumber(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+
+/**
+ * Parse an ISO datetime-local string into a Date.
+ */
+export function parseLocalISO(str) {
+  if (!str) return null;
+  return new Date(str);
+}
+
+/**
+ * Convert a Date to ISO datetime-local string (YYYY-MM-DDTHH:MM).
+ */
+export function toLocalISO(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const h = String(date.getHours()).padStart(2, '0');
+  const min = String(date.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${d}T${h}:${min}`;
+}
+
+/**
+ * Convert a Date to ISO date string (YYYY-MM-DD).
+ */
+export function toDateISO(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Get minutes since midnight for a date.
+ */
+export function minutesSinceMidnight(date) {
+  return date.getHours() * 60 + date.getMinutes();
+}

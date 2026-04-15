@@ -1,0 +1,205 @@
+import { el, clearChildren } from '../util/dom.js';
+import { startOfWeek, addDays, weekdayShort, isToday, isSameDay, formatMonthYear } from '../util/date.js';
+import { getContrastColor } from '../util/color.js';
+import { state } from '../state.js';
+
+const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/**
+ * Render the month view -- a grid of weeks showing event indicators.
+ * Two modes: 'all' (show all events) and 'allday' (show only all-day events).
+ *
+ * @param {HTMLElement} container - #calendar-container
+ * @param {Object} callbacks - { onEventClick, onDayClick }
+ * @returns {{ update, destroy, getTitle, render }}
+ */
+export function createMonthView(container, callbacks = {}) {
+  let currentMonth = null;
+  let cellMap = new Map();
+  let mode = state.get('monthViewMode') || 'all'; // 'all' or 'allday'
+
+  function dateKey(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function render() {
+    clearChildren(container);
+    cellMap.clear();
+
+    const anchorDate = state.get('currentDate');
+    currentMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+
+    const settings = state.get('settings');
+    const weekStartDay = settings.week_start_day || 0;
+
+    // Mode toggle bar
+    const toggleBar = el('div', { class: 'month-mode-bar' });
+    const allBtn = el('button', {
+      class: `btn month-mode-btn${mode === 'all' ? ' active' : ''}`,
+      textContent: 'All Events',
+      onClick: () => { mode = 'all'; state.set('monthViewMode', 'all'); render(); },
+    });
+    const alldayBtn = el('button', {
+      class: `btn month-mode-btn${mode === 'allday' ? ' active' : ''}`,
+      textContent: 'All-Day Only',
+      onClick: () => { mode = 'allday'; state.set('monthViewMode', 'allday'); render(); },
+    });
+    toggleBar.appendChild(allBtn);
+    toggleBar.appendChild(alldayBtn);
+
+    // Build the grid of weeks
+    const gridStart = startOfWeek(currentMonth, weekStartDay);
+    const lastDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
+    const gridEndMin = startOfWeek(lastDay, weekStartDay);
+    const numWeeks = Math.ceil((addDays(gridEndMin, 7) - gridStart) / (7 * 86400000));
+
+    const grid = el('div', { class: 'month-grid' });
+
+    // Weekday header row
+    const headerRow = el('div', { class: 'month-header-row' });
+    for (let i = 0; i < 7; i++) {
+      const dayIdx = (weekStartDay + i) % 7;
+      headerRow.appendChild(el('div', {
+        class: 'month-weekday-header',
+        textContent: WEEKDAY_HEADERS[dayIdx],
+      }));
+    }
+    grid.appendChild(headerRow);
+
+    // Week rows
+    for (let w = 0; w < numWeeks; w++) {
+      const weekRow = el('div', { class: 'month-week-row' });
+      for (let d = 0; d < 7; d++) {
+        const dayDate = addDays(gridStart, w * 7 + d);
+        const isCurrentMonth = dayDate.getMonth() === currentMonth.getMonth();
+        const today = isToday(dayDate);
+        const isCurrent = isSameDay(dayDate, anchorDate);
+
+        const cell = el('div', {
+          class: [
+            'month-day-cell',
+            isCurrentMonth ? '' : 'other-month',
+            today ? 'today' : '',
+            isCurrent ? 'current-day' : '',
+          ].filter(Boolean).join(' '),
+        });
+
+        const dayNum = el('div', {
+          class: 'month-day-number',
+          textContent: String(dayDate.getDate()),
+        });
+        cell.appendChild(dayNum);
+
+        const eventsContainer = el('div', { class: 'month-day-events' });
+        cell.appendChild(eventsContainer);
+
+        const capturedDate = new Date(dayDate);
+        cell.addEventListener('click', () => {
+          if (callbacks.onDayClick) {
+            callbacks.onDayClick(capturedDate);
+          } else {
+            state.set('currentDate', capturedDate);
+            state.set('currentView', 'day');
+          }
+        });
+
+        weekRow.appendChild(cell);
+        cellMap.set(dateKey(dayDate), { cell, eventsContainer, dayDate: capturedDate });
+      }
+      grid.appendChild(weekRow);
+    }
+
+    container.appendChild(toggleBar);
+    container.appendChild(grid);
+    container.classList.add('month-view-container');
+
+    populateEvents();
+  }
+
+  function populateEvents() {
+    for (const { eventsContainer } of cellMap.values()) {
+      clearChildren(eventsContainer);
+    }
+
+    // Use getVisibleEvents for the full month range (handles recurrence expansion)
+    const gridDates = [...cellMap.values()];
+    if (gridDates.length === 0) return;
+    const rangeStart = new Date(gridDates[0].dayDate);
+    rangeStart.setHours(0, 0, 0, 0);
+    const lastDate = gridDates[gridDates.length - 1].dayDate;
+    const rangeEnd = new Date(lastDate);
+    rangeEnd.setHours(23, 59, 59, 999);
+
+    const events = state.getVisibleEvents(rangeStart, rangeEnd);
+
+    for (const event of events) {
+      // Filter by mode
+      if (mode === 'allday' && !event.all_day) continue;
+
+      const eventStart = new Date(event.start);
+      const key = dateKey(eventStart);
+      const entry = cellMap.get(key);
+      if (!entry) continue;
+
+      const color = state.resolveEventColor(event);
+      const indicator = el('div', {
+        class: 'month-event-indicator',
+        title: event.title,
+      });
+
+      if (event.all_day) {
+        indicator.classList.add('all-day');
+        indicator.textContent = event.title || '(no title)';
+        indicator.style.backgroundColor = color;
+        indicator.style.color = getContrastColor(color);
+      } else {
+        const dot = el('span', {
+          class: 'month-event-dot',
+          style: { backgroundColor: color },
+        });
+        const label = el('span', {
+          class: 'month-event-label',
+          textContent: formatShortTime(eventStart) + ' ' + (event.title || ''),
+        });
+        indicator.appendChild(dot);
+        indicator.appendChild(label);
+      }
+
+      // Event modifiers
+      if (event.uncertain) indicator.classList.add('uncertain');
+      if (event.background) indicator.classList.add('background-event');
+
+      indicator.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (callbacks.onEventClick) callbacks.onEventClick(event);
+      });
+
+      entry.eventsContainer.appendChild(indicator);
+    }
+  }
+
+  function update() {
+    populateEvents();
+  }
+
+  function destroy() {
+    cellMap.clear();
+    container.classList.remove('month-view-container');
+  }
+
+  function getTitle() {
+    if (!currentMonth) return '';
+    return formatMonthYear(currentMonth);
+  }
+
+  render();
+
+  return { update, destroy, getTitle, render };
+}
+
+function formatShortTime(date) {
+  const h = date.getHours();
+  const m = date.getMinutes();
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+

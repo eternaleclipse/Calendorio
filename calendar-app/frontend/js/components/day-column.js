@@ -1,0 +1,249 @@
+import { el, clearChildren } from '../util/dom.js';
+import { isSameDay, minutesSinceMidnight, toLocalISO } from '../util/date.js';
+import { resolveTime } from '../util/time-calc.js';
+import { layoutOverlapping } from '../util/overlap.js';
+import { renderHourLines, renderNowLine, minutesToPx } from './time-grid.js';
+import { renderEventBlock, renderAllDayBlock } from './event-block.js';
+import { state } from '../state.js';
+
+/**
+ * Try to split a single event around overlapping break events.
+ * Only applies to duration-defined events (defined_by includes 'duration').
+ * Returns null if the event isn't split, or an array of segment objects.
+ *
+ * @param {Object} event - a resolved event with start/end as Dates
+ * @param {Array} breakEvents - all break events with resolved start/end
+ * @returns {Array|null} segments or null
+ */
+function splitEventByBreaks(event, breakEvents) {
+  const db = event.defined_by;
+  if (!db.includes('duration')) return null;
+
+  const eStart = event.start.getTime();
+  const eEnd = event.end.getTime();
+  const overlapping = breakEvents.filter(b =>
+    b.start.getTime() < eEnd && b.end.getTime() > eStart
+  ).sort((a, b) => a.start.getTime() - b.start.getTime());
+
+  if (overlapping.length === 0) return null;
+
+  const totalDurationMs = (event.duration_minutes || ((eEnd - eStart) / 60000)) * 60000;
+  let activeRemainingMs = totalDurationMs;
+  let cursor = eStart;
+  const rawSegments = [];
+
+  for (const brk of overlapping) {
+    const brkStart = brk.start.getTime();
+    const brkEnd = brk.end.getTime();
+
+    if (cursor < brkStart && activeRemainingMs > 0) {
+      const segMs = Math.min(brkStart - cursor, activeRemainingMs);
+      rawSegments.push({ segStart: new Date(cursor), segEnd: new Date(cursor + segMs) });
+      activeRemainingMs -= segMs;
+    }
+    cursor = Math.max(cursor, brkEnd);
+  }
+
+  if (activeRemainingMs > 0) {
+    rawSegments.push({ segStart: new Date(cursor), segEnd: new Date(cursor + activeRemainingMs) });
+  }
+
+  if (rawSegments.length <= 1) return null; // No actual split occurred
+
+  return rawSegments.map((seg, i) => ({
+    ...event,
+    start: seg.segStart,
+    end: seg.segEnd,
+    duration_minutes: (seg.segEnd - seg.segStart) / 60000,
+    defined_by: ['start', 'end'],
+    _isSegment: true,
+    _segmentIndex: i,
+    _totalSegments: rawSegments.length,
+    _parentId: event.id,
+  }));
+}
+
+/**
+ * Render thin connector lines between segments of the same split event.
+ * The connector is a thin colored bar on the left edge spanning the gap.
+ */
+function renderSegmentConnectors(laidEvents, columnEl, dayDate) {
+  const dayStart = new Date(dayDate);
+  dayStart.setHours(0, 0, 0, 0);
+
+  // Group segments by parent event ID
+  const segmentGroups = new Map();
+  for (const item of laidEvents) {
+    if (item._isSegment && item._parentId) {
+      if (!segmentGroups.has(item._parentId)) segmentGroups.set(item._parentId, []);
+      segmentGroups.get(item._parentId).push(item);
+    }
+  }
+
+  for (const [parentId, segments] of segmentGroups) {
+    if (segments.length < 2) continue;
+    segments.sort((a, b) => a._segmentIndex - b._segmentIndex);
+
+    const color = state.resolveEventColor(segments[0]);
+    const widthPercent = 100 / segments[0].totalColumns;
+    const leftPercent = segments[0].column * widthPercent;
+
+    // Draw a connector between each consecutive pair of segments
+    for (let i = 0; i < segments.length - 1; i++) {
+      const endOfSeg = segments[i].end;
+      const startOfNext = segments[i + 1].start;
+      const topMin = minutesSinceMidnight(endOfSeg);
+      const bottomMin = minutesSinceMidnight(startOfNext);
+      if (bottomMin <= topMin) continue;
+
+      const connector = el('div', {
+        class: 'segment-connector',
+        style: {
+          position: 'absolute',
+          top: `${minutesToPx(topMin)}px`,
+          height: `${minutesToPx(bottomMin - topMin)}px`,
+          left: `calc(${leftPercent}%)`,
+          width: '3px',
+          backgroundColor: color,
+          opacity: '0.5',
+          zIndex: '9',
+          borderRadius: '0 0 1px 1px',
+          pointerEvents: 'none',
+        },
+      });
+      columnEl.appendChild(connector);
+    }
+  }
+}
+
+/**
+ * Render a single day column with events.
+ *
+ * @param {Date} day - the date for this column
+ * @param {Object} callbacks - { onEventClick, onSlotClick }
+ * @returns {{ column: HTMLElement, allDayCell: HTMLElement, update: Function }}
+ */
+export function createDayColumn(day, callbacks = {}, { totalHours = 24 } = {}) {
+  const column = el('div', { class: 'day-column', dataset: { date: day.toISOString() } });
+  const allDayCell = el('div', { class: 'all-day-cell' });
+
+  // Click on empty space in all-day row = create all-day event
+  allDayCell.addEventListener('click', (e) => {
+    if (e.target.closest('.event-block')) return;
+    if (callbacks.onAllDayClick) {
+      callbacks.onAllDayClick(day);
+    }
+  });
+
+  renderHourLines(column, totalHours);
+
+  // Click on empty space = create event at that time
+  column.addEventListener('click', (e) => {
+    if (e.target.closest('.event-block')) return;
+    const rect = column.getBoundingClientRect();
+    const y = e.clientY - rect.top + column.parentElement.scrollTop;
+    const pxPerMin = parseFloat(getComputedStyle(document.documentElement)
+      .getPropertyValue('--px-per-minute'));
+    const minutes = Math.floor(y / pxPerMin);
+    // Snap to 15 min
+    const snapped = Math.round(minutes / 15) * 15;
+    if (callbacks.onSlotClick) {
+      callbacks.onSlotClick(day, snapped);
+    }
+  });
+
+  let nowLineEl = null;
+  let nowLineInterval = null;
+
+  function update() {
+    // Remove old events, connectors, and now-line
+    column.querySelectorAll('.event-block, .segment-connector, .now-line').forEach(el => el.remove());
+    clearChildren(allDayCell);
+
+    const dayStart = new Date(day);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(day);
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const allEvents = state.getVisibleEvents(dayStart, dayEnd);
+
+    const timedEvents = [];
+    const allDayEvents = [];
+
+    for (const event of allEvents) {
+      if (event.all_day) {
+        allDayEvents.push(event);
+      } else {
+        const resolved = resolveTime(event);
+        timedEvents.push({ ...event, start: resolved.start, end: resolved.end });
+      }
+    }
+
+    // Separate break events from non-break events
+    const breakEvents = timedEvents.filter(e => e.is_break);
+    const nonBreakEvents = timedEvents.filter(e => !e.is_break);
+
+    // Run overlap layout on ORIGINAL non-break events (before splitting)
+    const laid = layoutOverlapping(nonBreakEvents);
+
+    // Now split duration-defined events into visual segments, inheriting parent's column
+    const visualItems = [];
+    for (const item of laid) {
+      const segments = splitEventByBreaks(item, breakEvents);
+      if (segments) {
+        // Event was split — add segments with parent's column assignment
+        for (const seg of segments) {
+          seg.column = item.column;
+          seg.totalColumns = item.totalColumns;
+          visualItems.push(seg);
+        }
+      } else {
+        // Event not split — render as-is
+        visualItems.push(item);
+      }
+    }
+
+    // Render break events with full width (they represent time gaps across all events)
+    for (const brk of breakEvents) {
+      visualItems.push({ ...brk, _isBreak: true, column: 0, totalColumns: 1 });
+    }
+
+    // Render all visual items
+    for (const item of visualItems) {
+      const block = renderEventBlock(item, item.column, item.totalColumns, day, {
+        onClick: callbacks.onEventClick,
+      });
+      column.appendChild(block);
+    }
+
+    // Render connectors between segments of the same event
+    renderSegmentConnectors(visualItems, column, day);
+
+    // All-day events
+    for (const event of allDayEvents) {
+      allDayCell.appendChild(renderAllDayBlock(event, {
+        onClick: callbacks.onEventClick,
+      }));
+    }
+
+    // Now line
+    renderNowLine(column, day);
+  }
+
+  function startNowLineUpdates() {
+    // Update now line every minute
+    nowLineInterval = setInterval(() => {
+      column.querySelectorAll('.now-line').forEach(el => el.remove());
+      renderNowLine(column, day);
+    }, 60000);
+  }
+
+  function destroy() {
+    if (nowLineInterval) clearInterval(nowLineInterval);
+  }
+
+  startNowLineUpdates();
+  update();
+
+  return { column, allDayCell, update, destroy };
+}

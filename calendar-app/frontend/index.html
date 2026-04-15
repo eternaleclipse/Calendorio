@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendorio</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/calendar.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+  <div id="app">
+    <div id="sync-banner" class="sync-banner hidden">
+      <span>External changes detected</span>
+      <button id="sync-refresh-btn">Refresh</button>
+      <button id="sync-dismiss-btn">Dismiss</button>
+    </div>
+    <header id="header-bar"></header>
+    <div id="main-layout">
+      <aside id="group-panel" class="sidebar"></aside>
+      <main id="calendar-container"></main>
+    </div>
+  </div>
+  <div id="modal-overlay" class="modal-overlay hidden"></div>
+  <!-- SVG filter for uncertain/wobbly event edges -->
+  <svg style="position:absolute;width:0;height:0;pointer-events:none">
+    <defs>
+      <filter id="wobbly-edge">
+        <feTurbulence type="turbulence" baseFrequency="0.04 0.06" numOctaves="3" seed="2" result="turbulence"/>
+        <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

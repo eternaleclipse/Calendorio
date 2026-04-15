@@ -1,0 +1,296 @@
+# Calendorio - The Power-User's Local Calendar
+
+This document presents the design principles - both code design, and UI & UX design
+
+## Core Philosophy
+
+1. **Basic Code Infrastructure.** The calendar is a simple html-css-js page. This keeps it simple, clean, and portable.
+No transpilation, no bundling, no package-manager-managed frontend dependencies.
+
+2. **Fully local.** Each device (Focusing on Arch-i3wm and Android) runs the complete app with no server, no network, no external dependencies at runtime.
+All data lives in local JSON files.
+Synchronization between devices is handled by an external program (e.g. Syncthing or Dropbox) -- the app neither knows nor cares how files get synced.
+
+3. **Extension Support.** The core will be as slim as possible, with extensive hooks and extensions support. Many features will come as extensions, shipped in the base app.
+
+4. **Everything controllable by keyboard.** For PC, the mouse should not be necessary. Every action, navigation, and editing operation has a keyboard shortcut. Keyboard shortcuts are the primary interface; mouse is the secondary/alternative interface.
+
+5. **Factorio style GUIs.**
+- Any GUI popup should be movable.
+- Any GUI with a list of items should have a search box.
+- "CTRL+F" should focus the search box
+- "esc" should de-focus the search box, or close the popup (depending on whether the search box was focused). (On android - "esc" is replaced with the "back" button)
+
+### Core Philosophy - Extra Details
+
+1.1. **Storage abstraction.** The calendar code talks to `storage.js`, which talks to a platform backend (`preload.js` on Electron, Capacitor plugin on Android). Swapping platforms means writing a new backend, not touching the calendar code.
+1.2. **Notification abstraction.** The calendar code calls `notify(message, options)`, which is implemented by the platform backend. This allows native notifications on each platform without coupling the calendar logic to any specific API.
+
+2.1 **Local data storage - synchable.** Everything should be stored in datastructures that are easy to sync/merge. That is, `.json`, `.ini`, `.txt`.
+2.1 **Local data storage - movable.** The `settings.json` file location should be configurable in the "build" (i.e. hardcoded in `storage.js`). The data folder should be configurable in the settings.
+
+4.1. **Keyboard shortcuts are customizable.** Each action can have multiple shortcuts assigned (append, not replace). Users can add, remove, and reset shortcuts via a dedicated settings dialog. Fine-grained and configurable-step variants exist side by side (e.g. "move 5 min" and "move by configurable step").
+
+5.1. **Factorio style - movable pop-ups.** Similar to Factorio's UI design, every pop-up should be movable (draggable title bar) and resizable (drag edges/corners).
+- Moveble - achieved by having all the "empty" space in the title bar, that is, the space in the title bar that has no buttons such as "X" or "search", be a space where click-and-drag will drag the pop-up.
+- In order to assist the user in cases where the pop-up moved "too far", each pop-up will also have a "reset" ( 🔄) button, to reset the pop-up location
+- Additionally, there will be a "settings -> Debug -> Reset all pop-up locations"
+
+This includes event edit pop-ups, settings dialogs, calendar chooser, etc.
+
+5.2. **Factorio style - searchable GUIs.** Any GUI with a list of items should have a search box that filters the items in real time.
+- Ctrl+F should focus the search box when the GUI is open
+- the search should happen "just in time", i.e. not wait for "enter".
+- the search should highlight the matching elements.
+- the search should show a "No results" message if nothing matches.
+
+Examples:
+- calendar chooser
+- event list
+- shortcut list
+
+5.3 **Smart search.** Each search will be case in-sensitive.
+Additionally, a setting to use fuzzy-find will be ON by default.
+Additionally, a setting to use regex will be OFF by default.
+(Cannot have both at the same time. It will be a radio button for "None / fzf / regex", as well as a check for "sensitive / insensitive")
+
+5.4 **Search events.** A special search case is "search events", which will have a place in the side-bar for it.
+Additionally, pressing "ctrl+p" (common for "open-file") will act as "goto event". It will focus on "search events", and after the user typing the search, and navigating with up/down arrows, pressing "enter" will move the view to the day/N-day/week/month of that event, and will have that event in focus.
+
+5.5 **Search events keys.** While searching for events, add a few checkboxes:
+- search in event title
+- search in event description
+- search in event date (both start and end date. The calculated values, i.e. those after taking duration into account)
+- search in event calendar name (i.e. the "calendar" the event belongs to).
+Only "title" is available by default.
+In the case where multiple results are found, they will be sorted by start-date.
+The closes start-date to `now()` will be in the middle, and will be defaultly selected. Future events below, Past events above.
+
+
+## UI UX - Generic
+
+6. **CTRL+Z.** Undo should be supported for all actions that change data.
+(create/edit/delete events and groups, move events, copy day/week, change colors, etc.).
+- Setting option: The undo stack should (or shouldn't) persist across app restarts (e.g. stored in a JSON file alongside the data, such as `undo_stack.json`).
+- UI: Any undo (or redo) action should show a toast notification describing what was undone/redone, and how many steps are in the undo/redo stack. For example: "Undid 'Move event X' (3 undos left)".
+- UX: If the user requests "undo", and the latest action in the undo-stack is X minutes old (configurable in settings, default to 2), then the user will be prompted "are you sure you wish to undo [so and so]? That was done [X] minutes ago, at [yyyy-mm-dd hh:mm:ss]."
+- add a "redo" and "undo" buttons at the top bar of the app.
+
+7. **CTRL+U.** A soft undo. Similar to Sublime Text's.
+It "undo"s "create/edit/delete" event, as well as "undo"s "shift view to next day/week", or "select another event" (via the arrow keys, or the search-event)
+
+## UI UX - Events
+
+8. **Event interface.**
+- Each event should be RGB customizable - with easy color-picking (both "pick whatever you want", "provide hex RGB", "choose from last used", "choose from most common / saved colors")
+- support for all-day events
+- reminders - mobile push notifications / PC desktop notifications
+
+- event can be a "break event"
+
+- event can be marked "Uncertain / Maybe", having a wobbly edge
+- event can be marked "Background / Theme", being transperent
+
+9. **Event data.** Each event will have:
+- title
+- description
+- defined by: 2-of-3: start time, end-time, duration.
+- time zone (extra feature: different time zone for start and stop of event, Useful for flights)
+
+- location (link to google maps)
+- location (link to web page)
+
+10. **Multi-day events.** Multi-day events will have a toggle of "show fully" or "show in all-day" (e.g. an event from 20:00 to 04:00 the day after may be shown either in the all-day-events location over those two days, or in the regular events area)
+
+### Breaks
+
+11. **2-of-3 time model.** Every event is defined by exactly two of {start, end, duration}. The third is computed at read time.
+The `defined_by` field records which two are authoritative.
+This enables features like "study for 4 hours with a break in the middle" where the break splits the visual representation but the event's duration is unchanged.
+
+12. **Break events and simultaneous events.** An event can be flagged as a "break event" (`is_break: true`).
+When a break overlaps a **duration-defined** event (i.e. defined by start+duration or end+duration, but NOT start+end), the main event visually splits around the break, and its total active time (duration) stays the same -- the rendered end time is pushed later to accommodate the break gap.
+Deleting the break causes the main event to "shrink" (end time moves earlier).
+A start+end event is unaffected by breaks -- it has fixed boundaries.
+Meanwhile, two non-break events at the same time are simply displayed side by side (overlap layout).
+This distinction -- break vs. simultaneous, and duration-defined vs. boundary-defined -- is a core design choice.
+The default `defined_by` for new events is `["start", "duration"]`.
+
+### Actions (copy, move)
+
+13. **Event actions.**
+- Right click on an event will have a "duplicate" option, which will create a new event (will not open the "edit" menu)
+- Right click on an event will have a "copy to tomorrow" option, which will create a new event (will not open the "edit" menu)
+- Right click on an event will have a "copy to another date" option, which will create a new event (will open the "edit" menu)
+- Right click on an event will have a "save event as template" option, which will save the event under a "templates[events]" list (of {template_name: event data})
+
+- Click and drag on the top-edge of the event (PC only) will alter it's start time and duration, while keeping it's end time.
+- Click and drag on the bottom-edge of the event (PC only) will alter it's end time and duration, while keeping it's start time.
+- The area (amount of pixels) for the top/bottom edge differs between short (lower-equal half an hour) or long (greater than half an hour) events. Both amounts should be configurable in the settings.
+
+- Click and drag on an event will move it (i.e. will change the start and end time, but will keep the duration).
+- Pressing "esc" while in the middle of click-and-drag will reset the event back.
+- Click and drag an event will pop up two "bars" at the right- and left-edge of the screen. When hovering over those areas for X seconds (configurable, default 3), the view will go to the "next page" (next day for day view or N-day view, next week for week view. Doesn't apply for month-view.)
+
+14. **Day actions.**
+(applies in all views: day, N-day, week, month)
+- Right click on a day will have a "copy to tomorrow" option, which will copy all events to that day (will not open any menu)
+- Right click on a day will have a "copy to another date" option, which will ask which date, and then copy all events to that date
+- Right click on a day will have a "save day as template" option, which will save the event under a "templates[days]" list (of {template_name: list of event data})
+
+- Anyways, when copying the events to another day, a minimal "conflict check" will happen - only comparing event titles.
+In the case of "one-of-the-copy-events.title in [list of titles of all events in the destination]", a prompt will ask the user whether to
+-- keep only the new
+-- keep only the old
+-- keep both
+-- "remember action for the next copies" (in this copy-action only)
+
+15. **Week actions.**
+(applies only in views: week, month)
+Same right click options as in "Day actions", only now copying the entire week.
+"copy to next week" / "copy to another week" / "save week as template"
+
+16. **Group events.** Allow selecting multiple events, and "grouping" them. Similar to powerpoint.
+- Selecting multiple events (in PC) can be done via holding CTRL, moving with the arrow keys, and selecting via space bar. Or via ctrl-clicking
+- Selecting multiple events (in mobile) can be done via click-and-holdling an event in-place, thus triggering a "select multiple events" mode.
+- right-clicking any item out of the selected ones (on PC) or clicking a "group items" button on the "select-multiple-events" top-bar (on mobile) will group the events.
+- We can even "group" another group. e.g. grouping events [A, B, C], then grouping [group 1, event D, event E].
+- right-clicking a group will have a menu for "ungroup".
+
+- click-and-drag on a group will move the entire group.
+- right-click option on a group will have "duplicate" / "copy to tommorow" / "copy to another date" / "save group as template" / "repeat"
+
+- the basic case is that the entire group has a strict start-time + end-time + duration. Thus, a group can only move, not extend/shrink.
+
+### Repeating Events
+
+17. **Occurrence number placeholder (%d) in recurrence titles.** When a recurrence rule's event title contains `%d`, each expanded occurrence replaces `%d` with a 1-based occurrence index. For example: daily repeat, end after 5, title "Lesson %d" → "Lesson 1", "Lesson 2", ... "Lesson 5".
+The recurrence rule stores an optional `starting_index` (default 1). This field is needed when editing a recurring event from the middle of its sequence and choosing "apply changes from this occurrence onward": the new (forked) recurrence retains the original numbering by setting `starting_index` to the occurrence index at the split point. The "apply changes onward" dialog should show the current `starting_index` so the user can adjust it if desired.
+
+17.1 **Smart operations on placeholder.** Support "some title {{%d + 2}}".
+That is, a simple "%d" will be translated to the index.
+A complex "{{expression}}" will support only "%d", "+-\*/%", and integers. (The \* escaping is for markdown).
+
+17.2 **Special placeholders.** Further support the following:
+- "{{week_number}}"
+- "{{yyyy}}"
+- "{{yy}}"
+- "{{mm}}" (e.g. January -> "01")
+- "{{m}}" (e.g. January -> "1")
+- "{{dd}}" (e.g. Tuesday -> "03" if Sunday is the 1st day of the week)
+- "{{d}}" (e.g. Tuesday -> "03" if Sunday is the 1st day of the week)
+- "{{day_name}}" (e.g. Tuesday)
+- "{{day_short_name}}" (e.g. Tue)
+
+### Views
+
+18. **Views are extensible.**
+- Support: Day, N-day, week and month views.
+- All time-grid-based views share the same day-column and event-block components.
+- Additionally, any view, together with the status of shown/hidden calendars, can be saved as a "workspace" that can be switched to later.
+- Allow changing workspaces like Sublime Text (ctrl+alt+p by default), which will pop a fuzzy-find dialog with the list of workspaces, and also allow creating a new workspace by saving the current state.
+
+19. **RTL language support.** The UI should support right-to-left languages like Hebrew. This should apply to each "element" on its own.
+For example, if the title is in Hebrew, show it as RTL. And if the description is in English, show it LTR.
+Decide on RTL/LTR based on the first character in the text.
+The fields that may contain Hebrew probably are "title" and "description", but others may be "calendar title", "day name"
+
+20. **Create event.** Left-click on an empty location will open the "create event" popup.
+- Defaults to "defined-by: start+duration", configurable in the settings.
+- Defaults to "duration = 1hour", configurable in the settings.
+If left-clicking on an empty location in the "all-day events" area, then the "all-day" event option will be ON by default in the "create event" popup.
+
+20.1 **Keeping space for create-event.** The day-column (both in the all-day-events area, and the regular area) (in every view: day, N-day, week) will have a few pixels empty in the right side (the right side of the entire column. Not the right side of every single event), in order to ease creating events.
+- For month-view, the day-box will have an empty space in the right.
+- Next to the "1st day of the week is on the: [left]/right" option, we'll have a "day-column empty-space for create-event on the: left/[right]"
+
+21. **Free-scrolling mode.** when disabled, scrolling down will stop at 24:00. When enabled, scrolling down will keep scrolling, so that scrolling enough would be like shifting all the days by one. Same for scrolling up above "00:00".
+The side-area showing the hours should have some visual indication of "these hours are in a different day".
+
+22. **Mobile landscape mode.** for mobile: support landscape mode (rotate screen)
+
+### Calendars
+
+23. **Multiple calendars.** Having different calendars for different topics.
+For example:
+- a "Main" calendar
+- a "Transportations" calendar which will have a default event color
+- a "Work" calendar with its own color
+- a "kids" calendar with its own default color as well as a default notification of half an hour.
+This may be reflected as a folder hirarchy in the datastructure, but nontheless, in the interface, it should look "like" folders.
+E.g. having a "Health" group, "Health/Sport", "Health/Cooking", and "Kids".
+
+Each calendar can be toggled shown/hidden.
+Using the example above, being able to toggle the "Health" group to `hidden` would hide all the events under "Health", "Health/Sport", and "Health/Cooking".
+
+24. **Inheritance via null.**
+- `event.color = null` means "inherit from the calendar's default_color".
+- `event.reminders = null` means "inherit from group's default_reminders".
+Resolution: `event.color ?? group.default_color ?? fallbackColor`. This allows mass-changing colors/reminders by updating the group, automatically affecting all events that haven't explicitly overridden.
+
+## Other
+
+25. **Recycle bin, not hard delete.** Deleted events and groups move to `data/deleted/` rather than being destroyed. Users can restore or permanently delete from a trash view.
+
+26. **No silent auto-refresh.** When the file watcher detects an external change (e.g. Syncthing updated a JSON file), the app shows a notification bar ("External changes detected -- Refresh"). The user decides when to reload. This avoids mid-edit confusion and leaves room for conflict resolution (like Jupyter's "choose disk or current state") in the future.
+
+27. **Command Pallete.** Have a (ctrl+shift+p by default) command pallete, similar to Sublime Text or VSCode, that allows executing any action by name. This is an alternative to keyboard shortcuts and is discoverable by users who don't memorize shortcuts.
+
+- The command-pallete will have "goto date", default "CTRL+G", in the command pallet: ":[date]",
+supporting ":yyyy([-./]?)mm\1dd" (that's of course regex syntax to express the different options), ":yyyy-(week number)-(day name)"
+
+28. **gmail integration.** Allow users to add multiple gmail calendars.
+Allow each calendar to be "read-write" or "read-only"
+
+## Implementation Details
+
+29. **Atomic file operations.** All writes use write-to-tmp + rename. Advisory file locking (flock) prevents concurrent writes from CLI/another instance.
+
+## Settings
+
+30. **Dark theme by default.** CSS custom properties for all colors, easy to add light theme later.
+All colors configurable in settings.
+
+31. **Configurable, not opinionated.**
+- Week start day
+- time format (12h/24h)
+- quick-edit step size
+- default view
+- day start hour
+- date format (yyyy/mm/dd)
+- day format (Sun / Sunday / Su / Custom)
+- days can go first-day-of-the-week on the left or on the right
+
+Shortcuts are fully remappable.
+
+## Platform Specific
+
+32. **Narrow screens.** Sidebar collapses to hamburger on narrow screens.
+
+### Extra Notes on Extensions
+
+Many of the above can be implemented as extensions.
+A few simple examples:
+- keyboard shortcuts: can be a simple extension mapping action to keyboard. Some actions will come from the core app, others can be registered by other extensions.
+- search events: can be it's own extension. Asking for an area on the main page (probably in the sidebar), and asking for "a list of all events".
+- right click: all right-click options, especially "duplicate" ones, can be handled in an extension.
+- right click templates: also the "create template", and "show all templates / create event/day/week from template" can be done in an extension.
+(The core-app can have an empty right-click menu, and allow extensions to add items to that menu. If that's the case, then the core-app should handle a "right-click on something where the right-click-menu is empty" will do nothing)
+- likewise, the right-click on empty spot to create new event, can be an extension.
+- The "move" / "click and drag" / "resize" events can be an extension, registering to some hook on "event box", or editing the main "event-box" template.
+- repeating event template: the "repeat event" feature can be in the core app, while the "format %d" can be in an extension, for example hooking on "create_event" if "repeat is True".
+- RLT support: can be an extension, hooking onto "show event box" (either the event-box in some day/week view, or the event-box in the edit-event dialog)
+- views: we can have a "day-column" or "day-box"(that for month-view) as core-app, and the different views, as well as the option to configure new ones, an extension.
+- the gmail integration, while complex to code, is easily implemented as an extension: it's "just another calendar".
+
+A few more complex examples:
+- movable GUI: By adding a hook to "create-popup", that will pass the dom-element to the "movable-GUIs" extention, which will add a handler to the area that moves the GUI when click-and-dragged.
+- searchable GUI: Another hook to "create-popup", or a "add-popup-top-bar-button", and either having the popups contain a list of elements (a list of events, or a list of keyboard shortcuts, or a list of user-input-fields for the create-event), and have the "searchable-GUIs" extension show or hide elements from the list based on the search (plus highlight the searched elements), or have the "searchable-GUIs" extension handle each GUI in it's own way (sort of a "hook onto create-popup" -> "switch {popup-title}: case keyboard_shortcuts / create_event / ...")
+- ctrl+Z: can be an extension, hooking onto every action (hooks onto "create-event", "edit-event", "delete event", "restore event from recycle bin", "copy event/day/week")
+
+## Not in Scope (Explicitly Deferred)
+
+- No accounts, no authentication, no multi-user
+- No server-side logic, no REST API, no WebSocket (Electron's local file access is sufficient)
+- No framework (React/Vue/Svelte) unless complexity truly demands it
+- No build step unless ES module limits are hit

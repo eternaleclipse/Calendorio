@@ -18,6 +18,7 @@
  */
 
 import { addDays, toLocalISO, toDateISO } from './date.js';
+import { expandPlaceholders } from './placeholders.js';
 
 /**
  * Expand a recurring event into individual instances within a date range.
@@ -64,7 +65,7 @@ export function expandRecurrence(event, rangeStart, rangeEnd) {
         const occDateKey = toDateISO(occ);
 
         if (!exceptions.has(occDateKey) && occEnd > rangeStart && occ < rangeEnd) {
-          instances.push(makeInstance(event, occ, occEnd, occDateKey));
+          instances.push(makeInstance(event, occ, occEnd, occDateKey, count));
         }
         count++;
       }
@@ -75,7 +76,7 @@ export function expandRecurrence(event, rangeStart, rangeEnd) {
       const occDateKey = toDateISO(cursor);
 
       if (!exceptions.has(occDateKey) && occEnd > rangeStart && cursor < rangeEnd) {
-        instances.push(makeInstance(event, new Date(cursor), occEnd, occDateKey));
+        instances.push(makeInstance(event, new Date(cursor), occEnd, occDateKey, count));
       }
       count++;
 
@@ -94,14 +95,24 @@ export function expandRecurrence(event, rangeStart, rangeEnd) {
   return instances;
 }
 
-function makeInstance(parentEvent, start, end, dateKey) {
+function makeInstance(parentEvent, start, end, dateKey, occurrenceCount) {
+  // occurrenceCount is 0-based; expandPlaceholders converts using starting_index (default 1)
+  const startingIndex = parentEvent.recurrence?.starting_index ?? 1;
+  const expandedTitle = expandPlaceholders(
+    parentEvent.title,
+    occurrenceCount + 1, // make 1-based before passing
+    startingIndex,
+    start,
+  );
   return {
     ...parentEvent,
     id: parentEvent.id, // same ID so selection/edit works
+    title: expandedTitle,
     start: toLocalISO(start),
     end: toLocalISO(end),
     _recurrenceParentId: parentEvent.id,
     _recurrenceDate: dateKey,
+    _recurrenceOccurrenceIndex: occurrenceCount + 1,
     _isRecurrenceInstance: true,
   };
 }

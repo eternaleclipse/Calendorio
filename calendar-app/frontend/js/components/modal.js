@@ -6,6 +6,7 @@
  */
 
 import { el, clearChildren, makeDraggable } from '../util/dom.js';
+import { bus } from '../util/event-bus.js';
 
 /**
  * Open a modal dialog.
@@ -28,19 +29,25 @@ export function openModal(opts = {}) {
   const modal = el('div', { class: ['modal', opts.className].filter(Boolean).join(' ') });
   if (opts.style) Object.assign(modal.style, opts.style);
 
-  // Title
+  // Title bar (drag handle)
   const titleEl = el('h2', { textContent: opts.title || '' });
-  modal.appendChild(titleEl);
+  const grip = el('span', { class: 'modal-drag-grip' });
+  const titleBar = el('div', { class: 'modal-titlebar' }, [titleEl, grip]);
+  modal.appendChild(titleBar);
   if (opts.draggable !== false) {
-    makeDraggable(modal, titleEl);
+    makeDraggable(modal, titleBar);
   }
 
   overlay.appendChild(modal);
+
+  // Notify extensions a popup was created
+  bus.emit('popup:created', { element: modal, title: opts.title || '' });
 
   function close() {
     overlay.classList.add('hidden');
     clearChildren(overlay);
     document.removeEventListener('keydown', onKeyDown);
+    bus.emit('popup:closed', { element: modal, title: opts.title || '' });
     opts.onClose?.();
   }
 

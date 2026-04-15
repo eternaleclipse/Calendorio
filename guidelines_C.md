@@ -29,6 +29,11 @@ Synchronization between devices is handled by an external program (e.g. Syncthin
 2.1 **Local data storage - synchable.** Everything should be stored in datastructures that are easy to sync/merge. That is, `.json`, `.ini`, `.txt`.
 2.1 **Local data storage - movable.** The `settings.json` file location should be configurable in the "build" (i.e. hardcoded in `storage.js`). The data folder should be configurable in the settings.
 
+3.1 **Extension dependencies.** Each extension needs to have a list of dependencies, to resolve loading order.
+This will also ease creating "extension groups", which will be extensions with no code, only dependencies.
+
+Thus, we'll have only one extension, called "base", which will come with the app. This will be an dependency-only extension, which loads the other extensions we have.
+
 4.1. **Keyboard shortcuts are customizable.** Each action can have multiple shortcuts assigned (append, not replace). Users can add, remove, and reset shortcuts via a dedicated settings dialog. Fine-grained and configurable-step variants exist side by side (e.g. "move 5 min" and "move by configurable step").
 
 5.1. **Factorio style - movable pop-ups.** Similar to Factorio's UI design, every pop-up should be movable (draggable title bar) and resizable (drag edges/corners).
@@ -83,7 +88,7 @@ It "undo"s "create/edit/delete" event, as well as "undo"s "shift view to next da
 
 8. **Event interface.**
 - Each event should be RGB customizable - with easy color-picking (both "pick whatever you want", "provide hex RGB", "choose from last used", "choose from most common / saved colors")
-- support for all-day events
+- support for all-day events (they should be defined-by start+stop, and start at 00:00 and end at 23:59)
 - reminders - mobile push notifications / PC desktop notifications
 
 - event can be a "break event"
@@ -238,6 +243,7 @@ Resolution: `event.color ?? group.default_color ?? fallbackColor`. This allows m
 
 - The command-pallete will have "goto date", default "CTRL+G", in the command pallet: ":[date]",
 supporting ":yyyy([-./]?)mm\1dd" (that's of course regex syntax to express the different options), ":yyyy-(week number)-(day name)"
+Should support based on settings (yyyymmdd or ddmmyyy or whatever).
 
 28. **gmail integration.** Allow users to add multiple gmail calendars.
 Allow each calendar to be "read-write" or "read-only"
@@ -294,3 +300,7 @@ A few more complex examples:
 - No server-side logic, no REST API, no WebSocket (Electron's local file access is sufficient)
 - No framework (React/Vue/Svelte) unless complexity truly demands it
 - No build step unless ES module limits are hit
+
+---
+
+Each time we create a new plan, we create a new file (create "plan_new.md", and I'll manually move it later to "plan_B.md", "plan_C.md", etc.)

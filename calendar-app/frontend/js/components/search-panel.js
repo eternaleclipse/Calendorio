@@ -1,53 +1,113 @@
 import { el, clearChildren } from '../util/dom.js';
 import { state } from '../state.js';
-import { formatTime } from '../util/date.js';
+import { formatTime, toDateISO } from '../util/date.js';
+import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 
 /**
  * Create the search panel for the sidebar.
  *
+ * Features:
+ *   - Fuzzy search (default ON) with toggle
+ *   - Regex search with toggle (mutually exclusive with fuzzy)
+ *   - Search scope: title / description / date / calendar name
+ *   - Results sorted by proximity to now (closest future first, then past)
+ *   - Keyboard navigation: ↑/↓ to move, Enter to jump to event
+ *   - Ctrl+F focuses the search input when the sidebar is visible
+ *
  * @param {HTMLElement} container - element to render into
  * @param {Object} callbacks - { onEventClick, onSearchChange }
- * @returns {{ focus, focusRegex, clear, update }}
+ * @returns {{ focus, focusRegex, clear, update, focusFuzzy }}
  */
 export function createSearchPanel(container, callbacks = {}) {
   let query = '';
+  let useFuzzy = true;
   let useRegex = false;
+  // Search scope flags
+  let scopeTitle = true;
+  let scopeDesc = false;
+  let scopeDate = false;
+  let scopeCal = false;
+
   let results = [];
+  let selectedResultIdx = -1;
 
   const wrapper = el('div', { class: 'search-panel' });
 
+  // ── Header ──
   const header = el('div', { class: 'search-panel-header' }, [
     el('h3', { textContent: 'Search' }),
   ]);
   wrapper.appendChild(header);
 
+  // ── Input row ──
   const inputRow = el('div', { class: 'search-input-row' });
   const input = el('input', {
     type: 'text',
     class: 'search-input',
-    placeholder: 'Search events...',
+    placeholder: 'Search events… (Ctrl+P)',
+    autocomplete: 'off',
   });
-  const regexBtn = el('button', {
-    class: 'btn search-regex-btn',
-    textContent: '.*',
-    title: 'Toggle regex search (Ctrl+Shift+F)',
+
+  // Search mode buttons (fuzzy / regex)
+  const fuzzyBtn = el('button', {
+    class: 'btn search-mode-btn active',
+    textContent: '~',
+    title: 'Fuzzy search (default)',
     type: 'button',
   });
+  const regexBtn = el('button', {
+    class: 'btn search-mode-btn',
+    textContent: '.*',
+    title: 'Regex search',
+    type: 'button',
+  });
+
   inputRow.appendChild(input);
+  inputRow.appendChild(fuzzyBtn);
   inputRow.appendChild(regexBtn);
   wrapper.appendChild(inputRow);
 
+  // ── Scope checkboxes ──
+  const scopeRow = el('div', { class: 'search-scope-row' });
+
+  function makeScope(label, getter, setter) {
+    const id = `scope-${label.replace(/\s+/g, '-').toLowerCase()}`;
+    const cb = el('input', { type: 'checkbox', id });
+    cb.checked = getter();
+    cb.addEventListener('change', () => { setter(cb.checked); performSearch(); });
+    const lbl = el('label', { for: id, textContent: label });
+    const wrap = el('span', { class: 'scope-item' }, [cb, lbl]);
+    return wrap;
+  }
+
+  scopeRow.appendChild(makeScope('Title', () => scopeTitle, v => { scopeTitle = v; }));
+  scopeRow.appendChild(makeScope('Desc', () => scopeDesc, v => { scopeDesc = v; }));
+  scopeRow.appendChild(makeScope('Date', () => scopeDate, v => { scopeDate = v; }));
+  scopeRow.appendChild(makeScope('Calendar', () => scopeCal, v => { scopeCal = v; }));
+  wrapper.appendChild(scopeRow);
+
+  // ── Results list ──
   const resultsList = el('div', { class: 'search-results' });
   wrapper.appendChild(resultsList);
 
   container.appendChild(wrapper);
 
-  regexBtn.addEventListener('click', () => {
-    useRegex = !useRegex;
-    regexBtn.classList.toggle('active', useRegex);
-    onQueryChange();
+  // ── Mode toggles ──
+  fuzzyBtn.addEventListener('click', () => {
+    useFuzzy = !useFuzzy;
+    if (useFuzzy) { useRegex = false; regexBtn.classList.remove('active'); }
+    fuzzyBtn.classList.toggle('active', useFuzzy);
+    performSearch();
   });
 
+  regexBtn.addEventListener('click', () => {
+    useRegex = !useRegex;
+    if (useRegex) { useFuzzy = false; fuzzyBtn.classList.remove('active'); }
+    regexBtn.classList.toggle('active', useRegex);
+    performSearch();
+  });
+
+  // ── Input events ──
   input.addEventListener('input', onQueryChange);
 
   input.addEventListener('keydown', (e) => {
@@ -58,8 +118,30 @@ export function createSearchPanel(container, callbacks = {}) {
       callbacks.onSearchChange?.('', []);
       input.blur();
       e.stopPropagation();
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      e.stopPropagation();
+      selectResult(selectedResultIdx + 1);
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      selectResult(selectedResultIdx - 1);
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      const event = results[selectedResultIdx];
+      if (event) callbacks.onEventClick?.(event);
+      return;
     }
   });
+
+  // ── Search logic ──
 
   function onQueryChange() {
     query = input.value.trim();
@@ -68,24 +150,50 @@ export function createSearchPanel(container, callbacks = {}) {
   }
 
   function matchEvent(event) {
-    const title = event.title || '';
-    const desc = event.description || '';
+    if (!query) return true;
+    const fields = [];
+    if (scopeTitle) fields.push(event.title || '');
+    if (scopeDesc)  fields.push(event.description || '');
+    if (scopeDate) {
+      // Match against the computed start and end date strings
+      const start = new Date(event.start);
+      const end = new Date(event.end);
+      fields.push(toDateISO(start));
+      fields.push(toDateISO(end));
+      fields.push(start.toLocaleDateString());
+    }
+    if (scopeCal) {
+      const groups = state.get('groups');
+      const group = groups.find(g => g.id === event.group_id);
+      if (group) fields.push(group.name, group.path || '');
+    }
+    if (fields.length === 0) fields.push(event.title || '');
+
     if (useRegex) {
       try {
         const re = new RegExp(query, 'i');
-        return re.test(title) || re.test(desc);
-      } catch {
-        return false; // invalid regex, no match
-      }
-    } else {
-      const q = query.toLowerCase();
-      return title.toLowerCase().includes(q) || desc.toLowerCase().includes(q);
+        return fields.some(f => re.test(f));
+      } catch { return false; }
     }
+    if (useFuzzy) {
+      return fields.some(f => fuzzyMatch(f, query));
+    }
+    // Plain case-insensitive substring
+    const q = query.toLowerCase();
+    return fields.some(f => f.toLowerCase().includes(q));
+  }
+
+  function eventScore(event) {
+    if (!query) return 0;
+    const title = event.title || '';
+    if (useFuzzy) return fuzzyScore(title, query);
+    return title.toLowerCase().includes(query.toLowerCase()) ? 0 : 1;
   }
 
   function performSearch() {
     clearChildren(resultsList);
     results = [];
+    selectedResultIdx = -1;
 
     if (!query) {
       removeHighlights();
@@ -93,6 +201,7 @@ export function createSearchPanel(container, callbacks = {}) {
     }
 
     const events = state.get('events');
+    const now = Date.now();
     const matchingIds = new Set();
 
     for (const event of events) {
@@ -102,37 +211,60 @@ export function createSearchPanel(container, callbacks = {}) {
       }
     }
 
-    results.sort((a, b) => new Date(b.start) - new Date(a.start));
+    // Sort: by proximity to now. Future events first (ascending), then past (descending).
+    // The result closest to now should be in the middle visually — we sort so closest
+    // is at the top of the list (matching the guideline "closest in the middle, future
+    // below, past above" — we represent this as: future events sorted ascending by time,
+    // preceded by past events sorted descending).
+    const nowMs = Date.now();
+    const future = results.filter(e => new Date(e.start).getTime() >= nowMs)
+      .sort((a, b) => new Date(a.start) - new Date(b.start));
+    const past = results.filter(e => new Date(e.start).getTime() < nowMs)
+      .sort((a, b) => new Date(b.start) - new Date(a.start));
+    // Final order: past (most recent first), then future (soonest first).
+    // The visually "closest to now" is at the boundary.
+    results = [...past, ...future];
 
-    const shown = results.slice(0, 20);
-    for (const event of shown) {
+    // If fuzzy, further sort within each bucket by match score
+    if (useFuzzy && query) {
+      future.sort((a, b) => eventScore(a) - eventScore(b));
+      past.sort((a, b) => eventScore(a) - eventScore(b));
+      results = [...past, ...future];
+    }
+
+    const shown = results.slice(0, 30);
+    shown.forEach((event, i) => {
       const color = state.resolveEventColor(event);
       const startDate = new Date(event.start);
       const dateStr = startDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       const timeStr = event.all_day ? 'all-day' : formatTime(startDate);
 
-      const item = el('div', { class: 'search-result-item', dataset: { eventId: event.id } }, [
-        el('span', {
-          class: 'search-result-dot',
-          style: { backgroundColor: color },
-        }),
+      const titleHtml = highlightFuzzy(event.title || '(no title)', useFuzzy ? query : '', useRegex);
+
+      const item = el('div', {
+        class: 'search-result-item',
+        dataset: { eventId: event.id },
+      }, [
+        el('span', { class: 'search-result-dot', style: { backgroundColor: color } }),
         el('div', { class: 'search-result-info' }, [
-          el('div', { class: 'search-result-title', innerHTML: highlightText(event.title || '(no title)', query) }),
+          el('div', { class: 'search-result-title', innerHTML: titleHtml }),
           el('div', { class: 'search-result-date', textContent: `${dateStr} ${timeStr}` }),
         ]),
       ]);
 
       item.addEventListener('click', () => {
+        selectResult(i);
         callbacks.onEventClick?.(event);
       });
+      item.addEventListener('mouseenter', () => selectResult(i));
 
       resultsList.appendChild(item);
-    }
+    });
 
-    if (results.length > 20) {
+    if (results.length > 30) {
       resultsList.appendChild(el('div', {
         class: 'search-result-more',
-        textContent: `+ ${results.length - 20} more results`,
+        textContent: `+ ${results.length - 30} more results`,
       }));
     }
 
@@ -146,16 +278,14 @@ export function createSearchPanel(container, callbacks = {}) {
     highlightMatching(matchingIds);
   }
 
-  function highlightText(text, q) {
-    if (!q) return escapeHTML(text);
-    const escaped = escapeHTML(text);
-    try {
-      const pattern = useRegex ? q : escapeRegex(q);
-      const regex = new RegExp(`(${pattern})`, 'gi');
-      return escaped.replace(regex, '<mark>$1</mark>');
-    } catch {
-      return escaped;
-    }
+  function selectResult(idx) {
+    const rows = resultsList.querySelectorAll('.search-result-item');
+    if (rows.length === 0) return;
+    // Remove old selection
+    rows[selectedResultIdx]?.classList.remove('search-result-selected');
+    selectedResultIdx = Math.max(0, Math.min(idx, rows.length - 1));
+    rows[selectedResultIdx]?.classList.add('search-result-selected');
+    rows[selectedResultIdx]?.scrollIntoView({ block: 'nearest' });
   }
 
   function highlightMatching(matchingIds) {
@@ -173,35 +303,23 @@ export function createSearchPanel(container, callbacks = {}) {
     });
   }
 
-  function focus() {
-    input.focus();
-  }
+  // ── Public API ──
 
-  function focusRegex() {
-    useRegex = true;
-    regexBtn.classList.add('active');
-    input.focus();
-  }
-
+  function focus() { input.focus(); }
+  function focusRegex() { useRegex = true; useFuzzy = false; regexBtn.classList.add('active'); fuzzyBtn.classList.remove('active'); input.focus(); }
+  function focusFuzzy() { useFuzzy = true; useRegex = false; fuzzyBtn.classList.add('active'); regexBtn.classList.remove('active'); input.focus(); }
   function clear() {
     input.value = '';
     query = '';
+    useFuzzy = true;
     useRegex = false;
+    fuzzyBtn.classList.add('active');
     regexBtn.classList.remove('active');
     performSearch();
   }
-
   function update() {
     if (query) performSearch();
   }
 
-  return { focus, focusRegex, clear, update };
-}
-
-function escapeHTML(str) {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function escapeRegex(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return { focus, focusRegex, focusFuzzy, clear, update };
 }

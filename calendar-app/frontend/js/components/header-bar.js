@@ -75,9 +75,13 @@ export function createHeaderBar(container, callbacks = {}) {
   const savedViewsDropdown = createSavedViewsDropdown(() => callbacks.onViewChange?.());
   const viewGroup = el('div', { class: 'view-group' }, [dayBtn, ndayBtn, weekBtn, monthBtn, savedViewsDropdown]);
 
+  // Widget group for extension-injected buttons (undo/redo, etc.)
+  const widgetGroup = el('div', { class: 'header-widget-group' });
+
   container.appendChild(sidebarToggle);
   container.appendChild(navGroup);
   container.appendChild(dateDisplay);
+  container.appendChild(widgetGroup);
   container.appendChild(viewGroup);
   container.appendChild(settingsBtn);
 
@@ -125,9 +129,17 @@ export function createHeaderBar(container, callbacks = {}) {
     monthBtn.classList.toggle('active', view === 'month');
   }
 
+  /**
+   * Add a widget element to the header bar (used by extensions).
+   * @param {{ element: HTMLElement }} opts
+   */
+  function addWidget({ element }) {
+    if (element) widgetGroup.appendChild(element);
+  }
+
   state.subscribe('currentView', updateActiveView);
   state.subscribe('ndayCount', (n) => { ndayCount.value = String(n); });
   updateActiveView();
 
-  return { updateTitle };
+  return { updateTitle, addWidget };
 }

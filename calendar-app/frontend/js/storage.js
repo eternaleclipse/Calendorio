@@ -3,7 +3,17 @@
  *
  * Wraps window.storageBackend (provided by preload.js in Electron)
  * with business-level operations: load, save, add, update, delete, trash.
+ *
+ * Extension hooks (emitted on bus):
+ *   event:created    { event }
+ *   event:willUpdate { id, before }     — emitted before write, with old data
+ *   event:updated    { event }
+ *   event:willDelete { event }          — emitted before write, with full event data
+ *   event:deleted    { eventId, event } — event is the now-deleted object
+ *   event:restored   { event }
  */
+
+import { bus } from './util/event-bus.js';
 
 const backend = window.storageBackend;
 
@@ -188,6 +198,7 @@ async function addEvent(overrides) {
   const newEvent = createEvent(overrides);
   events.push(newEvent);
   await saveEvents(events);
+  bus.emit('event:created', { event: newEvent });
   return newEvent;
 }
 
@@ -195,8 +206,11 @@ async function updateEvent(id, changes) {
   const events = loadEvents();
   const idx = events.findIndex(e => e.id === id);
   if (idx === -1) throw new Error(`Event not found: ${id}`);
+  const before = { ...events[idx] };
+  bus.emit('event:willUpdate', { id, before });
   events[idx] = { ...events[idx], ...changes, updated_at: nowISO() };
   await saveEvents(events);
+  bus.emit('event:updated', { event: events[idx], before });
   return events[idx];
 }
 
@@ -206,6 +220,7 @@ async function deleteEvent(id) {
   if (idx === -1) throw new Error(`Event not found: ${id}`);
 
   const [removed] = events.splice(idx, 1);
+  bus.emit('event:willDelete', { event: { ...removed } });
   removed.deleted_at = nowISO();
 
   const deletedEvents = loadDeletedEvents();
@@ -213,6 +228,7 @@ async function deleteEvent(id) {
 
   await saveEvents(events);
   await saveDeletedEvents(deletedEvents);
+  bus.emit('event:deleted', { eventId: id, event: removed });
 }
 
 async function restoreEvent(id) {
@@ -229,6 +245,7 @@ async function restoreEvent(id) {
 
   await saveEvents(events);
   await saveDeletedEvents(deletedEvents);
+  bus.emit('event:restored', { event: restored });
 }
 
 async function permanentlyDeleteEvent(id) {

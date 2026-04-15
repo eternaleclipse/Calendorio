@@ -10,12 +10,17 @@ import { closeContextMenu } from './components/context-menu.js';
 import { selectEvent } from './core/selection.js';
 import { renderView, refreshView, setHeaderBar } from './core/view-manager.js';
 import { initContextMenu } from './core/context-menu-handler.js';
+import { loadExtension, setHeaderBarForExtensions } from './core/extensions.js';
 
 // Action modules
 import { register as registerNavigation } from './actions/navigation.js';
 import { register as registerEventActions } from './actions/event-actions.js';
 import { register as registerQuickEdit } from './actions/quick-edit.js';
 import { register as registerUIActions } from './actions/ui-actions.js';
+
+// Built-in extensions
+import * as undoExt from './extensions/undo.js';
+import * as commandPaletteExt from './extensions/command-palette.js';
 
 let headerBar = null;
 let groupPanel = null;
@@ -116,6 +121,10 @@ async function init() {
 
   keyboard.init(data.settings.keyboard_shortcuts || {});
 
+  // Load built-in extensions (before header bar so they can register widgets)
+  loadExtension(undoExt);
+  loadExtension(commandPaletteExt);
+
   // Header bar
   headerBar = createHeaderBar(document.getElementById('header-bar'), {
     onViewChange: () => doRenderView(),
@@ -123,6 +132,8 @@ async function init() {
     onToggleSidebar: toggleSidebar,
   });
   setHeaderBar(headerBar);
+  // Give extensions access to the header instance for widget injection
+  setHeaderBarForExtensions(headerBar);
 
   // Search panel
   const sidebarEl = document.getElementById('group-panel');
@@ -150,6 +161,22 @@ async function init() {
   bus.on('selection:restore', () => {
     const selId = state.get('selectedEventId');
     if (selId) selectEvent(selId);
+  });
+
+  // Soft-undo navigation events emitted by the undo extension
+  bus.on('softUndo:navigate', ({ date, view }) => {
+    state.set('currentDate', date);
+    state.set('currentView', view);
+    doRenderView();
+  });
+  bus.on('softUndo:select', ({ id }) => {
+    selectEvent(id);
+  });
+
+  // Command palette navigate event
+  bus.on('palette:navigate', ({ date }) => {
+    state.set('currentDate', date);
+    doRenderView();
   });
 
   // Initial render

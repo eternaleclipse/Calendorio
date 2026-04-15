@@ -16,7 +16,7 @@ export function showShortcutsDialog(onClose) {
   const { modal, close } = openModal({
     title: 'Keyboard Shortcuts',
     className: 'shortcuts-modal',
-    style: { width: '600px', maxHeight: '85vh' },
+    style: { maxHeight: '85vh' },
     onKeyDown(e) {
       if (keyboard.isCapturing()) return false;
       const combo = keyboard.eventToCombo(e);
@@ -48,20 +48,13 @@ export function showShortcutsDialog(onClose) {
     },
   });
 
-  // Header row with title + reset button
-  const header = modal.querySelector('h2');
-  const headerRow = el('div', {
-    style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' },
-  }, [
-    header,
-    el('button', {
-      class: 'btn btn-danger',
-      textContent: 'Reset All',
-      onClick: handleResetAll,
-    }),
-  ]);
-  header.style.marginBottom = '0';
-  modal.prepend(headerRow);
+  // Add reset button into the existing title bar (after the grip)
+  const titleBar = modal.querySelector('.modal-titlebar');
+  titleBar.appendChild(el('button', {
+    class: 'btn btn-danger',
+    textContent: 'Reset All',
+    onClick: handleResetAll,
+  }));
 
   // Search input
   const searchInput = el('input', {

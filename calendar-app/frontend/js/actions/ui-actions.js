@@ -37,6 +37,18 @@ export function register(keyboard, { reloadAndRefresh, renderView, getSearchPane
     },
   });
 
+  keyboard.registerAction('ui.goto-event', {
+    name: 'Goto event (search)', category: 'UI',
+    description: 'Focus event search and navigate to the selected result',
+    defaults: ['Ctrl+p'],
+    handler: () => {
+      const sidebar = document.getElementById('group-panel');
+      if (sidebar.classList.contains('collapsed')) sidebar.classList.remove('collapsed');
+      if (window.innerWidth <= 768 && !sidebar.classList.contains('open')) sidebar.classList.add('open');
+      getSearchPanel()?.focus();
+    },
+  });
+
   keyboard.registerAction('ui.search-regex', {
     name: 'Search events (regex)', category: 'UI',
     defaults: ['Ctrl+Shift+F'],

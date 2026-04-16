@@ -6,7 +6,7 @@
  *
  * ## Available hooks (bus events extensions can listen to)
  *
- * Data events (from storage.js):
+ * Data events (from storage ops):
  *   event:created    { event }
  *   event:willUpdate { id, before }   — before write; `before` is the old event data
  *   event:updated    { event, before }
@@ -14,13 +14,33 @@
  *   event:deleted    { eventId, event }
  *   event:restored   { event }
  *
+ *   group:created    { group }
+ *   group:willUpdate { id, before }
+ *   group:updated    { group, before }
+ *   group:willDelete { group }
+ *   group:deleted    { groupId, group }
+ *   group:restored   { group }
+ *
  * UI events (from modal.js):
  *   popup:created    { element, title }
  *   popup:closed     { element, title }
  *
+ * App lifecycle:
+ *   data:reload      — request a data reload (triggers reloadAndRefresh)
+ *   data:reloaded    — fired after reloadAndRefresh completes
+ *   navigate         { date }  — navigate the calendar to a date
+ *
  * Internal:
  *   selection:restore
  *   contextMenu:opening  { context, event|slotInfo, items }
+ *   softUndo:navigate    { date, view }
+ *   softUndo:select      { id }
+ *   palette:navigate     { date }
+ *
+ * ## Event block decorators
+ *   Register via calendar.addEventBlockDecorator(fn).
+ *   fn(element, event, { color }) — called after each event block is built.
+ *   Use this to add CSS classes or modify the element based on extra_data.
  *
  * ## Example extension
  *
@@ -28,12 +48,14 @@
  *     calendar.registerAction('myExt.doThing', {
  *       name: 'Do Thing', category: 'My Extension',
  *       defaults: ['Ctrl+Shift+T'],
- *       handler: () => { calendar.showToast('Did the thing!'); },
+ *       handler: () => calendar.showToast('Did the thing!'),
  *     });
  *     calendar.on('event:created', ({ event }) => {
  *       console.log('New event:', event.title);
  *     });
- *     calendar.addContextMenuItem('event', { label: 'My Action', action: (event) => { ... } });
+ *     calendar.addEventBlockDecorator((el, event) => {
+ *       if (event.extra_data?.my_ext?.highlight) el.classList.add('my-highlight');
+ *     });
  *   }
  */
 
@@ -44,11 +66,12 @@ import { storage } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { addContextMenuItem } from './context-menu-handler.js';
 import { registerView } from './view-manager.js';
+import { addEventBlockDecorator } from '../components/event-block.js';
 
 const loadedExtensions = [];
-const headerWidgets = []; // { left: bool, factory: () => HTMLElement }
-let headerBarInstance = null; // set by app.js after header is created
-let reloadFn = null;        // set by app.js via setReloadFunction
+const headerWidgets = [];
+let headerBarInstance = null;
+let reloadFn = null;
 
 export function setReloadFunction(fn) {
   reloadFn = fn;
@@ -61,11 +84,11 @@ export function createExtensionAPI() {
     off:  (event, cb) => bus.off(event, cb),
     emit: (event, data) => bus.emit(event, data),
 
-    // ── State (read-only for extensions) ──
+    // ── State ──
     getState:  (key) => state.get(key),
     subscribe: (key, cb) => state.subscribe(key, cb),
 
-    // ── Keyboard actions ──
+    // ── Keyboard ──
     registerAction: (id, opts) => keyboard.registerAction(id, opts),
     getActions: () => keyboard.getActionsByCategory(),
 
@@ -76,57 +99,55 @@ export function createExtensionAPI() {
     addContextMenuItem: (context, item) => addContextMenuItem(context, item),
 
     // ── Data mutations ──
-    /** Reload all data from storage and trigger view refresh. */
     reloadData: () => reloadFn?.(),
-    /** Create a new event. Returns the created event. */
-    addEvent: (overrides) => storage.addEvent(overrides),
-    /** Move an event to the deleted store (soft-delete). */
+    addEvent:   (overrides) => storage.addEvent(overrides),
+    updateEvent: (id, changes) => storage.updateEvent(id, changes),
     deleteEvent: (id) => storage.deleteEvent(id),
+    addGroup:   (overrides) => storage.addGroup(overrides),
+    updateGroup: (id, changes) => storage.updateGroup(id, changes),
+    deleteGroup: (id) => storage.deleteGroup(id),
 
     // ── Extension file storage ──
-    /**
-     * Read a JSON file from the data directory. Returns parsed object or null.
-     * @param {string} relativePath
-     */
-    readDataFile: (relativePath) => storage.readDataFile(relativePath),
-    /**
-     * Write a JSON object to the data directory atomically.
-     * @param {string} relativePath
-     * @param {Object} data
-     */
+    readDataFile:  (relativePath) => storage.readDataFile(relativePath),
     writeDataFile: (relativePath, data) => storage.writeDataFile(relativePath, data),
 
+    // ── External change / file watching (#1 refresh_watcher) ──
+    startWatching: () => storage.startWatching(),
+    onExternalChange: (cb) => storage.onExternalChange(cb),
+    removeExternalChangeListener: (cb) => storage.removeExternalChangeListener(cb),
+
+    // ── Platform ──
+    getPlatform: () => window.storageBackend?.getPlatform?.() ?? 'unknown',
+
     // ── Notifications ──
-    /**
-     * Show a brief toast notification.
-     * @param {string} message
-     * @param {{ duration?: number, type?: 'info'|'success'|'warn'|'error' }} [opts]
-     * @returns {Function} dismiss function
-     */
     showToast: (message, opts) => showToast(message, opts),
 
     // ── Header widgets ──
-    /**
-     * Add a widget element to the header bar.
-     * The factory is called once the header is available.
-     * @param {Object} opts
-     * @param {function(): HTMLElement} opts.factory - returns the element to add
-     * @param {boolean} [opts.left=false] - insert before the view buttons (right side)
-     */
     addHeaderWidget: (opts) => {
       headerWidgets.push(opts);
-      // If header is already mounted, inject immediately
-      if (headerBarInstance) {
-        headerBarInstance.addWidget(opts);
-      }
+      if (headerBarInstance) headerBarInstance.addWidget(opts);
     },
+
+    // ── Sidebar panels ──
+    /**
+     * Insert an element at the top of the sidebar (#group-panel).
+     * Call from within activate() — the sidebar exists by the time extensions load.
+     * @param {HTMLElement} element
+     */
+    registerSidebarPanel: (element) => {
+      const sidebar = document.getElementById('group-panel');
+      if (sidebar) sidebar.prepend(element);
+    },
+
+    // ── Event block decorators (#2 event_modifiers) ──
+    /**
+     * Register a decorator called after each event block element is built.
+     * @param {function(HTMLElement, Object, {color: string}): void} fn
+     */
+    addEventBlockDecorator: (fn) => addEventBlockDecorator(fn),
   };
 }
 
-/**
- * Called by app.js once the header bar is created, so extensions registered
- * before header mount can still inject their widgets.
- */
 export function setHeaderBarForExtensions(instance) {
   headerBarInstance = instance;
   for (const opts of headerWidgets) {

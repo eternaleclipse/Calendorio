@@ -1,0 +1,118 @@
+/* ── Saved Views Dropdown ── */
+
+.saved-views-dropdown {
+  position: relative;
+}
+
+.saved-views-trigger {
+  font-size: 16px !important;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.saved-views-trigger:hover {
+  opacity: 1;
+}
+
+.saved-views-panel {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 220px;
+  max-width: 300px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  z-index: 100;
+  padding: 4px 0;
+  margin-top: 4px;
+}
+
+.saved-views-panel.open {
+  display: block;
+}
+
+.saved-views-empty {
+  padding: 12px 16px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.saved-views-item {
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  cursor: pointer;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+}
+
+.saved-views-item:hover {
+  background: var(--color-surface-hover);
+}
+
+.saved-views-item-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-views-item-type {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.saved-views-item-delete {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.saved-views-item:hover .saved-views-item-delete {
+  opacity: 1;
+}
+
+.saved-views-item-delete:hover {
+  color: var(--color-danger);
+}
+
+.saved-views-separator {
+  height: 1px;
+  background: var(--color-border);
+  margin: 4px 0;
+}
+
+.saved-views-save {
+  color: var(--color-accent);
+}
+
+.saved-views-save-form {
+  padding: 8px 12px;
+}
+
+.saved-views-name-input {
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  outline: none;
+  box-sizing: border-box;
+}
+
+.saved-views-name-input:focus {
+  border-color: var(--color-accent);
+}

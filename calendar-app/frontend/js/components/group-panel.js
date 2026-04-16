@@ -1,10 +1,57 @@
 import { el, clearChildren } from '../util/dom.js';
 import { DEFAULT_COLOR } from '../util/color.js';
-import { openModal } from './modal.js';
 import { showTrashDialog } from './trash-panel.js';
-import { createColorPicker } from './color-picker.js';
+import { showGroupDialog } from './group-dialog.js';
 import { state } from '../state.js';
 import { storage } from '../storage.js';
+
+// ── Pure tree helpers (no closure state needed) ──────────────────────────────
+
+function buildTree(groups) {
+  const roots = [];
+  const childMap = new Map();
+
+  for (const g of groups) {
+    if (!childMap.has(g.id)) childMap.set(g.id, []);
+  }
+  for (const g of groups) {
+    if (g.parent_id && childMap.has(g.parent_id)) {
+      childMap.get(g.parent_id).push(g);
+    } else {
+      roots.push(g);
+    }
+  }
+
+  roots.sort((a, b) => a.sort_order - b.sort_order);
+  for (const [, children] of childMap) {
+    children.sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  function toNode(g) {
+    return { group: g, children: (childMap.get(g.id) || []).map(toNode) };
+  }
+  return roots.map(toNode);
+}
+
+function matchesTree(node, q) {
+  if (node.group.name.toLowerCase().includes(q)) return true;
+  if (node.group.path && node.group.path.toLowerCase().includes(q)) return true;
+  return node.children.some(child => matchesTree(child, q));
+}
+
+function highlightName(text, q) {
+  if (!q) return document.createTextNode(text);
+  const lower = text.toLowerCase();
+  const idx = lower.indexOf(q);
+  if (idx === -1) return document.createTextNode(text);
+  const frag = document.createDocumentFragment();
+  if (idx > 0) frag.appendChild(document.createTextNode(text.slice(0, idx)));
+  frag.appendChild(el('mark', {}, [text.slice(idx, idx + q.length)]));
+  if (idx + q.length < text.length) frag.appendChild(document.createTextNode(text.slice(idx + q.length)));
+  return frag;
+}
+
+// ── Group panel component ────────────────────────────────────────────────────
 
 /**
  * Render the group panel (sidebar) with group tree and visibility toggles.
@@ -14,7 +61,6 @@ import { storage } from '../storage.js';
  * @returns {{ update }}
  */
 export function createGroupPanel(container, onGroupsChanged) {
-  // Own wrapper so we don't clear sibling panels (search, etc.)
   const wrapper = el('div', { class: 'group-panel-wrapper' });
   container.appendChild(wrapper);
 
@@ -34,7 +80,6 @@ export function createGroupPanel(container, onGroupsChanged) {
     ]);
     wrapper.appendChild(header);
 
-    // Search input for filtering groups
     const groups = state.get('groups');
     if (groups.length > 3) {
       const searchInput = el('input', {
@@ -72,7 +117,6 @@ export function createGroupPanel(container, onGroupsChanged) {
       let visibleCount = 0;
       renderTreeItems(list, tree, 0, (node) => {
         if (!searchQuery) return true;
-        // Show if this group or any descendant matches
         return matchesTree(node, searchQuery);
       }, () => { visibleCount++; });
       listWrapper.appendChild(list);
@@ -82,7 +126,6 @@ export function createGroupPanel(container, onGroupsChanged) {
       }
     }
 
-    // Trash button at bottom of sidebar
     const trashCount = (state.get('deletedEvents') || []).length + (state.get('deletedGroups') || []).length;
     const trashBtn = el('div', { class: 'group-panel-footer' }, [
       el('button', {
@@ -96,57 +139,12 @@ export function createGroupPanel(container, onGroupsChanged) {
     wrapper.appendChild(trashBtn);
   }
 
-  function buildTree(groups) {
-    const roots = [];
-    const childMap = new Map();
-
-    for (const g of groups) {
-      if (!childMap.has(g.id)) childMap.set(g.id, []);
-    }
-    for (const g of groups) {
-      if (g.parent_id && childMap.has(g.parent_id)) {
-        childMap.get(g.parent_id).push(g);
-      } else {
-        roots.push(g);
-      }
-    }
-
-    // Sort by sort_order
-    roots.sort((a, b) => a.sort_order - b.sort_order);
-    for (const [, children] of childMap) {
-      children.sort((a, b) => a.sort_order - b.sort_order);
-    }
-
-    function toNode(g) {
-      return { group: g, children: (childMap.get(g.id) || []).map(toNode) };
-    }
-    return roots.map(toNode);
-  }
-
-  function matchesTree(node, q) {
-    if (node.group.name.toLowerCase().includes(q)) return true;
-    if (node.group.path && node.group.path.toLowerCase().includes(q)) return true;
-    return node.children.some(child => matchesTree(child, q));
-  }
-
-  function highlightName(text, q) {
-    if (!q) return document.createTextNode(text);
-    const lower = text.toLowerCase();
-    const idx = lower.indexOf(q);
-    if (idx === -1) return document.createTextNode(text);
-    const frag = document.createDocumentFragment();
-    if (idx > 0) frag.appendChild(document.createTextNode(text.slice(0, idx)));
-    frag.appendChild(el('mark', {}, [text.slice(idx, idx + q.length)]));
-    if (idx + q.length < text.length) frag.appendChild(document.createTextNode(text.slice(idx + q.length)));
-    return frag;
-  }
-
   function renderTreeItems(list, nodes, depth, filterFn, onVisible) {
     for (const node of nodes) {
       if (filterFn && !filterFn(node)) continue;
       const g = node.group;
 
-      const nameSpan = el('span', { class: 'group-name', onClick: () => showGroupDialog(g) });
+      const nameSpan = el('span', { class: 'group-name', onClick: () => showGroupDialog(g, refresh) });
       nameSpan.appendChild(highlightName(g.name, searchQuery));
 
       const item = el('li', {
@@ -163,7 +161,7 @@ export function createGroupPanel(container, onGroupsChanged) {
           class: 'group-edit-btn',
           textContent: '\u2699',
           title: 'Edit group',
-          onClick: (e) => { e.stopPropagation(); showGroupDialog(g); },
+          onClick: (e) => { e.stopPropagation(); showGroupDialog(g, refresh); },
         }),
         el('button', {
           class: 'group-visibility-btn',
@@ -182,7 +180,6 @@ export function createGroupPanel(container, onGroupsChanged) {
   }
 
   function handleAddGroup() {
-    // Show inline input at the bottom of the group list
     const list = container.querySelector('.group-list') || container;
     const existing = container.querySelector('.group-inline-input');
     if (existing) { existing.querySelector('input')?.focus(); return; }
@@ -224,7 +221,6 @@ export function createGroupPanel(container, onGroupsChanged) {
 
     let blurSubmit = true;
     function onBlur() {
-      // Slight delay to allow Escape to cancel before blur fires
       setTimeout(() => { if (blurSubmit) submit(); }, 100);
     }
 
@@ -232,101 +228,7 @@ export function createGroupPanel(container, onGroupsChanged) {
     input.addEventListener('blur', onBlur);
   }
 
-  function showGroupDialog(group) {
-    let selectedColor = group.default_color || DEFAULT_COLOR;
-    const groups = state.get('groups');
-
-    const { modal, close } = openModal({ title: 'Edit Calendar Group' });
-
-    // Name
-    modal.appendChild(el('div', { class: 'form-group' }, [
-      el('label', { textContent: 'Name' }),
-      el('input', { type: 'text', id: 'grp-name', value: group.name }),
-    ]));
-
-    // Parent group
-    const otherGroups = groups.filter(g => g.id !== group.id);
-    if (otherGroups.length > 0) {
-      const parentSelect = el('div', { class: 'form-group' }, [
-        el('label', { textContent: 'Parent group' }),
-        el('select', { id: 'grp-parent' },
-          [el('option', { value: '', textContent: '(none - top level)' })].concat(
-            otherGroups.map(g => el('option', { value: g.id, textContent: g.path || g.name }))
-          ),
-        ),
-      ]);
-      parentSelect.querySelector('select').value = group.parent_id || '';
-      modal.appendChild(parentSelect);
-    }
-
-    // Default color
-    const colorGroup = el('div', { class: 'form-group' }, [
-      el('label', { textContent: 'Default color' }),
-    ]);
-    colorGroup.appendChild(createColorPicker({
-      currentColor: selectedColor,
-      allowInherit: false,
-      groupColor: null,
-      onChange: (c) => { selectedColor = c; },
-    }));
-    modal.appendChild(colorGroup);
-
-    // Default duration
-    const defDur = group.default_duration_minutes || 60;
-    const defH = Math.floor(defDur / 60);
-    const defM = defDur % 60;
-    modal.appendChild(el('div', { class: 'form-group' }, [
-      el('label', { textContent: 'Default event duration' }),
-      el('div', { class: 'duration-picker' }, [
-        el('input', { type: 'number', id: 'grp-dur-h', value: String(defH), min: '0', style: { width: '60px' } }),
-        el('span', { textContent: 'h', style: { color: 'var(--color-text-muted)', margin: '0 4px' } }),
-        el('input', { type: 'number', id: 'grp-dur-m', value: String(defM), min: '0', max: '59', style: { width: '60px' } }),
-        el('span', { textContent: 'm', style: { color: 'var(--color-text-muted)', marginLeft: '4px' } }),
-      ]),
-    ]));
-
-    // Actions
-    const actions = el('div', { class: 'modal-actions' });
-    actions.appendChild(el('button', { class: 'btn btn-danger', textContent: 'Delete', onClick: handleDelete }));
-    actions.appendChild(el('button', { class: 'btn', textContent: 'Cancel', onClick: close }));
-    actions.appendChild(el('button', { class: 'btn btn-primary', textContent: 'Save', onClick: handleSave }));
-    modal.appendChild(actions);
-
-    requestAnimationFrame(() => modal.querySelector('#grp-name')?.focus());
-
-    async function handleSave() {
-      const name = modal.querySelector('#grp-name').value.trim();
-      if (!name) return;
-      const durH = parseInt(modal.querySelector('#grp-dur-h').value) || 0;
-      const durM = parseInt(modal.querySelector('#grp-dur-m').value) || 0;
-      const changes = {
-        name,
-        default_color: selectedColor,
-        parent_id: modal.querySelector('#grp-parent')?.value || null,
-        default_duration_minutes: durH * 60 + durM,
-      };
-      try {
-        await storage.updateGroup(group.id, changes);
-        close();
-        await refresh();
-      } catch (err) {
-        console.error('Failed to update group:', err);
-      }
-    }
-
-    async function handleDelete() {
-      try {
-        await storage.deleteGroup(group.id);
-        close();
-        await refresh();
-      } catch (err) {
-        console.error('Failed to delete group:', err);
-      }
-    }
-  }
-
   function handleChangeColor(group, dotEl) {
-    // Use a hidden native color input for quick picking
     const picker = el('input', {
       type: 'color',
       value: group.default_color || DEFAULT_COLOR,
@@ -345,7 +247,6 @@ export function createGroupPanel(container, onGroupsChanged) {
       }
       picker.remove();
     });
-    // If cancelled (blur without change), clean up
     picker.addEventListener('blur', () => {
       setTimeout(() => picker.remove(), 200);
     });
@@ -368,11 +269,7 @@ export function createGroupPanel(container, onGroupsChanged) {
     onGroupsChanged?.();
   }
 
-  function update() {
-    render();
-  }
-
   render();
 
-  return { update };
+  return { update: render };
 }

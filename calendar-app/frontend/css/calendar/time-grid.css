@@ -1,0 +1,119 @@
+/* ── Time Grid ── */
+
+.time-grid {
+  display: grid;
+  grid-template-columns: var(--time-gutter-width) 1fr;
+  position: relative;
+}
+
+.time-gutter {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--color-border);
+  user-select: none;
+  position: relative;
+}
+
+.time-gutter-label {
+  height: var(--hour-height);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 0 8px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  transform: translateY(-7px);
+}
+
+.time-gutter-label.overflow-hour {
+  opacity: 0.4;
+}
+
+.day-columns-container {
+  display: grid;
+  position: relative;
+}
+
+/* ── Day Column ── */
+
+.day-column {
+  position: relative;
+  border-right: 1px solid var(--color-border);
+  min-height: calc(var(--hour-height) * 24);
+}
+
+.day-column:last-child {
+  border-right: none;
+}
+
+.day-column.drag-target {
+  background-color: rgba(74, 158, 255, 0.08);
+}
+
+.day-column.current-day {
+  background: rgba(74, 158, 255, 0.03);
+}
+
+.hour-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+
+.half-hour-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-border);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.hour-line.midnight-line {
+  height: 2px;
+  background: var(--color-accent);
+  opacity: 0.6;
+}
+
+/* ── Now Line ── */
+
+.now-line {
+  position: absolute;
+  left: -4px;
+  right: 0;
+  height: 2px;
+  background: var(--color-danger);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.now-line::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  background: var(--color-danger);
+  border-radius: 50%;
+}
+
+/* Time gutter current-time badge */
+.gutter-now-line {
+  position: absolute;
+  right: 4px;
+  transform: translateY(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  color: white;
+  background: var(--color-danger);
+  padding: 1px 4px;
+  border-radius: 3px;
+  z-index: 6;
+  pointer-events: none;
+  line-height: 1.3;
+}

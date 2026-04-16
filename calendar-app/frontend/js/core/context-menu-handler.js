@@ -78,7 +78,22 @@ function handleEventContextMenu(e, block) {
     }},
   ];
 
-  // Group/ungroup options
+  appendGroupingItems(menuItems, event, multiSelectedIds);
+  appendExtensionItems(menuItems, 'event', { event });
+
+  menuItems.push('separator');
+  menuItems.push({ label: 'Delete', danger: true, action: async () => {
+    try {
+      await storage.deleteEvent(event.id);
+      selectEvent(null);
+      await reloadAndRefresh();
+    } catch (err) { console.error('Delete failed:', err); }
+  }});
+
+  showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
+}
+
+function appendGroupingItems(menuItems, event, multiSelectedIds) {
   if (multiSelectedIds.size >= 2) {
     menuItems.push('separator');
     menuItems.push({ label: `Group ${multiSelectedIds.size} events`, action: async () => {
@@ -108,30 +123,18 @@ function handleEventContextMenu(e, block) {
       } catch (err) { console.error('Ungroup failed:', err); }
     }});
   }
+}
 
-  // Let extensions add items
+function appendExtensionItems(menuItems, context, data) {
   const extensionItems = [];
-  bus.emit('contextMenu:opening', { context: 'event', event, items: extensionItems });
+  bus.emit('contextMenu:opening', { context, ...data, items: extensionItems });
   if (extensionItems.length > 0) {
     menuItems.push('separator');
     menuItems.push(...extensionItems);
   }
-
-  // Static extension items
-  for (const item of extraItems.event) {
-    menuItems.push(typeof item === 'function' ? item(event) : item);
+  for (const item of extraItems[context] || []) {
+    menuItems.push(typeof item === 'function' ? item(data) : item);
   }
-
-  menuItems.push('separator');
-  menuItems.push({ label: 'Delete', danger: true, action: async () => {
-    try {
-      await storage.deleteEvent(event.id);
-      selectEvent(null);
-      await reloadAndRefresh();
-    } catch (err) { console.error('Delete failed:', err); }
-  }});
-
-  showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
 }
 
 function handleSlotContextMenu(e) {

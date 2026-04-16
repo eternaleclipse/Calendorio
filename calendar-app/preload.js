@@ -2,131 +2,150 @@ const { contextBridge } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { acquireLock, releaseLock } = require('./utils/lock');
+const {
+  getConfigCandidates,
+  getDefaultConfigPath,
+  DATA_DIR_ENV_VAR,
+  getDefaultDataDir,
+  getDefaultInitialConfig,
+  SEED_FILES,
+  DATA_FILES_TO_WATCH,
+} = require('./utils/consts');
 
-// ── Config file: ~/.config/calendorio/config.json ──
+// ── Config ──────────────────────────────────────────────────────────────────
 
-const configDir = path.join(os.homedir(), '.config', 'calendorio');
-const configPath = path.join(configDir, 'config.json');
+function findConfigPath() {
+  for (const candidate of getConfigCandidates()) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
 
 function loadConfig() {
+  const found = findConfigPath();
+  if (!found) return {};
   try {
-    if (fs.existsSync(configPath)) {
-      return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-    }
+    return JSON.parse(fs.readFileSync(found, 'utf-8'));
   } catch (e) {
     console.warn('Failed to read config file:', e.message);
+    return {};
   }
-  return {};
 }
 
 function saveConfig(config) {
-  if (!fs.existsSync(configDir)) {
-    fs.mkdirSync(configDir, { recursive: true });
-  }
+  const configPath = getDefaultConfigPath();
+  const configDir = path.dirname(configPath);
+  if (!fs.existsSync(configDir)) fs.mkdirSync(configDir, { recursive: true });
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf-8');
 }
 
-// Create default config if it doesn't exist
-if (!fs.existsSync(configPath)) {
-  saveConfig({
-    data_dir: path.join(os.homedir(), '.calendorio', 'data'),
-    default_timezone: 'auto',
-  });
+// Create default config at the preferred location if none exists
+if (!findConfigPath()) {
+  saveConfig(getDefaultInitialConfig());
 }
 
 const config = loadConfig();
 
-// Resolve data directory: CLI env var > config file > legacy default
-const dataDir = process.env.CALENDAR_DATA_DIR
-  || config.data_dir
-  || path.join(os.homedir(), '.calendorio', 'data');
+// ── Data directory ────────────────────────────────────────────────────────────
 
-// Ensure data directories exist
+const dataDir = process.env[DATA_DIR_ENV_VAR]
+  || config.data_dir
+  || getDefaultDataDir();
+
 function ensureDir(dir) {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
 ensureDir(dataDir);
 ensureDir(path.join(dataDir, 'deleted'));
 
-// Seed empty files if they don't exist
-const seedFiles = {
-  'events.json': '{"events":[],"version":1}',
-  'groups.json': '{"groups":[],"version":1}',
-  'settings.json': '{"week_start_day":0,"default_view":"week","day_start_hour":7,"time_format":"24h","saved_colors":[],"recent_colors":[],"version":1}',
-  'deleted/events.json': '{"events":[],"version":1}',
-  'deleted/groups.json': '{"groups":[],"version":1}',
-};
-
-for (const [file, content] of Object.entries(seedFiles)) {
+// Seed data files that don't exist yet
+for (const [file, content] of Object.entries(SEED_FILES)) {
   const filePath = path.join(dataDir, file);
   if (!fs.existsSync(filePath)) {
     fs.writeFileSync(filePath, content, 'utf-8');
   }
 }
 
-// File locking via flock (advisory, Linux)
-let openFds = {};
+// ── File watching ─────────────────────────────────────────────────────────────
 
-function acquireLock(filePath) {
-  return new Promise((resolve, reject) => {
-    const lockPath = filePath + '.lock';
-    const fd = fs.openSync(lockPath, 'w');
-    // Use flock-style locking via fs.flock if available, otherwise skip
-    // Node.js doesn't have native flock; we use a simple lockfile approach
-    openFds[filePath] = { fd, lockPath };
-    resolve();
-  });
-}
-
-function releaseLock(filePath) {
-  const entry = openFds[filePath];
-  if (entry) {
-    try {
-      fs.closeSync(entry.fd);
-      fs.unlinkSync(entry.lockPath);
-    } catch (e) {
-      // Ignore cleanup errors
-    }
-    delete openFds[filePath];
-  }
-}
-
-// File watcher state
 let watchers = {};
 let changeCallbacks = [];
-// Track our own writes to suppress self-triggered change events
-const recentWrites = new Map(); // filename -> timestamp
+// Suppress self-triggered change events from our own writes
+const recentWrites = new Map(); // file basename -> timestamp
 const WRITE_SUPPRESS_MS = 1000;
 
+/**
+ * Start watching data files for external changes.
+ * Called explicitly by the refresh_watcher extension via storageBackend.startWatching().
+ */
 function startWatching() {
-  const filesToWatch = ['events.json', 'groups.json', 'settings.json'];
-  for (const file of filesToWatch) {
+  for (const file of DATA_FILES_TO_WATCH) {
     const filePath = path.join(dataDir, file);
     if (fs.existsSync(filePath) && !watchers[file]) {
       try {
         watchers[file] = fs.watch(filePath, (eventType) => {
-          if (eventType === 'change') {
-            // Suppress events from our own writes
-            const lastWrite = recentWrites.get(file);
-            if (lastWrite && Date.now() - lastWrite < WRITE_SUPPRESS_MS) return;
-            for (const cb of changeCallbacks) {
-              cb(file);
-            }
-          }
+          if (eventType !== 'change') return;
+          const lastWrite = recentWrites.get(file);
+          if (lastWrite && Date.now() - lastWrite < WRITE_SUPPRESS_MS) return;
+          for (const cb of changeCallbacks) cb(file);
         });
       } catch (e) {
-        // Watch not supported or file issue -- skip silently
+        // Watch not supported or file issue — skip silently
       }
     }
   }
 }
 
-// Expose storage backend to renderer
+// ── Extension URL resolution ─────────────────────────────────────────────────
+
+/**
+ * Read extensions.json and resolve each entry to a file:// URL that the
+ * renderer can dynamically import.
+ *
+ * Entry formats:
+ *   "name"         → built-in: <appDir>/frontend/js/extensions/<name>.js
+ *   "./rel.js"     → user extension relative to dataDir
+ *   "/abs/path.js" → absolute path
+ *
+ * @returns {Array<{entry: string, url: string}>}
+ */
+function getExtensionUrls() {
+  let entries = [];
+  try {
+    const raw = fs.readFileSync(path.join(dataDir, 'extensions.json'), 'utf-8');
+    entries = JSON.parse(raw).extensions ?? [];
+  } catch (e) {
+    console.warn('Could not read extensions.json:', e.message);
+  }
+
+  return entries.map((entry) => {
+    let absPath;
+    if (entry.startsWith('./') || entry.startsWith('../')) {
+      // Relative to data directory
+      absPath = path.resolve(dataDir, entry);
+    } else if (path.isAbsolute(entry)) {
+      absPath = entry;
+    } else {
+      // Named built-in extension
+      absPath = path.join(__dirname, 'frontend', 'js', 'extensions', entry + '.js');
+    }
+    const url = 'file://' + absPath.replace(/\\/g, '/');
+    return { entry, url };
+  });
+}
+
+// ── contextBridge ─────────────────────────────────────────────────────────────
+
 contextBridge.exposeInMainWorld('storageBackend', {
+  // Platform info
+  getPlatform: () => process.platform,
+
+  // Data directory
   getDataDir: () => dataDir,
+
+  // Config
   getConfig: () => ({ ...config }),
   saveConfig: (newConfig) => {
     Object.assign(config, newConfig);
@@ -139,6 +158,7 @@ contextBridge.exposeInMainWorld('storageBackend', {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
   },
 
+  // File I/O
   readFile: (relativePath) => {
     const filePath = path.join(dataDir, relativePath);
     if (!fs.existsSync(filePath)) return null;
@@ -148,7 +168,6 @@ contextBridge.exposeInMainWorld('storageBackend', {
   writeFileAtomic: async (relativePath, data) => {
     const filePath = path.join(dataDir, relativePath);
     const tmpPath = filePath + '.tmp';
-    // Mark this file as recently written so the watcher ignores the change
     recentWrites.set(relativePath, Date.now());
     await acquireLock(filePath);
     try {
@@ -159,12 +178,17 @@ contextBridge.exposeInMainWorld('storageBackend', {
     }
   },
 
+  // File watching — started explicitly by the refresh_watcher extension
+  startWatching: () => startWatching(),
+
   onFileChanged: (callback) => {
     changeCallbacks.push(callback);
-    startWatching();
   },
 
   removeFileChangedListener: (callback) => {
     changeCallbacks = changeCallbacks.filter(cb => cb !== callback);
   },
+
+  // Extension loading
+  getExtensionUrls: () => getExtensionUrls(),
 });

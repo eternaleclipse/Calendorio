@@ -4,8 +4,11 @@
  * - Actions are registered with an id, metadata, default shortcuts, and handler.
  * - User overrides are loaded from settings and stored as { actionId: [combo, ...] }.
  * - Multiple combos can be assigned to one action (append, not replace).
- * - A combo is a string like "t", "Ctrl+a", "Shift+ArrowDown", "?".
+ * - A combo is a string like "t", "Ctrl+a", "Shift+ArrowDown", "Meta+k".
+ *   Note: Ctrl and Meta are treated as distinct modifiers (Mac ⌘ vs PC Ctrl).
  * - Capture mode: for the shortcuts dialog, captures the next keypress as a combo string.
+ * - Collision detection: getCollisions() returns combos mapped to 2+ actions.
+ * - Shortcut undo: undoShortcutChange() reverses the last add/remove/reset operation.
  */
 
 const actions = new Map();
@@ -13,13 +16,23 @@ const comboToActions = new Map(); // combo string -> [action id, ...]
 let captureCallback = null;
 let enabled = true;
 
+// ── Shortcut change undo stack ────────────────────────────────────────────────
+
+const shortcutUndoStack = [];
+
+function pushShortcutUndo(entry) {
+  shortcutUndoStack.push(entry);
+}
+
+// ── Action registration ───────────────────────────────────────────────────────
+
 /**
  * Register an action.
  * @param {string} id - e.g. 'nav.today'
  * @param {Object} opts
  * @param {string} opts.name - Human-readable name
  * @param {string} opts.category - Grouping for the settings UI
- * @param {string} [opts.description] - Longer description
+ * @param {string} [opts.description]
  * @param {string[]} opts.defaults - Default key combos
  * @param {Function} opts.handler - Called when the shortcut fires
  */
@@ -27,7 +40,7 @@ function registerAction(id, { name, category, description = '', defaults, handle
   actions.set(id, {
     id, name, category, description,
     defaults: [...defaults],
-    shortcuts: [...defaults], // will be overridden by user config
+    shortcuts: [...defaults],
     handler,
   });
 }
@@ -37,14 +50,12 @@ function registerAction(id, { name, category, description = '', defaults, handle
  * @param {Object} savedShortcuts - { actionId: [combo, ...] } from settings
  */
 function init(savedShortcuts = {}) {
-  // Apply user overrides
   for (const [actionId, combos] of Object.entries(savedShortcuts)) {
     const action = actions.get(actionId);
     if (action && Array.isArray(combos)) {
       action.shortcuts = combos;
     }
   }
-
   rebuildLookup();
   document.addEventListener('keydown', handleKeyDown, true);
 }
@@ -59,8 +70,11 @@ function rebuildLookup() {
   }
 }
 
+// ── Key event handling ────────────────────────────────────────────────────────
+
 /**
  * Convert a KeyboardEvent to a combo string.
+ * Ctrl and Meta are kept separate so Mac ⌘ and PC Ctrl can be bound independently.
  * Returns null for bare modifier presses.
  */
 function eventToCombo(e) {
@@ -68,8 +82,9 @@ function eventToCombo(e) {
   if (['Control', 'Shift', 'Alt', 'Meta'].includes(key)) return null;
 
   const parts = [];
-  if (e.ctrlKey || e.metaKey) parts.push('Ctrl');
-  if (e.altKey) parts.push('Alt');
+  if (e.ctrlKey)  parts.push('Ctrl');
+  if (e.metaKey)  parts.push('Meta');
+  if (e.altKey)   parts.push('Alt');
   if (e.shiftKey) parts.push('Shift');
 
   let normalizedKey = key;
@@ -93,13 +108,13 @@ function formatCombo(combo) {
     .replace('Delete', 'Del')
     .replace('Space', '\u2423')
     .replace('Ctrl', '\u2303')
+    .replace('Meta', '\u2318')
     .replace('Shift', '\u21E7')
     .replace('Alt', '\u2325')
     .replace(/\+/g, ' ');
 }
 
 function handleKeyDown(e) {
-  // Capture mode: for the shortcuts dialog
   if (captureCallback) {
     e.preventDefault();
     e.stopPropagation();
@@ -114,14 +129,11 @@ function handleKeyDown(e) {
 
   if (!enabled) return;
 
-  // Don't intercept when a modal is open — let the modal handle its own keyboard events
   const modalOverlay = document.getElementById('modal-overlay');
   if (modalOverlay && !modalOverlay.classList.contains('hidden')) return;
 
-  // Don't intercept when typing in form fields
   const tag = e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-    // Allow Escape to blur out of inputs
     if (e.key === 'Escape') {
       e.target.blur();
       e.preventDefault();
@@ -138,20 +150,17 @@ function handleKeyDown(e) {
   e.preventDefault();
   e.stopPropagation();
 
-  // Execute all actions bound to this combo
   for (const id of actionIds) {
     const action = actions.get(id);
-    if (action?.handler) {
-      action.handler();
-    }
+    if (action?.handler) action.handler();
   }
 }
 
-// ── Public API for shortcut management ──
+// ── Public shortcut management API ────────────────────────────────────────────
 
 /**
  * Get all registered actions, grouped by category.
- * @returns {Map<string, Array>} category -> [{id, name, description, defaults, shortcuts}]
+ * @returns {Map<string, Array>}
  */
 function getActionsByCategory() {
   const grouped = new Map();
@@ -170,15 +179,13 @@ function getActionsByCategory() {
 }
 
 /**
- * Get the current overrides object (only actions that differ from defaults).
+ * Get the current overrides (actions that differ from their defaults).
  * This is what gets saved to settings.
  */
 function getOverrides() {
   const overrides = {};
   for (const [id, action] of actions) {
-    const dStr = JSON.stringify(action.defaults);
-    const sStr = JSON.stringify(action.shortcuts);
-    if (dStr !== sStr) {
+    if (JSON.stringify(action.defaults) !== JSON.stringify(action.shortcuts)) {
       overrides[id] = [...action.shortcuts];
     }
   }
@@ -186,74 +193,135 @@ function getOverrides() {
 }
 
 /**
- * Add a shortcut combo to an action (append).
+ * Returns combos that are currently mapped to more than one action.
+ * @returns {Array<{combo: string, actionIds: string[]}>}
+ */
+function getCollisions() {
+  const collisions = [];
+  for (const [combo, actionIds] of comboToActions) {
+    if (actionIds.length > 1) {
+      collisions.push({ combo, actionIds: [...actionIds] });
+    }
+  }
+  return collisions;
+}
+
+/**
+ * Add a shortcut combo to an action (append, not replace).
+ * Supports undo via undoShortcutChange().
  */
 function addShortcut(actionId, combo) {
   const action = actions.get(actionId);
-  if (!action) return;
-  if (!action.shortcuts.includes(combo)) {
-    action.shortcuts.push(combo);
-    rebuildLookup();
-  }
+  if (!action || action.shortcuts.includes(combo)) return;
+  action.shortcuts.push(combo);
+  rebuildLookup();
+  pushShortcutUndo({
+    description: `Add "${combo}" to ${actionId}`,
+    undo: () => {
+      const a = actions.get(actionId);
+      if (a) {
+        a.shortcuts = a.shortcuts.filter(c => c !== combo);
+        rebuildLookup();
+      }
+    },
+  });
 }
 
 /**
  * Remove a shortcut combo from an action.
+ * Supports undo via undoShortcutChange().
  */
 function removeShortcut(actionId, combo) {
   const action = actions.get(actionId);
-  if (!action) return;
+  if (!action || !action.shortcuts.includes(combo)) return;
   action.shortcuts = action.shortcuts.filter(c => c !== combo);
   rebuildLookup();
+  pushShortcutUndo({
+    description: `Remove "${combo}" from ${actionId}`,
+    undo: () => {
+      const a = actions.get(actionId);
+      if (a && !a.shortcuts.includes(combo)) {
+        a.shortcuts.push(combo);
+        rebuildLookup();
+      }
+    },
+  });
 }
 
 /**
  * Reset an action's shortcuts to its defaults.
+ * Supports undo via undoShortcutChange().
  */
 function resetAction(actionId) {
   const action = actions.get(actionId);
   if (!action) return;
+  const snapshot = [...action.shortcuts];
   action.shortcuts = [...action.defaults];
   rebuildLookup();
+  pushShortcutUndo({
+    description: `Reset shortcuts for ${actionId}`,
+    undo: () => {
+      const a = actions.get(actionId);
+      if (a) {
+        a.shortcuts = snapshot;
+        rebuildLookup();
+      }
+    },
+  });
 }
 
 /**
- * Reset all actions to defaults.
+ * Reset all actions to their defaults.
+ * Supports undo via undoShortcutChange().
  */
 function resetAll() {
+  const snapshots = {};
   for (const [id, action] of actions) {
+    snapshots[id] = [...action.shortcuts];
     action.shortcuts = [...action.defaults];
   }
   rebuildLookup();
+  pushShortcutUndo({
+    description: 'Reset all shortcuts',
+    undo: () => {
+      for (const [id, snap] of Object.entries(snapshots)) {
+        const action = actions.get(id);
+        if (action) action.shortcuts = snap;
+      }
+      rebuildLookup();
+    },
+  });
 }
 
 /**
- * Enter capture mode: the next keypress will be passed to the callback
- * as a combo string, instead of executing any action.
+ * Undo the last shortcut add/remove/reset operation.
+ * Returns true if something was undone, false if the stack was empty.
  */
+function undoShortcutChange() {
+  const entry = shortcutUndoStack.pop();
+  if (!entry) return false;
+  entry.undo();
+  return true;
+}
+
+// ── Capture mode ──────────────────────────────────────────────────────────────
+
 function startCapture(callback) {
   captureCallback = callback;
 }
 
-/**
- * Cancel capture mode.
- */
 function cancelCapture() {
   captureCallback = null;
 }
 
-/**
- * Check if currently in capture mode.
- */
 function isCapturing() {
   return captureCallback !== null;
 }
 
-/**
- * Temporarily disable all shortcuts (e.g. when a modal is open).
- */
+// ── Enable / disable ──────────────────────────────────────────────────────────
+
 function disable() { enabled = false; }
-function enable() { enabled = true; }
+function enable()  { enabled = true; }
 
 function destroy() {
   document.removeEventListener('keydown', handleKeyDown, true);
@@ -266,10 +334,12 @@ export const keyboard = {
   formatCombo,
   getActionsByCategory,
   getOverrides,
+  getCollisions,
   addShortcut,
   removeShortcut,
   resetAction,
   resetAll,
+  undoShortcutChange,
   startCapture,
   cancelCapture,
   isCapturing,

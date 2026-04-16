@@ -1,0 +1,67 @@
+/* ── Recurrence ── */
+
+.recurrence-group select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+  font-family: var(--font-family);
+  margin-bottom: 8px;
+}
+
+.recurrence-group select:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.recurrence-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 4px;
+}
+
+.recurrence-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.recurrence-row input[type="number"],
+.recurrence-row input[type="date"] {
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-family: var(--font-family);
+}
+
+.recurrence-row input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.recurrence-row select {
+  width: auto !important;
+  padding: 4px 8px !important;
+  margin-bottom: 0 !important;
+  font-size: var(--font-size-sm) !important;
+}
+
+.recurrence-days {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.recurrence-day-btn {
+  padding: 3px 8px !important;
+  font-size: 11px !important;
+  min-width: 36px;
+}

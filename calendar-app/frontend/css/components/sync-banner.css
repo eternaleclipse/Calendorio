@@ -1,0 +1,29 @@
+/* ── Sync Banner (injected by refresh_watcher extension) ── */
+
+.sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: var(--sync-banner-height);
+  background: var(--color-warning);
+  color: #1a1a2e;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  z-index: var(--z-sync-banner);
+}
+
+.sync-banner button {
+  padding: 2px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.3);
+  color: #1a1a2e;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sync-banner button:hover {
+  background: rgba(255, 255, 255, 0.5);
+}

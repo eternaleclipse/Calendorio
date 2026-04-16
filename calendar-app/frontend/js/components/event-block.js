@@ -5,6 +5,33 @@ import { getContrastColor, darken } from '../util/color.js';
 import { minutesToPx } from './time-grid.js';
 import { state } from '../state.js';
 
+// ── Decorator registry ────────────────────────────────────────────────────────
+
+/**
+ * Decorators are called after each event block is fully built.
+ * Signature: (element: HTMLElement, event: Object, ctx: { color: string }) => void
+ *
+ * Register via calendar.addEventBlockDecorator(fn) from an extension.
+ * Example: the event_modifiers extension uses this to apply uncertain/background classes.
+ */
+const decorators = [];
+
+export function addEventBlockDecorator(fn) {
+  decorators.push(fn);
+}
+
+function applyDecorators(element, event, ctx) {
+  for (const fn of decorators) {
+    try {
+      fn(element, event, ctx);
+    } catch (e) {
+      console.warn('Event block decorator error:', e);
+    }
+  }
+}
+
+// ── Renderers ─────────────────────────────────────────────────────────────────
+
 /**
  * Render a single event block positioned inside a day column.
  *
@@ -19,7 +46,45 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   const resolved = resolveTime(event);
   const color = state.resolveEventColor(event);
 
-  // Clamp to this day
+  const { top, height, leftPercent, widthCalc, durationMinutes } =
+    calcBlockPosition(resolved, column, totalColumns, dayDate);
+
+  const textColor = getContrastColor(color);
+  const tooltipTitle = event.title
+    ? `${event.title}\n${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`
+    : '';
+
+  const block = el('div', {
+    class: 'event-block',
+    title: tooltipTitle,
+    dataset: { eventId: event.id },
+    style: {
+      top: `${top}px`,
+      height: `${height}px`,
+      left: leftPercent,
+      width: widthCalc,
+      backgroundColor: color,
+      color: textColor,
+      borderLeftColor: darken(color, 0.2),
+    },
+  });
+
+  applyBlockClasses(block, event);
+  buildBlockContent(block, event, resolved, durationMinutes);
+
+  if (callbacks.onClick) {
+    block.addEventListener('click', (e) => {
+      e.stopPropagation();
+      callbacks.onClick(event, e);
+    });
+  }
+
+  applyGroupHoverBehavior(block, event);
+  applyDecorators(block, event, { color });
+  return block;
+}
+
+function calcBlockPosition(resolved, column, totalColumns, dayDate) {
   const dayStart = new Date(dayDate);
   dayStart.setHours(0, 0, 0, 0);
   const dayEnd = new Date(dayDate);
@@ -32,69 +97,41 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   const endMinutes = minutesSinceMidnight(effectiveEnd);
   const durationMinutes = endMinutes - startMinutes;
 
-  const top = minutesToPx(startMinutes);
-  const height = Math.max(minutesToPx(durationMinutes), 18); // min height for visibility
-
-  // Reserve a clickable gap on the right edge of the column, then split the rest
   const gapPx = 12;
-  const usablePercent = 100; // gap is subtracted in px from the last column only
-  const widthPercent = usablePercent / totalColumns;
-  const leftPercent = column * widthPercent;
+  const widthPercent = 100 / totalColumns;
+  const left = column * widthPercent;
   const insetPx = totalColumns > 1 ? 2 : 0;
   const isLastColumn = column === totalColumns - 1;
 
-  const textColor = getContrastColor(color);
+  return {
+    top: minutesToPx(startMinutes),
+    height: Math.max(minutesToPx(durationMinutes), 18),
+    leftPercent: `calc(${left}% + ${insetPx}px)`,
+    widthCalc: `calc(${widthPercent}% - ${insetPx * 2}px${isLastColumn ? ` - ${gapPx}px` : ''})`,
+    durationMinutes,
+  };
+}
 
-  const tooltipTitle = event.title
-    ? `${event.title}\n${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`
-    : '';
-
-  const block = el('div', {
-    class: 'event-block',
-    title: tooltipTitle,
-    dataset: { eventId: event.id },
-    style: {
-      top: `${top}px`,
-      height: `${height}px`,
-      left: `calc(${leftPercent}% + ${insetPx}px)`,
-      width: `calc(${widthPercent}% - ${insetPx * 2}px${isLastColumn ? ` - ${gapPx}px` : ''})`,
-      backgroundColor: color,
-      color: textColor,
-      borderLeftColor: darken(color, 0.2),
-    },
-  });
-
-  // Break event styling
+function applyBlockClasses(block, event) {
   if (event._isBreak || event.is_break) {
     block.classList.add('break-event');
   }
-
-  // Event modifiers
-  if (event.uncertain) {
-    block.classList.add('uncertain');
-    block.style.setProperty('--uncertain-bg', color);
-  }
-  if (event.background) block.classList.add('background-event');
-
-  // Segment styling
   if (event._isSegment) {
     block.classList.add('event-segment');
     if (event._segmentIndex === 0) block.classList.add('segment-first');
     if (event._segmentIndex === event._totalSegments - 1) block.classList.add('segment-last');
   }
+}
 
-  // Adaptive resize handles: smaller for short events so content is clickable
-  // Segments only get resize handles on their outer edges
+function buildBlockContent(block, event, resolved, durationMinutes) {
   const handleSize = durationMinutes <= 30 ? 5 : 12;
   const showTopHandle = !event._isSegment || event._segmentIndex === 0;
   const showBottomHandle = !event._isSegment || event._segmentIndex === event._totalSegments - 1;
-
   const breakDisplay = state.get('settings')?.break_display ?? 'title';
 
   if (showTopHandle) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));
   }
-  // Show event title on all parts (option 'title'), or only on non-segments (option 'time')
   if (!event._isSegment || breakDisplay === 'title') {
     block.appendChild(el('div', { class: 'event-block-title', textContent: event.title || '(no title)' }));
   }
@@ -105,29 +142,20 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   if (showBottomHandle) {
     block.appendChild(el('div', { class: 'resize-handle-bottom', style: { height: `${handleSize}px` } }));
   }
+}
 
-  if (callbacks.onClick) {
-    block.addEventListener('click', (e) => {
-      e.stopPropagation();
-      callbacks.onClick(event, e);
-    });
-  }
-
-  // Visual indicator for grouped events + hover highlight siblings
-  if (event.group_event_id) {
-    block.classList.add('event-grouped');
-    block.dataset.groupEventId = event.group_event_id;
-    block.addEventListener('mouseenter', () => {
-      document.querySelectorAll(`.event-block[data-group-event-id="${event.group_event_id}"]`)
-        .forEach(b => b.classList.add('group-hover'));
-    });
-    block.addEventListener('mouseleave', () => {
-      document.querySelectorAll('.event-block.group-hover')
-        .forEach(b => b.classList.remove('group-hover'));
-    });
-  }
-
-  return block;
+function applyGroupHoverBehavior(block, event) {
+  if (!event.group_event_id) return;
+  block.classList.add('event-grouped');
+  block.dataset.groupEventId = event.group_event_id;
+  block.addEventListener('mouseenter', () => {
+    document.querySelectorAll(`.event-block[data-group-event-id="${event.group_event_id}"]`)
+      .forEach(b => b.classList.add('group-hover'));
+  });
+  block.addEventListener('mouseleave', () => {
+    document.querySelectorAll('.event-block.group-hover')
+      .forEach(b => b.classList.remove('group-hover'));
+  });
 }
 
 /**
@@ -150,9 +178,6 @@ export function renderAllDayBlock(event, callbacks = {}) {
     el('div', { class: 'event-block-title', textContent: event.title || '(no title)' }),
   ]);
 
-  if (event.uncertain) block.classList.add('uncertain');
-  if (event.background) block.classList.add('background-event');
-
   if (event.group_event_id) {
     block.classList.add('event-grouped');
     block.dataset.groupEventId = event.group_event_id;
@@ -165,6 +190,6 @@ export function renderAllDayBlock(event, callbacks = {}) {
     });
   }
 
+  applyDecorators(block, event, { color });
   return block;
 }
-

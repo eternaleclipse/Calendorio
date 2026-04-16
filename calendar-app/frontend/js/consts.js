@@ -1,0 +1,84 @@
+/**
+ * Frontend-side constants shared across storage, extensions, and the app.
+ * ES module.
+ */
+
+/** Application version (Calendorio release). */
+export const APP_VERSION = '0.1.0';
+
+/** Data format version — bumped when the on-disk schema changes. */
+export const DATA_VERSION = 1;
+
+export const DATA_FILES = {
+  events:        'events.json',
+  groups:        'groups.json',
+  settings:      'settings.json',
+  deletedEvents: 'deleted/events.json',
+  deletedGroups: 'deleted/groups.json',
+  templates:     'templates.json',
+};
+
+export const INITIAL_DATA = {
+  events:        () => ({ events: [], version: DATA_VERSION }),
+  groups:        () => ({ groups: [], version: DATA_VERSION }),
+  settings:      () => ({
+    week_start_day: 0,
+    default_view: 'week',
+    day_start_hour: 7,
+    time_format: '24h',
+    quick_edit_step_minutes: 15,
+    saved_colors: [],
+    recent_colors: [],
+    keyboard_shortcuts: {},
+    saved_views: [],
+    free_scroll: false,
+    rtl_day_order: false,
+    save_last_view: true,
+    save_last_date: false,
+    version: DATA_VERSION,
+  }),
+  deletedEvents: () => ({ events: [], version: DATA_VERSION }),
+  deletedGroups: () => ({ groups: [], version: DATA_VERSION }),
+  templates:     () => ({ templates: { events: [], days: [], weeks: [] }, version: DATA_VERSION }),
+};
+
+/**
+ * Default field values for a new event.
+ * `extra_data` is an open map for extensions to store their own per-event data.
+ * Each extension writes under its own key: event.extra_data.my_ext = { ... }.
+ * Extensions must handle the absence of their key gracefully.
+ */
+export const DEFAULT_EVENT = {
+  title: '',
+  group_id: null,
+  start: null,
+  end: null,
+  duration_minutes: null,
+  defined_by: ['start', 'duration'],
+  start_tz: null,
+  end_tz: null,
+  all_day: false,
+  color: null,
+  description: '',
+  location: null,
+  web_link: null,
+  reminders: null,
+  recurrence: null,
+  group_event_id: null,
+  is_break: false,
+  multi_day_display: 'inline',
+  extra_data: {},
+};
+
+export const DEFAULT_GROUP = {
+  name: 'New Group',
+  parent_id: null,
+  path: '',
+  default_color: '#4a9eff',
+  default_reminders: null,
+  sort_order: 0,
+  visible: true,
+};
+
+/** File names watched for external changes, exported for extensions. */
+export const WATCHED_FILES = ['events.json', 'groups.json', 'settings.json'];

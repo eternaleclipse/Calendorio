@@ -1,0 +1,77 @@
+/* ── Day Header ── */
+
+.sticky-header-group {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--color-surface);
+}
+
+.day-headers {
+  display: grid;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.day-header {
+  text-align: center;
+  padding: 8px 4px;
+  border-right: 1px solid var(--color-border);
+  user-select: none;
+}
+
+.day-header:last-child {
+  border-right: none;
+}
+
+.day-header-weekday {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.day-header-date {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.day-header.today .day-header-date {
+  background: var(--color-accent);
+  color: white;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.day-header.current-day {
+  background: rgba(74, 158, 255, 0.08);
+}
+
+.day-header.current-day .day-header-weekday {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* ── All-day row ── */
+
+.all-day-row {
+  display: grid;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  min-height: 28px;
+}
+
+.all-day-cell {
+  padding: 2px 4px;
+  border-right: 1px solid var(--color-border);
+  position: relative;
+}
+
+.all-day-cell:last-child {
+  border-right: none;
+}

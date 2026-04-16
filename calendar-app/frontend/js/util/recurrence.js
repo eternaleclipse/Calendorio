@@ -44,32 +44,14 @@ export function expandRecurrence(event, rangeStart, rangeEnd) {
   let cursor = new Date(eventStart);
 
   while (count < maxInstances) {
-    // Check end conditions
     if (rule.end_type === 'count' && count >= (rule.end_count || 1)) break;
     if (rule.end_type === 'date' && cursor > new Date(rule.end_date + 'T23:59:59')) break;
 
-    // For weekly with specific days, handle the special case
     if (rule.type === 'weekly' && rule.days_of_week?.length > 0) {
-      // Iterate each day of the current week
-      const weekStart = new Date(cursor);
-      for (const dow of rule.days_of_week) {
-        const dayOffset = ((dow - mondayIndex(weekStart)) + 7) % 7;
-        const occ = addDays(weekStart, dayOffset);
-        setTimeFrom(occ, eventStart);
-
-        if (occ < eventStart) continue;
-        if (rule.end_type === 'count' && count >= (rule.end_count || 1)) break;
-        if (rule.end_type === 'date' && occ > new Date(rule.end_date + 'T23:59:59')) break;
-
-        const occEnd = new Date(occ.getTime() + durationMs);
-        const occDateKey = toDateISO(occ);
-
-        if (!exceptions.has(occDateKey) && occEnd > rangeStart && occ < rangeEnd) {
-          instances.push(makeInstance(event, occ, occEnd, occDateKey, count));
-        }
-        count++;
-      }
-      // Advance by interval weeks
+      count = expandWeeklyOccurrences(
+        cursor, rule, eventStart, durationMs, exceptions,
+        rangeStart, rangeEnd, event, instances, count, maxInstances
+      );
       cursor = addDays(cursor, 7 * (rule.interval || 1));
     } else {
       const occEnd = new Date(cursor.getTime() + durationMs);
@@ -79,20 +61,42 @@ export function expandRecurrence(event, rangeStart, rangeEnd) {
         instances.push(makeInstance(event, new Date(cursor), occEnd, occDateKey, count));
       }
       count++;
-
-      // Advance cursor
       cursor = advanceCursor(cursor, rule);
     }
 
-    // Early exit if we're way past the range
     if (cursor > rangeEnd && (rule.end_type === 'never' || rule.end_type === 'count')) {
-      // If we're past the range but count-limited, we should still stop early
       if (cursor.getTime() - rangeEnd.getTime() > 365 * 86400000) break;
       if (cursor > rangeEnd) break;
     }
   }
 
   return instances;
+}
+
+function expandWeeklyOccurrences(
+  cursor, rule, eventStart, durationMs, exceptions,
+  rangeStart, rangeEnd, event, instances, count, maxInstances
+) {
+  const weekStart = new Date(cursor);
+  for (const dow of rule.days_of_week) {
+    if (count >= maxInstances) break;
+    const dayOffset = ((dow - mondayIndex(weekStart)) + 7) % 7;
+    const occ = addDays(weekStart, dayOffset);
+    setTimeFrom(occ, eventStart);
+
+    if (occ < eventStart) continue;
+    if (rule.end_type === 'count' && count >= (rule.end_count || 1)) break;
+    if (rule.end_type === 'date' && occ > new Date(rule.end_date + 'T23:59:59')) break;
+
+    const occEnd = new Date(occ.getTime() + durationMs);
+    const occDateKey = toDateISO(occ);
+
+    if (!exceptions.has(occDateKey) && occEnd > rangeStart && occ < rangeEnd) {
+      instances.push(makeInstance(event, occ, occEnd, occDateKey, count));
+    }
+    count++;
+  }
+  return count;
 }
 
 function makeInstance(parentEvent, start, end, dateKey, occurrenceCount) {

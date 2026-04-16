@@ -117,6 +117,62 @@ function renderSegmentConnectors(laidEvents, columnEl, dayDate) {
 }
 
 /**
+ * Partition the day's visible events into timed and all-day buckets.
+ */
+function partitionEvents(day) {
+  const dayStart = new Date(day);
+  dayStart.setHours(0, 0, 0, 0);
+  const dayEnd = new Date(day);
+  dayEnd.setHours(23, 59, 59, 999);
+
+  const allEvents = state.getVisibleEvents(dayStart, dayEnd);
+  const timedEvents = [];
+  const allDayEvents = [];
+
+  for (const event of allEvents) {
+    if (event.all_day) {
+      allDayEvents.push(event);
+    } else {
+      const resolved = resolveTime(event);
+      timedEvents.push({ ...event, start: resolved.start, end: resolved.end });
+    }
+  }
+  return { timedEvents, allDayEvents };
+}
+
+/**
+ * Layout timed events with overlap detection and break-splitting.
+ * Returns a flat array of visual items (events + segments + breaks)
+ * each carrying column/totalColumns for positioning.
+ */
+function buildVisualItems(timedEvents) {
+  const breakEvents = timedEvents.filter(e => e.is_break);
+  const nonBreakEvents = timedEvents.filter(e => !e.is_break);
+
+  const laid = layoutOverlapping(nonBreakEvents);
+
+  const visualItems = [];
+  for (const item of laid) {
+    const segments = splitEventByBreaks(item, breakEvents);
+    if (segments) {
+      for (const seg of segments) {
+        seg.column = item.column;
+        seg.totalColumns = item.totalColumns;
+        visualItems.push(seg);
+      }
+    } else {
+      visualItems.push(item);
+    }
+  }
+
+  for (const brk of breakEvents) {
+    visualItems.push({ ...brk, _isBreak: true, column: 0, totalColumns: 1 });
+  }
+
+  return visualItems;
+}
+
+/**
  * Render a single day column with events.
  *
  * @param {Date} day - the date for this column
@@ -160,55 +216,9 @@ export function createDayColumn(day, callbacks = {}, { totalHours = 24 } = {}) {
     column.querySelectorAll('.event-block, .segment-connector, .now-line').forEach(el => el.remove());
     clearChildren(allDayCell);
 
-    const dayStart = new Date(day);
-    dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(day);
-    dayEnd.setHours(23, 59, 59, 999);
+    const { timedEvents, allDayEvents } = partitionEvents(day);
+    const visualItems = buildVisualItems(timedEvents);
 
-    const allEvents = state.getVisibleEvents(dayStart, dayEnd);
-
-    const timedEvents = [];
-    const allDayEvents = [];
-
-    for (const event of allEvents) {
-      if (event.all_day) {
-        allDayEvents.push(event);
-      } else {
-        const resolved = resolveTime(event);
-        timedEvents.push({ ...event, start: resolved.start, end: resolved.end });
-      }
-    }
-
-    // Separate break events from non-break events
-    const breakEvents = timedEvents.filter(e => e.is_break);
-    const nonBreakEvents = timedEvents.filter(e => !e.is_break);
-
-    // Run overlap layout on ORIGINAL non-break events (before splitting)
-    const laid = layoutOverlapping(nonBreakEvents);
-
-    // Now split duration-defined events into visual segments, inheriting parent's column
-    const visualItems = [];
-    for (const item of laid) {
-      const segments = splitEventByBreaks(item, breakEvents);
-      if (segments) {
-        // Event was split — add segments with parent's column assignment
-        for (const seg of segments) {
-          seg.column = item.column;
-          seg.totalColumns = item.totalColumns;
-          visualItems.push(seg);
-        }
-      } else {
-        // Event not split — render as-is
-        visualItems.push(item);
-      }
-    }
-
-    // Render break events with full width (they represent time gaps across all events)
-    for (const brk of breakEvents) {
-      visualItems.push({ ...brk, _isBreak: true, column: 0, totalColumns: 1 });
-    }
-
-    // Render all visual items
     for (const item of visualItems) {
       const block = renderEventBlock(item, item.column, item.totalColumns, day, {
         onClick: callbacks.onEventClick,
@@ -216,17 +226,14 @@ export function createDayColumn(day, callbacks = {}, { totalHours = 24 } = {}) {
       column.appendChild(block);
     }
 
-    // Render connectors between segments of the same event
     renderSegmentConnectors(visualItems, column, day);
 
-    // All-day events
     for (const event of allDayEvents) {
       allDayCell.appendChild(renderAllDayBlock(event, {
         onClick: callbacks.onEventClick,
       }));
     }
 
-    // Now line
     renderNowLine(column, day);
   }
 

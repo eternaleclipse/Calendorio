@@ -1,0 +1,116 @@
+/* ── Header Bar ── */
+
+.header-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--header-height);
+  padding: 0 16px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  user-select: none;
+}
+
+.header-bar .nav-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.header-bar .date-display {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  min-width: 200px;
+}
+
+.header-bar .week-number {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-left: 8px;
+}
+
+.header-bar .view-group {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.header-bar .sidebar-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--color-text);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.settings-btn {
+  margin-left: 8px;
+  font-size: 18px !important;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.settings-btn:hover {
+  opacity: 1;
+}
+
+/* ── N-day count input ── */
+
+.nday-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding-left: 6px !important;
+}
+
+.nday-count-input {
+  width: 32px;
+  padding: 1px 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.nday-count-input::-webkit-inner-spin-button,
+.nday-count-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.nday-count-input:focus {
+  border-color: var(--color-accent);
+}
+
+.nday-btn.active .nday-count-input {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+}
+
+/* ── Undo / Redo header buttons (injected by undo extension) ── */
+
+.header-widget-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.undo-btn,
+.redo-btn {
+  font-size: 16px;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+
+.undo-btn:hover,
+.redo-btn:hover { opacity: 1; }
+
+.undo-btn:disabled,
+.redo-btn:disabled { opacity: 0.25; cursor: not-allowed; }

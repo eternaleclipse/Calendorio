@@ -1,0 +1,32 @@
+/* ── Selected Event ── */
+
+.event-block.selected {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px rgba(74, 158, 255, 0.3);
+}
+
+.event-block.multi-selected {
+  outline-style: dashed;
+}
+
+/* ── Grouped event indicator ── */
+
+.event-block.event-grouped {
+  border-right: 3px solid rgba(255, 255, 255, 0.35);
+}
+
+.event-block.event-grouped::after {
+  content: '\u{1F517}';
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 9px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.event-block.group-hover {
+  outline: 2px dashed rgba(255, 255, 255, 0.5);
+  outline-offset: 1px;
+}

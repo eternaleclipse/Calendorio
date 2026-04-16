@@ -1,0 +1,148 @@
+/* ── Event Block ── */
+
+.event-block {
+  position: absolute;
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  cursor: pointer;
+  z-index: var(--z-event);
+  border-left: 3px solid rgba(0, 0, 0, 0.2);
+  transition: box-shadow 0.15s ease;
+  user-select: none;
+}
+
+.event-block:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.event-block-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-block-time {
+  font-size: 11px;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+/* ── Resize handles ── */
+
+.event-block .resize-handle-top,
+.event-block .resize-handle-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  cursor: ns-resize;
+}
+
+.event-block .resize-handle-top {
+  top: 0;
+}
+
+.event-block .resize-handle-bottom {
+  bottom: 0;
+}
+
+/* ── Drag states ── */
+
+.event-block.dragging {
+  opacity: 0.6;
+  z-index: var(--z-drag-ghost);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.event-block.drag-ghost {
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: var(--z-drag-ghost);
+}
+
+/* ── Break event ── */
+
+.event-block.break-event {
+  border-left-style: dashed;
+  opacity: 0.75;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(255, 255, 255, 0.06) 4px,
+    rgba(255, 255, 255, 0.06) 8px
+  );
+  outline: 1.5px dashed rgba(0, 0, 0, 0.6);
+  outline-offset: -1px;
+}
+
+/* ── Event segments (split by break) ── */
+
+.event-block.event-segment {
+  border-top: 1.5px dashed rgba(0, 0, 0, 0.4);
+  border-bottom: 1.5px dashed rgba(0, 0, 0, 0.4);
+}
+
+.event-block.event-segment.segment-first {
+  border-top: none;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.event-block.event-segment.segment-last {
+  border-bottom: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.event-block.event-segment:not(.segment-first):not(.segment-last) {
+  border-radius: 0;
+}
+
+/* ── Uncertain event (wobbly edges) ──
+   Rendered by the event_modifiers extension.
+   The SVG filter #wobbly-edge is injected by the same extension. */
+
+.event-block.uncertain {
+  border-style: dashed;
+  background: none !important;
+}
+
+.event-block.uncertain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--uncertain-bg);
+  border-radius: inherit;
+  filter: url(#wobbly-edge);
+  z-index: -1;
+}
+
+/* All-day uncertain: filter + z-index:-1 makes pseudo-element invisible in all-day row */
+.event-block.all-day.uncertain {
+  background: var(--uncertain-bg) !important;
+}
+.event-block.all-day.uncertain::before {
+  display: none;
+}
+
+/* ── Background/transparent event ── */
+
+.event-block.background-event {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-left-style: dotted;
+  opacity: 0.75;
+}
+
+/* ── All-day event ── */
+
+.event-block.all-day {
+  position: relative;
+  margin: 1px 2px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}

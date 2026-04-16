@@ -1,0 +1,64 @@
+/* ── Trash Panel ── */
+
+.trash-content {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.trash-empty {
+  text-align: center;
+  color: var(--color-text-muted);
+  padding: 24px 0;
+  font-style: italic;
+}
+
+.trash-section-header {
+  font-size: var(--font-size-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-muted);
+  margin: 12px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.trash-section-header:first-child {
+  margin-top: 0;
+}
+
+.trash-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.trash-item:last-child {
+  border-bottom: none;
+}
+
+.trash-item-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.trash-item-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.trash-item-title {
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trash-item-meta {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}

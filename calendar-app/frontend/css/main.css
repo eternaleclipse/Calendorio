@@ -1,3 +1,7 @@
+@import url('./calendar.css');
+@import url('./components.css');
+@import url('./mobile.css');
+
 :root {
   --color-bg: #1a1a2e;
   --color-surface: #16213e;

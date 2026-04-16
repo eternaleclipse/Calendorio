@@ -1,0 +1,102 @@
+/* ── Group Panel (Sidebar) ── */
+
+.group-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.group-panel-header h3 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+.group-list {
+  list-style: none;
+  padding: 8px 0;
+}
+
+.group-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.group-item:hover {
+  background: var(--color-surface-hover);
+}
+
+.group-item.depth-1 { padding-left: 32px; }
+.group-item.depth-2 { padding-left: 48px; }
+.group-item.depth-3 { padding-left: 64px; }
+
+.group-color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.group-name {
+  flex: 1;
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-edit-btn {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.group-item:hover .group-edit-btn {
+  opacity: 0.6;
+}
+
+.group-edit-btn:hover {
+  opacity: 1 !important;
+}
+
+.group-visibility-btn {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.group-visibility-btn:hover {
+  opacity: 1;
+}
+
+.group-item.hidden-group .group-name {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.group-panel-footer {
+  padding: 8px 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.trash-btn {
+  width: 100%;
+  text-align: center;
+  font-size: var(--font-size-sm) !important;
+  color: var(--color-text-muted) !important;
+}

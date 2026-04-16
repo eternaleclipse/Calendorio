@@ -1,14 +1,22 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const os = require('os');
+const { getConfigCandidates } = require('./utils/consts');
 
-// Read config for window settings
+/**
+ * Read the app config by trying candidates in order (nano-style):
+ *   1. ~/.calendorio.config.json
+ *   2. $XDG_CONFIG_HOME/calendorio/config.json  (if set)
+ *   3. ~/.config/calendorio/config.json
+ */
 function readConfig() {
-  const configPath = path.join(os.homedir(), '.config', 'calendorio', 'config.json');
-  try {
-    if (fs.existsSync(configPath)) return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-  } catch (e) { /* ignore */ }
+  for (const candidate of getConfigCandidates()) {
+    try {
+      if (fs.existsSync(candidate)) {
+        return JSON.parse(fs.readFileSync(candidate, 'utf-8'));
+      }
+    } catch (e) { /* skip malformed candidates */ }
+  }
   return {};
 }
 

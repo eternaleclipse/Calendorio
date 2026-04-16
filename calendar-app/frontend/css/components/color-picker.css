@@ -1,0 +1,62 @@
+/* ── Color Picker ── */
+
+.color-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.color-picker-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.color-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.color-swatch:hover,
+.color-swatch.selected {
+  border-color: var(--color-text);
+}
+
+.color-swatch.inherit {
+  background: repeating-conic-gradient(
+    var(--color-border) 0% 25%,
+    var(--color-bg) 0% 50%
+  ) 50% / 12px 12px;
+  position: relative;
+}
+
+.color-picker-input {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.color-picker-input input[type="color"] {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  background: none;
+  padding: 0;
+}
+
+.color-picker-input input[type="text"] {
+  width: 90px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-family: monospace;
+}

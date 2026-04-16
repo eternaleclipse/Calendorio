@@ -1,0 +1,43 @@
+/* ── Searchable List (reusable) ── */
+
+.searchable-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.searchable-list-input {
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-family: var(--font-family);
+  margin-bottom: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.searchable-list-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.searchable-list-items {
+  overflow-y: auto;
+}
+
+.searchable-list-empty {
+  text-align: center;
+  color: var(--color-text-muted);
+  padding: 16px 0;
+  font-size: var(--font-size-sm);
+  font-style: italic;
+}
+
+.searchable-list mark {
+  background: rgba(74, 158, 255, 0.3);
+  color: inherit;
+  padding: 0 1px;
+  border-radius: 2px;
+}

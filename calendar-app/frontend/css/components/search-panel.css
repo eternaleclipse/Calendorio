@@ -1,0 +1,188 @@
+/* ── Search Panel ── */
+
+.search-panel {
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 8px;
+}
+
+.search-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 4px;
+}
+
+.search-panel-header h3 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+.search-input-row {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px 8px;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-family: var(--font-family);
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.search-regex-btn {
+  padding: 4px 8px !important;
+  font-size: 11px !important;
+  font-family: monospace !important;
+  min-width: 28px;
+  opacity: 0.5;
+}
+
+.search-regex-btn.active {
+  opacity: 1;
+  background: var(--color-accent) !important;
+  border-color: var(--color-accent) !important;
+  color: white !important;
+}
+
+.search-results {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.search-result-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.search-result-item:hover {
+  background: var(--color-surface-hover);
+}
+
+.search-result-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.search-result-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.search-result-title {
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-result-title mark {
+  background: rgba(74, 158, 255, 0.3);
+  color: inherit;
+  padding: 0 1px;
+  border-radius: 2px;
+}
+
+.search-result-date {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.search-result-more,
+.search-result-empty {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  padding: 6px 16px;
+  font-style: italic;
+}
+
+.search-result-deleted {
+  opacity: 0.6;
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.search-result-deleted .search-result-date {
+  text-decoration: none;
+  font-style: italic;
+}
+
+.search-result-item.search-result-selected {
+  background: var(--color-hover);
+  outline: 1px solid var(--color-accent);
+  outline-offset: -1px;
+}
+
+.search-result-item mark {
+  background: rgba(74, 158, 255, 0.3);
+  color: inherit;
+  padding: 0 1px;
+  border-radius: 2px;
+}
+
+/* ── Search mode / scope controls ── */
+
+.search-mode-btn {
+  font-size: var(--font-size-sm);
+  font-family: monospace;
+  padding: 3px 7px;
+  opacity: 0.5;
+  border: 1px solid transparent;
+}
+
+.search-mode-btn.active {
+  opacity: 1;
+  border-color: var(--color-accent);
+  background: rgba(74, 158, 255, 0.15);
+}
+
+.search-scope-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 8px 6px;
+}
+
+.scope-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-xs, 11px);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.scope-item input[type="checkbox"] {
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.scope-item label {
+  cursor: pointer;
+}
+
+/* Search highlight on calendar event blocks */
+.event-block.search-highlight {
+  outline: 2.5px solid var(--color-warning);
+  outline-offset: 1px;
+  z-index: calc(var(--z-event) + 2);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}

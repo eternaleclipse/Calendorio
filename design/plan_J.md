@@ -1,4 +1,4 @@
-# Calendar App -- Refactoring Plan (Plan D)
+# Calendar App -- Refactoring Plan (Plan J)
 
 ## Context
 

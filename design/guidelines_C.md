@@ -304,3 +304,5 @@ A few more complex examples:
 ---
 
 Each time we create a new plan, we create a new file (create "plan_new.md", and I'll manually move it later to "plan_B.md", "plan_C.md", etc.)
+
+Whenever we create a new feature, update `new_user_intro.md`

@@ -114,6 +114,14 @@ export function showEventDialog(event, defaults = {}, onDone) {
   // Focus title
   requestAnimationFrame(() => modal.querySelector('#evt-title')?.focus());
 
+  // Enter key submits (except from textarea, select, or button)
+  modal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+    e.preventDefault();
+    modal.querySelector('.btn-primary')?.click();
+  });
+
   // ── Change detection ──
   // Sync first so the initial snapshot uses the same code path as hasChanges()
   syncFormDataFromInputs(modal, formData);

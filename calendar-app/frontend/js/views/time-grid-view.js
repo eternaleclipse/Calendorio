@@ -60,6 +60,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
       const isCurrent = isSameDay(day, anchorDate);
       const header = el('div', {
         class: ['day-header', isToday(day) ? 'today' : '', isCurrent ? 'current-day' : ''].filter(Boolean).join(' '),
+        dataset: { date: day.toISOString() },
       }, [
         el('div', { class: 'day-header-weekday', textContent: weekdayShort(day) }),
         el('div', { class: 'day-header-date', textContent: String(day.getDate()) }),
@@ -143,9 +144,10 @@ export function createTimeGridView(container, config, callbacks = {}) {
       freeScrollListener = () => {
         const scrollBottom = container.scrollTop + container.clientHeight;
         if (scrollBottom >= midnightPx + container.clientHeight * 0.5) {
-          // Scrolled well past midnight — navigate forward
+          // Scrolled well past midnight — navigate forward; show start of new day
           container.removeEventListener('scroll', freeScrollListener);
           freeScrollListener = null;
+          container._freeScrollTarget = 0;
           state.set('currentDate', addDays(state.get('currentDate'), 1));
           callbacks.onFreeScrollNavigate?.();
         } else if (container.scrollTop <= 0) {

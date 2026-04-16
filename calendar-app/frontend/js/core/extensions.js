@@ -40,6 +40,7 @@
 import { bus } from '../util/event-bus.js';
 import { state } from '../state.js';
 import { keyboard } from '../keyboard.js';
+import { storage } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { addContextMenuItem } from './context-menu-handler.js';
 import { registerView } from './view-manager.js';
@@ -47,6 +48,11 @@ import { registerView } from './view-manager.js';
 const loadedExtensions = [];
 const headerWidgets = []; // { left: bool, factory: () => HTMLElement }
 let headerBarInstance = null; // set by app.js after header is created
+let reloadFn = null;        // set by app.js via setReloadFunction
+
+export function setReloadFunction(fn) {
+  reloadFn = fn;
+}
 
 export function createExtensionAPI() {
   return {
@@ -68,6 +74,27 @@ export function createExtensionAPI() {
 
     // ── Context menu ──
     addContextMenuItem: (context, item) => addContextMenuItem(context, item),
+
+    // ── Data mutations ──
+    /** Reload all data from storage and trigger view refresh. */
+    reloadData: () => reloadFn?.(),
+    /** Create a new event. Returns the created event. */
+    addEvent: (overrides) => storage.addEvent(overrides),
+    /** Move an event to the deleted store (soft-delete). */
+    deleteEvent: (id) => storage.deleteEvent(id),
+
+    // ── Extension file storage ──
+    /**
+     * Read a JSON file from the data directory. Returns parsed object or null.
+     * @param {string} relativePath
+     */
+    readDataFile: (relativePath) => storage.readDataFile(relativePath),
+    /**
+     * Write a JSON object to the data directory atomically.
+     * @param {string} relativePath
+     * @param {Object} data
+     */
+    writeDataFile: (relativePath, data) => storage.writeDataFile(relativePath, data),
 
     // ── Notifications ──
     /**

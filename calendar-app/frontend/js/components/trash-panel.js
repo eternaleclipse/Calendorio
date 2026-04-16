@@ -13,10 +13,41 @@ import { storage } from '../storage.js';
  * @param {Function} onDone - called after restore/delete to refresh
  */
 export function showTrashDialog(onDone) {
+  let filterQuery = '';
+
   const { modal, close } = openModal({
     title: 'Trash',
     style: { width: '500px', maxHeight: '85vh' },
+    onKeyDown(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault();
+        e.stopPropagation();
+        searchInput.focus();
+        return false;
+      }
+    },
   });
+
+  // Search / filter input
+  const searchInput = el('input', {
+    type: 'text',
+    class: 'searchable-list-input',
+    placeholder: 'Filter trash… (Ctrl+F)',
+    autocomplete: 'off',
+  });
+  searchInput.addEventListener('input', () => {
+    filterQuery = searchInput.value.trim().toLowerCase();
+    renderTrashItems();
+  });
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && filterQuery) {
+      searchInput.value = '';
+      filterQuery = '';
+      renderTrashItems();
+      e.stopPropagation();
+    }
+  });
+  modal.appendChild(searchInput);
 
   const contentEl = el('div', { class: 'trash-content' });
   modal.appendChild(contentEl);
@@ -36,13 +67,29 @@ export function showTrashDialog(onDone) {
   function renderTrashItems() {
     clearChildren(contentEl);
 
-    const deletedEvents = state.get('deletedEvents') || [];
-    const deletedGroups = state.get('deletedGroups') || [];
+    const allDeletedEvents = state.get('deletedEvents') || [];
+    const allDeletedGroups = state.get('deletedGroups') || [];
+
+    const q = filterQuery;
+    const deletedEvents = q
+      ? allDeletedEvents.filter(e => (e.title || '').toLowerCase().includes(q) || (e.description || '').toLowerCase().includes(q))
+      : allDeletedEvents;
+    const deletedGroups = q
+      ? allDeletedGroups.filter(g => g.name.toLowerCase().includes(q))
+      : allDeletedGroups;
+
+    if (allDeletedEvents.length === 0 && allDeletedGroups.length === 0) {
+      contentEl.appendChild(el('div', {
+        class: 'trash-empty',
+        textContent: 'Trash is empty.',
+      }));
+      return;
+    }
 
     if (deletedEvents.length === 0 && deletedGroups.length === 0) {
       contentEl.appendChild(el('div', {
         class: 'trash-empty',
-        textContent: 'Trash is empty.',
+        textContent: 'No matching items.',
       }));
       return;
     }

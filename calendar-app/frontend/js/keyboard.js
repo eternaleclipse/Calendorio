@@ -114,6 +114,10 @@ function handleKeyDown(e) {
 
   if (!enabled) return;
 
+  // Don't intercept when a modal is open — let the modal handle its own keyboard events
+  const modalOverlay = document.getElementById('modal-overlay');
+  if (modalOverlay && !modalOverlay.classList.contains('hidden')) return;
+
   // Don't intercept when typing in form fields
   const tag = e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {

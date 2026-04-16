@@ -10,7 +10,7 @@ import { closeContextMenu } from './components/context-menu.js';
 import { selectEvent } from './core/selection.js';
 import { renderView, refreshView, setHeaderBar } from './core/view-manager.js';
 import { initContextMenu } from './core/context-menu-handler.js';
-import { loadExtension, setHeaderBarForExtensions } from './core/extensions.js';
+import { loadExtension, setHeaderBarForExtensions, setReloadFunction } from './core/extensions.js';
 
 // Action modules
 import { register as registerNavigation } from './actions/navigation.js';
@@ -21,6 +21,7 @@ import { register as registerUIActions } from './actions/ui-actions.js';
 // Built-in extensions
 import * as undoExt from './extensions/undo.js';
 import * as commandPaletteExt from './extensions/command-palette.js';
+import * as templatesExt from './extensions/templates.js';
 
 let headerBar = null;
 let groupPanel = null;
@@ -93,16 +94,20 @@ async function init() {
   await storage.init();
 
   const data = await storage.load();
+  const s = data.settings;
+  const restoredView = s.save_last_view && s.last_view ? s.last_view : (s.default_view || 'week');
+  const restoredDate = s.save_last_view && s.last_date ? new Date(s.last_date) : new Date();
+
   state.batchSet({
     events: data.events,
     groups: data.groups,
-    settings: data.settings,
+    settings: s,
     deletedEvents: data.deletedEvents,
     deletedGroups: data.deletedGroups,
-    currentView: data.settings.default_view || 'week',
-    currentDate: new Date(),
+    currentView: restoredView,
+    currentDate: restoredDate,
     selectedEventId: null,
-    ndayCount: data.settings.nday_count || 3,
+    ndayCount: s.nday_count || 3,
   });
 
   // Deps shared with action modules
@@ -122,8 +127,10 @@ async function init() {
   keyboard.init(data.settings.keyboard_shortcuts || {});
 
   // Load built-in extensions (before header bar so they can register widgets)
+  setReloadFunction(reloadAndRefresh);
   loadExtension(undoExt);
   loadExtension(commandPaletteExt);
+  loadExtension(templatesExt);
 
   // Header bar
   headerBar = createHeaderBar(document.getElementById('header-bar'), {
@@ -179,6 +186,9 @@ async function init() {
     doRenderView();
   });
 
+  // Extension data reload (e.g. after undo/redo)
+  bus.on('data:reload', () => reloadAndRefresh());
+
   // Initial render
   doRenderView();
 
@@ -191,6 +201,21 @@ async function init() {
     groupPanel.update();
     refreshView();
   });
+
+  // Persist last view/date when save_last_view is enabled
+  function persistLastView() {
+    const settings = state.get('settings');
+    if (!settings?.save_last_view) return;
+    const updated = {
+      ...settings,
+      last_view: state.get('currentView'),
+      last_date: state.get('currentDate')?.toISOString(),
+    };
+    state.set('settings', updated);
+    storage.saveSettings(updated);
+  }
+  state.subscribe('currentView', persistLastView);
+  state.subscribe('currentDate', persistLastView);
 }
 
 function initSyncBanner() {

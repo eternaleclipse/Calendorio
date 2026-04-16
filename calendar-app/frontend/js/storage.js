@@ -25,6 +25,7 @@ const DATA_FILES = {
   settings: 'settings.json',
   deletedEvents: 'deleted/events.json',
   deletedGroups: 'deleted/groups.json',
+  templates: 'templates.json',
 };
 
 const INITIAL_DATA = {
@@ -46,6 +47,7 @@ const INITIAL_DATA = {
   }),
   deletedEvents: () => ({ events: [], version: VERSION }),
   deletedGroups: () => ({ groups: [], version: VERSION }),
+  templates: () => ({ templates: { events: [], days: [], weeks: [] }, version: VERSION }),
 };
 
 // ── Initialization (run once on first startup) ──
@@ -379,6 +381,27 @@ function collectDescendants(id, groups) {
   return set;
 }
 
+// ── Generic file I/O for extensions ──
+
+/**
+ * Read an arbitrary JSON file from the data directory.
+ * Returns the parsed object, or null if the file does not exist.
+ * @param {string} relativePath
+ */
+function readDataFile(relativePath) {
+  const raw = backend.readFile(relativePath);
+  return raw ? JSON.parse(raw) : null;
+}
+
+/**
+ * Write an arbitrary JSON object to the data directory atomically.
+ * @param {string} relativePath
+ * @param {Object} data
+ */
+async function writeDataFile(relativePath, data) {
+  await backend.writeFileAtomic(relativePath, JSON.stringify(data, null, 2));
+}
+
 // ── Sync detection ──
 
 function onExternalChange(callback) {
@@ -415,4 +438,6 @@ export const storage = {
   removeExternalChangeListener,
   createEvent,
   createGroup,
+  readDataFile,
+  writeDataFile,
 };

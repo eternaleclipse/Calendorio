@@ -64,17 +64,9 @@ export function createTimePicker({ value, id, onChange }) {
       updateFocusHighlight();
       return;
     }
-    if (e.key === 'ArrowRight' || e.key === 'Tab' && !e.shiftKey) {
-      if (e.key === 'Tab' && focusedSegment === segments.length - 1) return; // let tab leave
+    if (e.key === 'ArrowRight') {
       e.preventDefault();
       focusedSegment = Math.min(segments.length - 1, focusedSegment + 1);
-      updateFocusHighlight();
-      return;
-    }
-    if (e.key === 'Tab' && e.shiftKey) {
-      if (focusedSegment === 0) return; // let shift-tab leave
-      e.preventDefault();
-      focusedSegment = Math.max(0, focusedSegment - 1);
       updateFocusHighlight();
       return;
     }

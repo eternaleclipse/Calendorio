@@ -27,6 +27,10 @@ export function createSearchPanel(container, callbacks = {}) {
   let scopeDesc = false;
   let scopeDate = false;
   let scopeCal = false;
+  let scopeTrash = false;
+
+  // Checkbox element references for programmatic toggling (Ctrl+K chord)
+  const scopeCheckboxes = {};
 
   let results = [];
   let selectedResultIdx = -1;
@@ -70,20 +74,24 @@ export function createSearchPanel(container, callbacks = {}) {
   // ── Scope checkboxes ──
   const scopeRow = el('div', { class: 'search-scope-row' });
 
-  function makeScope(label, getter, setter) {
-    const id = `scope-${label.replace(/\s+/g, '-').toLowerCase()}`;
+  function makeScope(key, htmlLabel, getter, setter, hoverText) {
+    const id = `scope-${key}`;
     const cb = el('input', { type: 'checkbox', id });
     cb.checked = getter();
     cb.addEventListener('change', () => { setter(cb.checked); performSearch(); });
-    const lbl = el('label', { for: id, textContent: label });
+    const lbl = el('label', { for: id });
+    lbl.innerHTML = htmlLabel;
+    if (hoverText) lbl.title = hoverText;
     const wrap = el('span', { class: 'scope-item' }, [cb, lbl]);
+    scopeCheckboxes[key] = cb;
     return wrap;
   }
 
-  scopeRow.appendChild(makeScope('Title', () => scopeTitle, v => { scopeTitle = v; }));
-  scopeRow.appendChild(makeScope('Desc', () => scopeDesc, v => { scopeDesc = v; }));
-  scopeRow.appendChild(makeScope('Date', () => scopeDate, v => { scopeDate = v; }));
-  scopeRow.appendChild(makeScope('Calendar', () => scopeCal, v => { scopeCal = v; }));
+  scopeRow.appendChild(makeScope('title', '[T]itle', () => scopeTitle, v => { scopeTitle = v; }, 'Toggle title search (Ctrl+K, T)'));
+  scopeRow.appendChild(makeScope('desc', 'De[s]c', () => scopeDesc, v => { scopeDesc = v; }, 'Toggle description search (Ctrl+K, S)'));
+  scopeRow.appendChild(makeScope('date', '[D]ate', () => scopeDate, v => { scopeDate = v; }, 'Toggle date search (Ctrl+K, D)'));
+  scopeRow.appendChild(makeScope('cal', '[C]al', () => scopeCal, v => { scopeCal = v; }, 'Toggle calendar name search (Ctrl+K, C)'));
+  scopeRow.appendChild(makeScope('trash', 'Trash', () => scopeTrash, v => { scopeTrash = v; }, 'Include deleted events in search'));
   wrapper.appendChild(scopeRow);
 
   // ── Results list ──
@@ -201,13 +209,22 @@ export function createSearchPanel(container, callbacks = {}) {
     }
 
     const events = state.get('events');
-    const now = Date.now();
     const matchingIds = new Set();
 
     for (const event of events) {
       if (matchEvent(event)) {
         results.push(event);
         matchingIds.add(event.id);
+      }
+    }
+
+    // Include deleted events when trash scope is on
+    if (scopeTrash) {
+      const deletedEvents = state.get('deletedEvents') || [];
+      for (const event of deletedEvents) {
+        if (matchEvent(event)) {
+          results.push({ ...event, _fromTrash: true });
+        }
       }
     }
 
@@ -241,20 +258,27 @@ export function createSearchPanel(container, callbacks = {}) {
 
       const titleHtml = highlightFuzzy(event.title || '(no title)', useFuzzy ? query : '', useRegex);
 
+      const classes = ['search-result-item'];
+      if (event._fromTrash) classes.push('search-result-deleted');
+
       const item = el('div', {
-        class: 'search-result-item',
+        class: classes.join(' '),
         dataset: { eventId: event.id },
+        title: event._fromTrash ? 'Deleted event (open Trash to restore)' : '',
       }, [
         el('span', { class: 'search-result-dot', style: { backgroundColor: color } }),
         el('div', { class: 'search-result-info' }, [
           el('div', { class: 'search-result-title', innerHTML: titleHtml }),
-          el('div', { class: 'search-result-date', textContent: `${dateStr} ${timeStr}` }),
+          el('div', {
+            class: 'search-result-date',
+            textContent: event._fromTrash ? `${dateStr} ${timeStr} \u2014 deleted` : `${dateStr} ${timeStr}`,
+          }),
         ]),
       ]);
 
       item.addEventListener('click', () => {
         selectResult(i);
-        callbacks.onEventClick?.(event);
+        if (!event._fromTrash) callbacks.onEventClick?.(event);
       });
       item.addEventListener('mouseenter', () => selectResult(i));
 
@@ -321,5 +345,16 @@ export function createSearchPanel(container, callbacks = {}) {
     if (query) performSearch();
   }
 
-  return { focus, focusRegex, focusFuzzy, clear, update };
+  /**
+   * Toggle a search scope by key name (for Ctrl+K chord).
+   * @param {'title'|'desc'|'date'|'cal'|'trash'} key
+   */
+  function toggleScope(key) {
+    const cb = scopeCheckboxes[key];
+    if (!cb) return;
+    cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event('change'));
+  }
+
+  return { focus, focusRegex, focusFuzzy, clear, update, toggleScope };
 }

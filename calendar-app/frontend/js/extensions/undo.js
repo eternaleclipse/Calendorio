@@ -236,6 +236,7 @@ export function activate(calendar) {
       skipRecording = false;
     }
 
+    calendar.emit('data:reload');
     calendar.showToast(
       `Undid "${entry.description}" (${undoStack.length} undo${undoStack.length !== 1 ? 's' : ''} left)`,
       { type: 'info', duration: 3000 }
@@ -259,6 +260,7 @@ export function activate(calendar) {
       skipRecording = false;
     }
 
+    calendar.emit('data:reload');
     calendar.showToast(
       `Redid "${entry.description}" (${redoStack.length} redo${redoStack.length !== 1 ? 's' : ''} left)`,
       { type: 'info', duration: 3000 }

@@ -650,6 +650,7 @@
 /* ── Shortcuts Dialog ── */
 
 .shortcuts-modal {
+  width: 580px;
 }
 
 .shortcuts-list {
@@ -916,12 +917,13 @@
 .search-input-row {
   display: flex;
   gap: 4px;
-  padding: 0 16px 8px;
+  padding: 0 8px 8px;
   align-items: center;
 }
 
 .search-input {
   flex: 1;
+  min-width: 0;
   padding: 6px 10px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -1137,6 +1139,8 @@
   font-size: var(--font-size-sm);
   font-family: var(--font-family);
   margin-bottom: 8px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .searchable-list-input:focus {
@@ -1362,6 +1366,17 @@
 
 .scope-item label {
   cursor: pointer;
+}
+
+.search-result-deleted {
+  opacity: 0.6;
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.search-result-deleted .search-result-date {
+  text-decoration: none;
+  font-style: italic;
 }
 
 .search-result-item.search-result-selected {

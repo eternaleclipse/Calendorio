@@ -77,4 +77,20 @@ export function register(keyboard, { reloadAndRefresh, renderView, getSearchPane
     defaults: ['r'],
     handler: async () => { await reloadAndRefresh(); renderView(); },
   });
+
+  keyboard.registerAction('search.scope-chord', {
+    name: 'Toggle search scope', category: 'Search',
+    description: 'Then press T/S/D/C to toggle Title/Desc/Date/Calendar search scope',
+    defaults: ['Ctrl+k'],
+    handler: () => {
+      keyboard.startCapture((combo) => {
+        const ch = combo.toLowerCase();
+        const panel = getSearchPanel();
+        if (ch === 't') panel?.toggleScope('title');
+        else if (ch === 's') panel?.toggleScope('desc');
+        else if (ch === 'd') panel?.toggleScope('date');
+        else if (ch === 'c') panel?.toggleScope('cal');
+      });
+    },
+  });
 }

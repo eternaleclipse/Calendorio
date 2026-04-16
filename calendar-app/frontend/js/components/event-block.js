@@ -89,22 +89,19 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   const showTopHandle = !event._isSegment || event._segmentIndex === 0;
   const showBottomHandle = !event._isSegment || event._segmentIndex === event._totalSegments - 1;
 
+  const breakDisplay = state.get('settings')?.break_display ?? 'title';
+
   if (showTopHandle) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));
   }
-  block.appendChild(el('div', { class: 'event-block-title', textContent: event.title || '(no title)' }));
-  if (!event._isSegment) {
-    block.appendChild(el('div', {
-      class: 'event-block-time',
-      textContent: `${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`,
-    }));
-  } else {
-    // Show segment time range
-    block.appendChild(el('div', {
-      class: 'event-block-time',
-      textContent: `${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`,
-    }));
+  // Show event title on all parts (option 'title'), or only on non-segments (option 'time')
+  if (!event._isSegment || breakDisplay === 'title') {
+    block.appendChild(el('div', { class: 'event-block-title', textContent: event.title || '(no title)' }));
   }
+  block.appendChild(el('div', {
+    class: 'event-block-time',
+    textContent: `${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`,
+  }));
   if (showBottomHandle) {
     block.appendChild(el('div', { class: 'resize-handle-bottom', style: { height: `${handleSize}px` } }));
   }

@@ -123,6 +123,30 @@ export function showSettingsDialog(onDone) {
     ]),
   ]));
 
+  // Save last view
+  const saveLastViewCheck = el('input', {
+    type: 'checkbox',
+    id: 'set-save-last-view',
+  });
+  saveLastViewCheck.checked = settings.save_last_view || false;
+  modal.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      saveLastViewCheck,
+      el('span', { textContent: 'Restore last view and date on startup' }),
+    ]),
+  ]));
+
+  // Break event display
+  const breakDisplaySelect = el('select', { id: 'set-break-display' }, [
+    el('option', { value: 'title', textContent: 'Show event title on all segments' }),
+    el('option', { value: 'time', textContent: 'Show only time range per segment (no title)' }),
+  ]);
+  breakDisplaySelect.value = settings.break_display || 'title';
+  modal.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Break event display' }),
+    breakDisplaySelect,
+  ]));
+
   // Actions
   modal.appendChild(el('div', { class: 'modal-actions' }, [
     el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
@@ -140,6 +164,8 @@ export function showSettingsDialog(onDone) {
       quick_edit_step_minutes: Math.max(1, Math.min(60, parseInt(stepInput.value) || 15)),
       free_scroll: freeScrollCheck.checked,
       rtl_day_order: rtlDayCheck.checked,
+      save_last_view: saveLastViewCheck.checked,
+      break_display: breakDisplaySelect.value,
     };
 
     try {

@@ -119,14 +119,38 @@ File: `frontend/js/components/search-panel.js` (rewritten)
 | `util/fuzzy.js` | `fuzzyMatch`, `fuzzyScore`, `fuzzyFilter`, `highlightFuzzy` |
 | `util/placeholders.js` | `expandPlaceholders(title, idx, startingIdx, date)` |
 
+## What was fixed / added in session 8 (bug + feature sprint)
+
+### Bug fixes
+1. Uncertain all-day event invisible → CSS: `.event-block.all-day.uncertain::before { display:none }` + direct background
+2. Background event wrong color → CSS: white surface fill + colored border, opacity 0.75
+3. Enter key in create-event dialog → `modal.addEventListener('keydown', ...)` → `.btn-primary.click()`
+4. Undo doesn't refresh visual → `calendar.emit('data:reload')` in undo/redo; `bus.on('data:reload', reloadAndRefresh)` in app.js
+5. Shift+Up/Down on all-day → guard in `quickEditSelected`: skip time-based ops when `event.all_day`
+6. Escape doesn't close modals (settings/trash) → `keyboard.js`: return early when `#modal-overlay` is visible
+7. Trash view no search → added `input.searchable-list-input` with Ctrl+F + live filter in `trash-panel.js`
+8. Tab in time-picker goes wrong → removed Tab key handling from `time-picker.js` (ArrowLeft/Right only)
+9. Wobbly uncertain all-day invisible → see fix #1
+10. Search sidebar buttons clipped → reduced `search-input-row` padding (16px→8px), `min-width:0` on input
+11. Free-scroll jump forward → `container._freeScrollTarget = 0` set before forward navigation
+
+### New features
+1. Search scope chord: **Ctrl+K then T/S/D/C** → toggles Title/Desc/Date/Cal scope; registered in `ui-actions.js` using `keyboard.startCapture`
+2. Trash scope in search: 6th checkbox "Trash"; shows deleted events with strike-through + "(deleted)" label
+3. Hover text on scope labels: `title` attribute on each scope `<label>`
+4. Scope labels updated: `[T]itle`, `De[s]c`, `[D]ate`, `[C]al`, `Trash`
+5. Break event display setting: `break_display: 'title'|'time'` — controls whether event title shows on break segments
+6. Save last view: `save_last_view` setting — saves `last_view`/`last_date` to settings on every navigation, restores on startup
+
+### data:reload bus event
+Extensions can emit `'data:reload'` to trigger a full `reloadAndRefresh()` in `app.js`.
+
 ## What's still pending (from guidelines_C.md)
 
 - [ ] **Searchable GUIs** (5.2): Ctrl+F focuses search in any open modal/popup (via `popup:created` hook)
 - [ ] **RTL support** (19): per-element RTL based on first character — eventBlock:rendered hook + extension
 - [ ] **Free-scrolling visual indicator** (21): hours-from-different-day indicator in time gutter
 - [ ] **Undo stack persistence** (6): persist to `undo_stack.json` across restarts
-- [ ] **Week/day copy-paste** (14–15): copy-to-tomorrow, copy-to-another-date, save as template
-- [ ] **Right-click templates** (13): save event/day/week as template, create from template
 - [ ] **Gmail integration** (28): read-write Google Calendar as another calendar backend
 - [ ] **Group events** (16): PowerPoint-style linked event groups
 - [ ] **eventBlock:rendered** bus event for per-event extension hooks
@@ -149,6 +173,7 @@ frontend/js/
   extensions/              (NEW directory)
     undo.js                (undo/redo extension)
     command-palette.js     (command palette extension)
+    templates.js           (event/day/week copy & template save — NEW)
 
   components/
     modal.js               (emits popup:created/closed)

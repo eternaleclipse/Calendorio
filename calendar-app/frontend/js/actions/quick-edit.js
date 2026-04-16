@@ -16,6 +16,9 @@ async function quickEditSelected(mode, minutes, reloadAndRefresh) {
   const event = getSelectedEvent();
   if (!event) return;
 
+  // All-day events don't have time — only day-level moves are valid
+  if (event.all_day && mode !== 'move-next-day' && mode !== 'move-prev-day') return;
+
   const resolved = resolveTime(event);
   let changes = {};
 

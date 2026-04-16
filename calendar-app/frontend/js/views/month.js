@@ -68,7 +68,8 @@ export function createMonthView(container, callbacks = {}) {
 
     // Week rows
     for (let w = 0; w < numWeeks; w++) {
-      const weekRow = el('div', { class: 'month-week-row' });
+      const weekStart = addDays(gridStart, w * 7);
+      const weekRow = el('div', { class: 'month-week-row', dataset: { weekStart: weekStart.toISOString() } });
       for (let d = 0; d < 7; d++) {
         const dayDate = addDays(gridStart, w * 7 + d);
         const isCurrentMonth = dayDate.getMonth() === currentMonth.getMonth();
@@ -82,6 +83,7 @@ export function createMonthView(container, callbacks = {}) {
             today ? 'today' : '',
             isCurrent ? 'current-day' : '',
           ].filter(Boolean).join(' '),
+          dataset: { date: dayDate.toISOString() },
         });
 
         const dayNum = el('div', {

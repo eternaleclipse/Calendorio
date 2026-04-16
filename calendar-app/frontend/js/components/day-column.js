@@ -125,7 +125,7 @@ function renderSegmentConnectors(laidEvents, columnEl, dayDate) {
  */
 export function createDayColumn(day, callbacks = {}, { totalHours = 24 } = {}) {
   const column = el('div', { class: 'day-column', dataset: { date: day.toISOString() } });
-  const allDayCell = el('div', { class: 'all-day-cell' });
+  const allDayCell = el('div', { class: 'all-day-cell', dataset: { date: day.toISOString() } });
 
   // Click on empty space in all-day row = create all-day event
   allDayCell.addEventListener('click', (e) => {

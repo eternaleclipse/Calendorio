@@ -311,10 +311,21 @@
   z-index: -1;
 }
 
-/* Background/transparent event */
+/* All-day uncertain: the wobbly filter + z-index:-1 makes it invisible in the all-day row.
+   Skip the pseudo-element and apply the background directly. */
+.event-block.all-day.uncertain {
+  background: var(--uncertain-bg) !important;
+}
+.event-block.all-day.uncertain::before {
+  display: none;
+}
+
+/* Background/transparent event -- white surface fill with colored left border */
 .event-block.background-event {
-  opacity: 0.35;
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
   border-left-style: dotted;
+  opacity: 0.75;
 }
 
 /* All-day event */

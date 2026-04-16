@@ -14,8 +14,8 @@ import { selectEvent, getMultiSelectedIds } from './selection.js';
 
 let reloadAndRefresh = null;
 
-// Extra items registered by extensions, keyed by context ('event' or 'slot')
-const extraItems = { event: [], slot: [] };
+// Extra items registered by extensions, keyed by context
+const extraItems = { event: [], slot: [], day: [], week: [] };
 
 export function addContextMenuItem(context, item) {
   if (extraItems[context]) {
@@ -33,9 +33,27 @@ export function initContextMenu(container, reloadFn) {
     const block = e.target.closest('.event-block');
     if (block) {
       handleEventContextMenu(e, block);
-    } else {
-      handleSlotContextMenu(e);
+      return;
     }
+
+    // Day header (time-grid views) or month day cell
+    const dayHeader = e.target.closest('.day-header[data-date]');
+    const monthDayCell = e.target.closest('.month-day-cell[data-date]');
+    const allDayCell = e.target.closest('.all-day-cell[data-date]');
+    if (dayHeader || monthDayCell || allDayCell) {
+      const dateISO = (dayHeader || monthDayCell || allDayCell).dataset.date;
+      handleDayContextMenu(e, new Date(dateISO));
+      return;
+    }
+
+    // Month week row background
+    const weekRow = e.target.closest('.month-week-row[data-week-start]');
+    if (weekRow) {
+      handleWeekContextMenu(e, new Date(weekRow.dataset.weekStart));
+      return;
+    }
+
+    handleSlotContextMenu(e);
   });
 }
 
@@ -158,6 +176,32 @@ function handleSlotContextMenu(e) {
       }},
     ];
     appendSlotExtensionItems(menuItems, { day, start, end });
+    showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
+  }
+}
+
+function handleDayContextMenu(e, day) {
+  const menuItems = [];
+  const extensionItems = [];
+  bus.emit('contextMenu:opening', { context: 'day', day, items: extensionItems });
+  menuItems.push(...extensionItems);
+  for (const item of extraItems.day) {
+    menuItems.push(typeof item === 'function' ? item(day) : item);
+  }
+  if (menuItems.length > 0) {
+    showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
+  }
+}
+
+function handleWeekContextMenu(e, weekStart) {
+  const menuItems = [];
+  const extensionItems = [];
+  bus.emit('contextMenu:opening', { context: 'week', weekStart, items: extensionItems });
+  menuItems.push(...extensionItems);
+  for (const item of extraItems.week) {
+    menuItems.push(typeof item === 'function' ? item(weekStart) : item);
+  }
+  if (menuItems.length > 0) {
     showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
   }
 }

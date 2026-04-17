@@ -164,6 +164,16 @@ export function showSettingsDialog(onDone) {
     ]),
   ]));
 
+  // Confirm on delete
+  const confirmDeleteCheck = el('input', { type: 'checkbox', id: 'set-confirm-delete' });
+  confirmDeleteCheck.checked = settings.confirm_delete || false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      confirmDeleteCheck,
+      el('span', { textContent: 'Confirm before deleting events' }),
+    ]),
+  ]));
+
   // Break event display
   const breakDisplaySelect = el('select', { id: 'set-break-display' }, [
     el('option', { value: 'title', textContent: 'Show event title on all segments' }),
@@ -243,6 +253,7 @@ export function showSettingsDialog(onDone) {
       rtl_day_order: rtlDayCheck.checked,
       save_last_view: saveLastViewCheck.checked,
       duplicate_suffix_copy: dupSuffixCheck.checked,
+      confirm_delete: confirmDeleteCheck.checked,
       break_display: breakDisplaySelect.value,
       date_format_order: dateOrderSelect.value,
       date_format_sep: dateSepSelect.value,

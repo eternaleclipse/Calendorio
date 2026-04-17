@@ -115,10 +115,18 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     handler: async () => {
       const event = getSelectedEvent();
       if (!event) return;
+      const settings = state.get('settings');
+      if (settings?.confirm_delete) {
+        if (!confirm(`Delete "${event.title || '(no title)'}"?`)) return;
+      }
+      // Find next/prev event to select after deletion
+      const sorted = getVisibleEventsSorted();
+      const idx = sorted.findIndex(e => e.id === event.id);
+      const nextEvent = sorted[idx + 1] || sorted[idx - 1] || null;
       try {
         await storage.deleteEvent(event.id);
-        selectEvent(null);
         await reloadAndRefresh();
+        selectEvent(nextEvent ? nextEvent.id : null);
       } catch (err) {
         console.error('Delete failed:', err);
       }
@@ -197,16 +205,33 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
 
   keyboard.registerAction('event.create-on-day', {
     name: 'Create event on current day', category: 'Event Actions',
-    description: 'Open create dialog on the current navigated day (when no event selected)',
+    description: 'Open create dialog on the current navigated day',
     defaults: ['Space'],
     handler: () => {
-      if (state.get('selectedEventId')) return;
       const day = state.get('currentDate');
       const now = new Date();
       const start = new Date(day);
       start.setHours(now.getHours(), Math.round(now.getMinutes() / 15) * 15, 0, 0);
       const end = new Date(start.getTime() + 60 * 60000);
       showEventDialog(null, { start, end }, () => reloadAndRefresh());
+    },
+  });
+
+  keyboard.registerAction('view.scroll-down', {
+    name: 'Scroll view down', category: 'Views',
+    defaults: ['Ctrl+j'],
+    handler: () => {
+      const container = document.getElementById('calendar-container');
+      if (container) container.scrollBy({ top: 200, behavior: 'smooth' });
+    },
+  });
+
+  keyboard.registerAction('view.scroll-up', {
+    name: 'Scroll view up', category: 'Views',
+    defaults: ['Ctrl+k'],
+    handler: () => {
+      const container = document.getElementById('calendar-container');
+      if (container) container.scrollBy({ top: -200, behavior: 'smooth' });
     },
   });
 }

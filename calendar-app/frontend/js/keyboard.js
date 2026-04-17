@@ -15,6 +15,7 @@ const actions = new Map();
 const comboToActions = new Map(); // combo string -> [action id, ...]
 let captureCallback = null;
 let enabled = true;
+let initialized = false;
 
 // ── Shortcut change undo stack ────────────────────────────────────────────────
 
@@ -43,6 +44,7 @@ function registerAction(id, { name, category, description = '', defaults, handle
     shortcuts: [...defaults],
     handler,
   });
+  if (initialized) rebuildLookup();
 }
 
 /**
@@ -57,6 +59,7 @@ function init(savedShortcuts = {}) {
     }
   }
   rebuildLookup();
+  initialized = true;
   document.addEventListener('keydown', handleKeyDown, true);
 }
 

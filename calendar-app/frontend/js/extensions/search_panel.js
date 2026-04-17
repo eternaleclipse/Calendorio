@@ -14,7 +14,8 @@ import { showEventDialog } from '../components/event-dialog.js';
 import { selectEvent } from '../core/selection.js';
 
 export function activate(calendar) {
-  const panel = createSearchPanel({
+  const wrapper = document.createElement('div');
+  const panel = createSearchPanel(wrapper, {
     onEventClick: (event) => {
       selectEvent(event.id);
       calendar.emit('navigate', { date: new Date(event.start) });
@@ -22,7 +23,7 @@ export function activate(calendar) {
     },
   });
 
-  calendar.registerSidebarPanel(panel);
+  calendar.registerSidebarPanel(wrapper);
 
   // Expose the panel reference so ui-actions.js keyboard shortcuts can call focus() etc.
   calendar.emit('searchPanel:mounted', { panel });

@@ -250,12 +250,38 @@ function buildTimeFields(container, db, formData) {
     const totalMin = Math.round(formData.duration_minutes || 0);
     const hrs = Math.floor(totalMin / 60);
     const mins = totalMin % 60;
+    const durH = el('input', { type: 'number', id: 'evt-dur-h', value: String(hrs), min: '0', style: { width: '60px' } });
+    const durM = el('input', { type: 'number', id: 'evt-dur-m', value: String(mins), min: '0', style: { width: '60px' } });
+    durM.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const cur = parseInt(durM.value) || 0;
+        if (cur >= 59) {
+          durM.value = '0';
+          durH.value = String((parseInt(durH.value) || 0) + 1);
+        } else {
+          durM.value = String(cur + 1);
+        }
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const cur = parseInt(durM.value) || 0;
+        if (cur <= 0) {
+          const h = parseInt(durH.value) || 0;
+          if (h > 0) {
+            durM.value = '59';
+            durH.value = String(h - 1);
+          }
+        } else {
+          durM.value = String(cur - 1);
+        }
+      }
+    });
     container.appendChild(el('div', { class: 'form-group' }, [
       el('label', { textContent: 'Duration' }),
       el('div', { class: 'duration-picker' }, [
-        el('input', { type: 'number', id: 'evt-dur-h', value: String(hrs), min: '0', style: { width: '60px' } }),
+        durH,
         el('span', { textContent: 'h', style: { color: 'var(--color-text-muted)', margin: '0 4px' } }),
-        el('input', { type: 'number', id: 'evt-dur-m', value: String(mins), min: '0', max: '59', style: { width: '60px' } }),
+        durM,
         el('span', { textContent: 'm', style: { color: 'var(--color-text-muted)', marginLeft: '4px' } }),
       ]),
     ]));

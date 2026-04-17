@@ -211,9 +211,6 @@ export function showShortcutsDialog(onClose) {
   }
 
   async function save() {
-    const settings = state.get('settings');
-    settings.keyboard_shortcuts = keyboard.getOverrides();
-    state.set('settings', settings);
-    await storage.saveSettings(settings);
+    await storage.saveKeyboardShortcuts(keyboard.getOverrides());
   }
 }

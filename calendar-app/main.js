@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { getConfigCandidates } = require('./utils/consts');
+const { getConfigCandidates, DATA_DIR_ENV_VAR, getDefaultDataDir, SEED_FILES } = require('./utils/consts');
 
 /**
  * Read the app config by trying candidates in order (nano-style):
@@ -18,6 +18,18 @@ function readConfig() {
     } catch (e) { /* skip malformed candidates */ }
   }
   return {};
+}
+
+// ── --list-files CLI mode ─────────────────────────────────────────────────────
+
+if (process.argv.includes('--list-files')) {
+  const config = readConfig();
+  const dataDir = process.env[DATA_DIR_ENV_VAR] || config.data_dir || getDefaultDataDir();
+  console.log(`Data directory: ${dataDir}`);
+  for (const file of Object.keys(SEED_FILES)) {
+    console.log(`  ${file}: ${path.join(dataDir, file)}`);
+  }
+  process.exit(0);
 }
 
 function createWindow() {

@@ -26,6 +26,7 @@ import {
   loadEvents, loadGroups, loadSettings,
   loadDeletedEvents, loadDeletedGroups,
   saveSettings, writeJSON,
+  loadKeyboardShortcuts, saveKeyboardShortcuts,
 } from './storage/loaders.js';
 import {
   createEvent, addEvent, updateEvent,
@@ -115,6 +116,9 @@ export const storage = {
   load,
   // Settings
   saveSettings,
+  // Keyboard shortcuts
+  loadKeyboardShortcuts,
+  saveKeyboardShortcuts,
   // Events
   createEvent,
   addEvent,

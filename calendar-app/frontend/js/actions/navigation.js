@@ -23,7 +23,7 @@ export function register(keyboard, { renderView }) {
   keyboard.registerAction('nav.prev', {
     name: 'Previous (view unit)', category: 'Navigation',
     description: 'Go back by one unit in the current view',
-    defaults: ['ArrowLeft', 'h'],
+    defaults: ['Shift+ArrowLeft', 'h'],
     handler: () => {
       const view = state.get('currentView');
       const current = state.get('currentDate');
@@ -42,7 +42,7 @@ export function register(keyboard, { renderView }) {
   keyboard.registerAction('nav.next', {
     name: 'Next (view unit)', category: 'Navigation',
     description: 'Go forward by one unit in the current view',
-    defaults: ['ArrowRight', 'l'],
+    defaults: ['Shift+ArrowRight', 'l'],
     handler: () => {
       const view = state.get('currentView');
       const current = state.get('currentDate');
@@ -60,7 +60,7 @@ export function register(keyboard, { renderView }) {
 
   keyboard.registerAction('nav.prev-day', {
     name: 'Previous day', category: 'Navigation',
-    defaults: ['Shift+ArrowLeft', 'Shift+H'],
+    defaults: ['ArrowLeft', 'Shift+H'],
     handler: () => {
       const day = addDays(state.get('currentDate'), -1);
       state.set('currentDate', day);
@@ -71,7 +71,7 @@ export function register(keyboard, { renderView }) {
 
   keyboard.registerAction('nav.next-day', {
     name: 'Next day', category: 'Navigation',
-    defaults: ['Shift+ArrowRight', 'Shift+L'],
+    defaults: ['ArrowRight', 'Shift+L'],
     handler: () => {
       const day = addDays(state.get('currentDate'), 1);
       state.set('currentDate', day);

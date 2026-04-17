@@ -59,6 +59,8 @@ export function updateSelectionVisuals() {
   }
   const primaryId = state.get('selectedEventId');
   if (primaryId) {
+    const primaryEvent = state.get('events').find(e => e.id === primaryId);
+    if (primaryEvent?.all_day) return; // skip auto-scroll for all-day events in sticky header
     const blocks = document.querySelectorAll(`.event-block[data-event-id="${primaryId}"]`);
     if (blocks.length > 0) {
       const calContainer = document.getElementById('calendar-container');

@@ -66,10 +66,12 @@ export function activate(calendar) {
   let pendingDelete = null; // { event }      — captured by event:willDelete
 
   calendar.on('event:willUpdate', ({ id, before }) => {
+    if (skipRecording) return;
     pendingUpdate = { id, before };
   });
 
   calendar.on('event:willDelete', ({ event }) => {
+    if (skipRecording) return;
     pendingDelete = { event };
   });
 

@@ -132,7 +132,7 @@ function buildBlockContent(block, event, resolved, durationMinutes) {
   if (showTopHandle) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));
   }
-  if (!event._isSegment || breakDisplay === 'title') {
+  if (!event._isSegment || breakDisplay === 'title' || event._segmentIndex === 0) {
     block.appendChild(el('div', { class: 'event-block-title', textContent: event.title || '(no title)' }));
   }
   block.appendChild(el('div', {

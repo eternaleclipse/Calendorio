@@ -89,10 +89,12 @@ A power-user's local calendar app with full keyboard control and extensible arch
 | Shortcut | Action |
 |----------|--------|
 | `t` | Go to today |
-| `←` / `h` | Previous (view unit) |
-| `→` / `l` | Next (view unit) |
-| `Shift+←` / `Shift+H` | Previous day |
-| `Shift+→` / `Shift+L` | Next day |
+| `Shift+←` / `h` | Previous (view unit — day/week/month) |
+| `Shift+→` / `l` | Next (view unit — day/week/month) |
+| `←` / `Shift+H` | Previous day (also selects first event on that day) |
+| `→` / `Shift+L` | Next day (also selects first event on that day) |
+| `Ctrl+J` | Scroll view down |
+| `Ctrl+K` | Scroll view up |
 
 ### Event Selection
 | Shortcut | Action |
@@ -104,7 +106,8 @@ A power-user's local calendar app with full keyboard control and extensible arch
 | `Esc` | Deselect event |
 | `e` / `Enter` | Edit selected event |
 | `Ctrl+D` | Duplicate event |
-| `Delete` / `Backspace` | Delete event |
+| `Delete` / `Backspace` | Delete event (moves to trash; next event auto-selected) |
+| `Space` | Create event on current day (works even if event selected) |
 
 ### Quick Event Editing
 | Shortcut | Action |
@@ -268,14 +271,20 @@ Save current view state (view type, visible calendars, scroll position) and swit
 - Default event duration
 - Save last view (restore on startup)
 - Save last date (restore on startup)
+- Confirm before deleting events (default: off)
+- Add "(copy)" suffix on duplicate (default: on)
+- Break event display: title or time-only per segment
 - Undo stack age prompt threshold
 - Undo stack persistence
+
+**Extensions tab**: Shows all loaded extensions (name and status)
 
 ### Keyboard Shortcuts Dialog (`Shift+?`)
 - View all actions grouped by category
 - Add/remove/reset keyboard combos for any action
 - Collision detection: ⚠ badge if 2 actions share a shortcut
 - Undo shortcut changes with `Ctrl+Z`
+- Shortcuts saved to `keyboard_shortcuts.json` in the data directory
 
 ### Themes & Colors
 - Dark theme by default (customizable)
@@ -316,6 +325,15 @@ Useful for:
 - **Built-in extensions**: undo/redo, command palette, search panel, refresh watcher, event modifiers
 - **User extensions**: Can add custom extensions by editing `extensions.json` in data directory
 - Extension API: bus events, action registration, DOM manipulation, storage hooks
+
+---
+
+## 🔧 CLI Usage
+
+```
+# List paths to all data files (settings.json, events.json, etc.)
+calendorio --list-files
+```
 
 ---
 

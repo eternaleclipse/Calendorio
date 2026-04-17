@@ -75,3 +75,16 @@ export async function saveDeletedEvents(events) {
 export async function saveDeletedGroups(groups) {
   await writeJSON(DATA_FILES.deletedGroups, { groups, version: DATA_VERSION });
 }
+
+export function loadKeyboardShortcuts() {
+  const raw = backend.readFile(DATA_FILES.keyboardShortcuts);
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed.shortcuts || {};
+  } catch { return {}; }
+}
+
+export async function saveKeyboardShortcuts(shortcuts) {
+  await writeJSON(DATA_FILES.keyboardShortcuts, { shortcuts, version: DATA_VERSION });
+}

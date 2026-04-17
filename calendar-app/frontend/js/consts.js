@@ -10,12 +10,13 @@ export const APP_VERSION = '0.1.0';
 export const DATA_VERSION = 1;
 
 export const DATA_FILES = {
-  events:        'events.json',
-  groups:        'groups.json',
-  settings:      'settings.json',
-  deletedEvents: 'deleted/events.json',
-  deletedGroups: 'deleted/groups.json',
-  templates:     'templates.json',
+  events:             'events.json',
+  groups:             'groups.json',
+  settings:           'settings.json',
+  deletedEvents:      'deleted/events.json',
+  deletedGroups:      'deleted/groups.json',
+  templates:          'templates.json',
+  keyboardShortcuts:  'keyboard_shortcuts.json',
 };
 
 export const INITIAL_DATA = {
@@ -37,9 +38,10 @@ export const INITIAL_DATA = {
     save_last_date: false,
     version: DATA_VERSION,
   }),
-  deletedEvents: () => ({ events: [], version: DATA_VERSION }),
-  deletedGroups: () => ({ groups: [], version: DATA_VERSION }),
-  templates:     () => ({ templates: { events: [], days: [], weeks: [] }, version: DATA_VERSION }),
+  deletedEvents:      () => ({ events: [], version: DATA_VERSION }),
+  deletedGroups:      () => ({ groups: [], version: DATA_VERSION }),
+  templates:          () => ({ templates: { events: [], days: [], weeks: [] }, version: DATA_VERSION }),
+  keyboardShortcuts:  () => ({ shortcuts: {}, version: DATA_VERSION }),
 };
 
 /**

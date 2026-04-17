@@ -103,6 +103,11 @@ const SEED_FILES = {
       'event_modifiers',
     ],
   }, null, 2),
+
+  'keyboard_shortcuts.json': JSON.stringify({
+    shortcuts: {},
+    version: DATA_VERSION,
+  }, null, 2),
 };
 
 /** Data files monitored for external changes (relative to dataDir). */

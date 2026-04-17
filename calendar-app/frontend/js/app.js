@@ -118,7 +118,12 @@ async function init() {
   registerQuickEdit(keyboard, deps);
   registerUIActions(keyboard, deps);
 
-  keyboard.init(data.settings.keyboard_shortcuts || {});
+  // Load keyboard shortcuts from dedicated file, fall back to settings for backward compat
+  const savedShortcuts = storage.loadKeyboardShortcuts();
+  const shortcuts = Object.keys(savedShortcuts).length > 0
+    ? savedShortcuts
+    : (data.settings.keyboard_shortcuts || {});
+  keyboard.init(shortcuts);
 
   // Load extensions (must run before header bar so extensions can register widgets)
   setReloadFunction(reloadAndRefresh);

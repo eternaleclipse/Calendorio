@@ -69,7 +69,16 @@ const SEED_FILES = {
   }, null, 2),
 
   'groups.json': JSON.stringify({
-    groups: [],
+    groups: [{
+      id: 'local-default',
+      name: 'Local',
+      parent_id: null,
+      path: 'Local',
+      default_color: '#4a9eff',
+      default_reminders: null,
+      sort_order: 0,
+      visible: true,
+    }],
     version: DATA_VERSION,
   }, null, 2),
 
@@ -102,6 +111,9 @@ const SEED_FILES = {
       'templates',
       'refresh_watcher',
       'event_modifiers',
+      // 'location_link',
+      // 'recurring_split',
+      // 'reminders',
     ],
   }, null, 2),
 

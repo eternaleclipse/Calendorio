@@ -409,9 +409,58 @@ Useful for:
 
 ### Extension System
 - **Base app**: Slim core with hooks
-- **Built-in extensions**: undo/redo, command palette, search panel, refresh watcher, event modifiers
+- **Built-in extensions**: undo/redo, command palette, search panel, refresh watcher, event modifiers, location_link, recurring_split, reminders
 - **User extensions**: Can add custom extensions by editing `extensions.json` in data directory
 - Extension API: bus events, action registration, DOM manipulation, storage hooks
+
+---
+
+## 📍 Location and Web Links
+
+Every event can include:
+- **Location** — A text field for the event location (e.g., "Conference Room 3A", "1600 Pennsylvania Ave", or even coordinates)
+- **Web Link** — A URL field for meeting links, event websites, or related resources (e.g., Zoom, Google Meet, ticketing)
+
+These fields are stored with the event and can be opened/shared from the event details.
+
+---
+
+## 🔔 Reminders
+
+Set reminders for your events at various intervals before they start:
+- **Minutes before** — 15, 30, 45 minutes, etc.
+- **Hours before** — 1, 2, 4 hours, etc.
+- **Days before** — 1, 2, 7 days, etc.
+- **Weeks before** — 1, 2, 4 weeks, etc.
+- **At time of event** — Notify exactly when the event starts
+
+**Features:**
+- Add multiple reminders to a single event
+- Inherit reminders from your calendar's defaults, or set custom reminders per event
+- Reminders fire as OS notifications (desktop notifications on Linux, native on other platforms)
+- Later reminders replace earlier ones, so multiple reminders appear as a single notification
+
+---
+
+## 🔄 Recurring Events — Splitting & Occurrences
+
+When you right-click on a specific occurrence of a recurring event, you can:
+
+1. **Delete this occurrence** — Remove just this one event, keeping the rest of the series
+2. **Split: this event stands alone** — Separate this occurrence into a standalone (non-recurring) event
+3. **Split from here forward** — Split the series in two at this point: the original stops before this date, a new series starts here
+
+**Keyboard + Mouse UX:**
+- When you select a recurring event, **all occurrences highlight together** and quick-edits (Shift+↑↓) shift **all of them**
+- Right-click (or Menu key) on a **specific occurrence** to see split options for just that one
+- All split operations are undoable with **Ctrl+Z**
+
+---
+
+## 📅 Calendar Organization
+
+Your first calendar is created in a **"Local"** group, preparing the app for future external calendars (Gmail, Outlook, etc.).
+You can organize events under "Local" or create sub-calendars like "Local/Work", "Local/Personal", etc.
 
 ---
 

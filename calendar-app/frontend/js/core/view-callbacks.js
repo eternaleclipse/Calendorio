@@ -27,11 +27,12 @@ export function createViewCallbacks({ reloadAndRefresh, renderView }) {
       } else if (event._isRecurrenceInstance) {
         baseEvent = state.get('events').find(ev => ev.id === event._recurrenceParentId) || event;
       }
+      const recurrenceDate = event._isRecurrenceInstance ? event._recurrenceDate : null;
       if (e && (e.ctrlKey || e.metaKey)) {
-        selectEvent(baseEvent.id, { addToMulti: true });
+        selectEvent(baseEvent.id, { addToMulti: true, recurrenceDate });
         return;
       }
-      selectEvent(baseEvent.id);
+      selectEvent(baseEvent.id, { recurrenceDate });
       showEventDialog(baseEvent, {}, () => reloadAndRefresh());
     },
 

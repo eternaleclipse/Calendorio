@@ -54,10 +54,16 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
     ? `${event.title}\n${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`
     : '';
 
+  const dataset = { eventId: event.id };
+  if (event._isRecurrenceInstance) {
+    dataset.recurrenceDate = event._recurrenceDate;
+    dataset.recurrenceIndex = String(event._recurrenceOccurrenceIndex);
+  }
+
   const block = el('div', {
     class: 'event-block',
     title: tooltipTitle,
-    dataset: { eventId: event.id },
+    dataset,
     style: {
       top: `${top}px`,
       height: `${height}px`,
@@ -165,10 +171,16 @@ export function renderAllDayBlock(event, callbacks = {}) {
   const color = state.resolveEventColor(event);
   const textColor = getContrastColor(color);
 
+  const dataset = { eventId: event.id };
+  if (event._isRecurrenceInstance) {
+    dataset.recurrenceDate = event._recurrenceDate;
+    dataset.recurrenceIndex = String(event._recurrenceOccurrenceIndex);
+  }
+
   const block = el('div', {
     class: ['event-block', 'all-day'],
     title: event.title || '',
-    dataset: { eventId: event.id },
+    dataset,
     style: {
       backgroundColor: color,
       color: textColor,

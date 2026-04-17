@@ -9,6 +9,9 @@ export const APP_VERSION = '0.1.0';
 /** Data format version — bumped when the on-disk schema changes. */
 export const DATA_VERSION = 1;
 
+/** ID of the default "Local" group created on first install. */
+export const LOCAL_GROUP_ID = 'local-default';
+
 export const DATA_FILES = {
   events:             'events.json',
   groups:             'groups.json',
@@ -21,7 +24,16 @@ export const DATA_FILES = {
 
 export const INITIAL_DATA = {
   events:        () => ({ events: [], version: DATA_VERSION }),
-  groups:        () => ({ groups: [], version: DATA_VERSION }),
+  groups:        () => ({ groups: [{
+    id: LOCAL_GROUP_ID,
+    name: 'Local',
+    parent_id: null,
+    path: 'Local',
+    default_color: '#4a9eff',
+    default_reminders: null,
+    sort_order: 0,
+    visible: true,
+  }], version: DATA_VERSION }),
   settings:      () => ({
     week_start_day: 0,
     default_view: 'week',

@@ -30,7 +30,7 @@ export function getMultiSelectedIds() {
   return multiSelectedIds;
 }
 
-export function selectEvent(id, { addToMulti = false } = {}) {
+export function selectEvent(id, { addToMulti = false, recurrenceDate = null } = {}) {
   if (addToMulti && id) {
     if (multiSelectedIds.has(id)) {
       multiSelectedIds.delete(id);
@@ -43,8 +43,19 @@ export function selectEvent(id, { addToMulti = false } = {}) {
     state.set('selectedEventId', id);
     if (id) multiSelectedIds.add(id);
   }
+  state.set('selectedRecurrenceDate', recurrenceDate);
   updateSelectionVisuals();
   bus.emit('selection:changed', { selectedId: id, multiSelectedIds: new Set(multiSelectedIds) });
+}
+
+/**
+ * Select an event based on its block element.
+ * Automatically extracts recurrenceDate from data-recurrence-date attribute if present.
+ */
+export function selectEventBlockElement(blockElement, { addToMulti = false } = {}) {
+  const eventId = blockElement.dataset.eventId;
+  const recurrenceDate = blockElement.dataset.recurrenceDate || null;
+  selectEvent(eventId, { addToMulti, recurrenceDate });
 }
 
 export function updateSelectionVisuals() {

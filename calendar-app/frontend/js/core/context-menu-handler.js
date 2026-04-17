@@ -59,11 +59,13 @@ export function initContextMenu(container, reloadFn) {
 
 function handleEventContextMenu(e, block) {
   const eventId = block.dataset.eventId;
+  const recurrenceDate = block.dataset.recurrenceDate || null;
+  const recurrenceIndex = recurrenceDate ? (parseInt(block.dataset.recurrenceIndex) || 1) : null;
   const events = state.get('events');
   const event = events.find(ev => ev.id === eventId);
   if (!event) return;
 
-  selectEvent(event.id);
+  selectEvent(event.id, { recurrenceDate });
   const multiSelectedIds = getMultiSelectedIds();
 
   const menuItems = [
@@ -80,7 +82,7 @@ function handleEventContextMenu(e, block) {
   ];
 
   appendGroupingItems(menuItems, event, multiSelectedIds);
-  appendExtensionItems(menuItems, 'event', { event });
+  appendExtensionItems(menuItems, 'event', { event, recurrenceDate, recurrenceIndex });
 
   menuItems.push('separator');
   menuItems.push({ label: 'Delete', danger: true, action: async () => {

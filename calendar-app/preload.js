@@ -207,4 +207,21 @@ contextBridge.exposeInMainWorld('storageBackend', {
 
   // Extension loading
   getExtensionUrls: () => getExtensionUrls(),
+
+  // Notifications
+  notify: (title, body, options = {}) => {
+    const { execFile } = require('child_process');
+    const args = [];
+    if (options.replaceId != null) {
+      args.push('-r', String(options.replaceId));
+    }
+    if (options.expireMs != null) {
+      args.push('-t', String(options.expireMs));
+    }
+    args.push(title);
+    args.push(body);
+    execFile('/usr/bin/notify-send', args, (err) => {
+      if (err) console.warn('notify-send failed:', err.message);
+    });
+  },
 });

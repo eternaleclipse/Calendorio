@@ -6,6 +6,7 @@ import { showContextMenu } from './context-menu.js';
 import { createColorPicker } from './color-picker.js';
 import { createTimePicker } from './time-picker.js';
 import { buildRecurrenceUI } from './recurrence-ui.js';
+import { LOCAL_GROUP_ID } from '../consts.js';
 import { state } from '../state.js';
 import { storage } from '../storage.js';
 import { bus } from '../util/event-bus.js';
@@ -168,6 +169,9 @@ export function showEventDialog(event, defaults = {}, onDone) {
     syncFormDataFromInputs(modal, formData);
     return initialSnapshot !== snapshotForm(modal, formData);
   }
+
+  // ── Extension hook: dialog opened ──
+  bus.emit('eventDialog:opened', { event, modal, formData, isNew });
 }
 
 // ── Helpers ──
@@ -189,7 +193,7 @@ function buildFormData(event, defaults, groups) {
     }
     return {
       title: defaults.title || '',
-      group_id: defaults.group_id !== undefined ? defaults.group_id : (groups.length > 0 ? groups[0].id : null),
+      group_id: defaults.group_id !== undefined ? defaults.group_id : (groups.find(g => g.id === LOCAL_GROUP_ID)?.id ?? groups[0]?.id ?? null),
       start: toLocalISO(startDate),
       end: toLocalISO(endDate),
       duration_minutes: defaults.duration_minutes || 60,
@@ -204,6 +208,8 @@ function buildFormData(event, defaults, groups) {
       start_tz: defaults.start_tz || null,
       end_tz: defaults.end_tz || null,
       in_allday_row: defaults.in_allday_row || false,
+      location: defaults.location || '',
+      web_link: defaults.web_link || '',
     };
   }
   const resolved = resolveTime(event);
@@ -224,6 +230,8 @@ function buildFormData(event, defaults, groups) {
     start_tz: event.start_tz || null,
     end_tz: event.end_tz || null,
     in_allday_row: event.in_allday_row || false,
+    location: event.location || '',
+    web_link: event.web_link || '',
   };
 }
 
@@ -370,6 +378,8 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
     onClick: async () => {
       syncFormDataFromInputs(modal, formData);
       const changes = collectFormValues(modal, formData);
+      // ── Extension hook: before save ──
+      bus.emit('eventDialog:saving', { event, changes, modal, formData, isNew });
       const error = validateFormValues(changes);
       if (error) {
         showValidationError(modal, error);
@@ -568,6 +578,8 @@ function snapshotForm(modal, formData) {
     color: formData.color,
     description: modal.querySelector('#evt-desc')?.value ?? '',
     group_id: modal.querySelector('#evt-group')?.value || null,
+    location: formData.location ?? '',
+    web_link: formData.web_link ?? '',
   });
 }
 

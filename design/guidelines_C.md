@@ -294,6 +294,69 @@ A few more complex examples:
 - searchable GUI: Another hook to "create-popup", or a "add-popup-top-bar-button", and either having the popups contain a list of elements (a list of events, or a list of keyboard shortcuts, or a list of user-input-fields for the create-event), and have the "searchable-GUIs" extension show or hide elements from the list based on the search (plus highlight the searched elements), or have the "searchable-GUIs" extension handle each GUI in it's own way (sort of a "hook onto create-popup" -> "switch {popup-title}: case keyboard_shortcuts / create_event / ...")
 - ctrl+Z: can be an extension, hooking onto every action (hooks onto "create-event", "edit-event", "delete event", "restore event from recycle bin", "copy event/day/week")
 
+## Local Calendars (Default Organization)
+
+31. **Local group default.** On first install, all users get a hardcoded "Local" group (`id: 'local-default'`).
+All new events default to the "Local" group. This prepares the calendar hierarchy for future external calendars
+(Gmail, Outlook, etc.) which will live under an "External" group. Users can create sub-calendars under "Local"
+(e.g., "Local/Work", "Local/Personal").
+
+## Location and Web Link
+
+32. **Event location and web_link.** Every event has optional `location` and `web_link` fields.
+- `location` — text field; stores free-text location info (e.g., "Conference Room 3A", "1600 Pennsylvania Ave").
+- `web_link` — URL field; stores a link (e.g., to a Zoom meeting, Google Meet, or event website).
+These fields are exposed via the `location_link` extension, which adds inputs to the event dialog.
+Extensions can parse and linkify these fields (e.g., turn URLs into clickable links in the event display).
+
+## Reminders and Notifications
+
+33. **Reminder types and granularity.** Reminders are stored as `{ type, value }` objects where type is one of:
+- `'minutes_before'` — fires N minutes before event start (value: integer, ±10,000 limit)
+- `'hours_before'` — fires N hours before event start (value: integer, ±1,000 limit)
+- `'days_before'` — fires N days before event start (value: integer, ±1,000 limit)
+- `'weeks_before'` — fires N weeks before event start (value: integer, ±250 limit)
+- `'at_time_of_event'` — fires at event start time (no value field)
+
+Negative values are supported: `{ type: 'minutes_before', value: -30 }` fires 30 minutes after event starts.
+
+34. **Reminder inheritance.** `event.reminders` can be:
+- `null` — inherit from event's group default (`group.default_reminders`)
+- `[]` — no reminders for this event
+- `[...]` — explicit reminder list overriding the group default
+
+Resolution: `event.reminders ?? group.default_reminders ?? []`.
+
+35. **Reminder notifications.** Reminders are checked every 30 seconds. When a reminder's fire time falls within
+the 30-second check window, an OS notification is sent (via `notify-send` on Linux, native API on other platforms).
+- Notifications are keyed by `eventId + occurrenceDate + minutesBefore` to avoid duplicates.
+- Notification auto-dismisses based on event end time (or start time, configurable).
+- Multiple reminders on the same event use `notify-send -r` (replace-id) so earlier reminders are replaced by later ones.
+
+## Recurring Event Splitting
+
+36. **Occurrence-specific edits for recurring events.** When right-clicking a specific occurrence of a recurring event,
+users see three split options:
+- **Delete this occurrence** — adds the occurrence date to `recurrence.exceptions` (soft delete).
+- **Split: this event stands alone** — adds exception to parent + creates new standalone event for this occurrence.
+- **Split from here forward** — truncates the parent series (end_date = day before this occurrence) + creates new recurrence starting at this occurrence.
+
+All split operations are undo-able (wrapped in `beginUndoGroup / endUndoGroup`). Users can Ctrl+Z to reunite split series.
+
+37. **Keyboard + mouse UX for recurring events.** When a user selects a recurring event (by clicking or keyboard navigation):
+- All instances of that event are visually highlighted (they share the parent's ID).
+- Quick-edits (Shift+↑↓) shift all instances together (they update the parent's start time).
+- Right-click (or Menu key) on a specific occurrence shows split options for that individual occurrence.
+- The UI tracks `selectedRecurrenceDate` in state, allowing keyboard-only access to occurrence-specific operations.
+
+## Dialog Extension Hooks
+
+38. **Event dialog bus events.** The event dialog emits two new bus events to allow extensions to inject custom fields:
+- `eventDialog:opened` — fired after dialog is fully built, before change detection snapshot.
+  Extensions receive `{ event, modal, formData, isNew }` and can inject DOM elements and set initial values in `formData`.
+- `eventDialog:saving` — fired in the save button handler, after `collectFormValues()`.
+  Extensions receive `{ event, changes, modal, formData, isNew }` (mutable `changes` object) and can add fields to be saved.
+
 ## Not in Scope (Explicitly Deferred)
 
 - No accounts, no authentication, no multi-user

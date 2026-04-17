@@ -3,8 +3,14 @@
  */
 
 import { el } from '../util/dom.js';
+import { keyboard } from '../keyboard.js';
 
 let activeMenu = null;
+let menuItems = [];   // flat list of actionable item elements
+let focusedIdx = -1;
+
+// Register the open-check with keyboard so it can yield when menu is open
+keyboard.setContextMenuOpenFn(() => activeMenu !== null);
 
 /**
  * Show a context menu at the given position.
@@ -17,6 +23,8 @@ export function showContextMenu(x, y, items) {
   closeContextMenu();
 
   const menu = el('div', { class: 'context-menu' });
+  menuItems = [];
+  focusedIdx = -1;
 
   for (const item of items) {
     if (item === 'separator') {
@@ -26,11 +34,14 @@ export function showContextMenu(x, y, items) {
     const row = el('div', {
       class: ['context-menu-item', item.danger ? 'danger' : ''].filter(Boolean).join(' '),
       textContent: item.label,
-      onClick: () => {
-        closeContextMenu();
-        item.action();
-      },
     });
+    const idx = menuItems.length;
+    row.addEventListener('click', () => {
+      closeContextMenu();
+      item.action();
+    });
+    row.addEventListener('mouseenter', () => setFocus(idx));
+    menuItems.push({ el: row, action: item.action });
     menu.appendChild(row);
   }
 
@@ -44,12 +55,36 @@ export function showContextMenu(x, y, items) {
 
   activeMenu = menu;
 
-  // Close on click outside or Escape
+  function setFocus(idx) {
+    if (focusedIdx >= 0 && focusedIdx < menuItems.length) {
+      menuItems[focusedIdx].el.classList.remove('focused');
+    }
+    focusedIdx = idx;
+    if (focusedIdx >= 0 && focusedIdx < menuItems.length) {
+      menuItems[focusedIdx].el.classList.add('focused');
+    }
+  }
+
   function onDocClick(e) {
     if (!menu.contains(e.target)) closeContextMenu();
   }
   function onKeyDown(e) {
-    if (e.key === 'Escape') closeContextMenu();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeContextMenu();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setFocus(Math.min(focusedIdx + 1, menuItems.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setFocus(Math.max(focusedIdx - 1, 0));
+    } else if (e.key === 'Enter') {
+      if (focusedIdx >= 0 && focusedIdx < menuItems.length) {
+        e.preventDefault();
+        closeContextMenu();
+        menuItems[focusedIdx].action();
+      }
+    }
   }
   // Defer to avoid the same click closing it
   requestAnimationFrame(() => {
@@ -74,5 +109,7 @@ export function closeContextMenu() {
     activeMenu._cleanup?.();
     activeMenu.remove();
     activeMenu = null;
+    menuItems = [];
+    focusedIdx = -1;
   }
 }

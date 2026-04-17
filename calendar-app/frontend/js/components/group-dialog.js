@@ -21,10 +21,10 @@ export function showGroupDialog(group, onDone) {
   let selectedColor = group.default_color || DEFAULT_COLOR;
   const groups = state.get('groups');
 
-  const { modal, close } = openModal({ title: 'Edit Calendar Group' });
+  const { modal, body, close } = openModal({ title: 'Edit Calendar Group' });
 
   // Name
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  body.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Name' }),
     el('input', { type: 'text', id: 'grp-name', value: group.name }),
   ]));
@@ -41,7 +41,7 @@ export function showGroupDialog(group, onDone) {
       ),
     ]);
     parentSelect.querySelector('select').value = group.parent_id || '';
-    modal.appendChild(parentSelect);
+    body.appendChild(parentSelect);
   }
 
   // Default color
@@ -54,13 +54,13 @@ export function showGroupDialog(group, onDone) {
     groupColor: null,
     onChange: (c) => { selectedColor = c; },
   }));
-  modal.appendChild(colorGroup);
+  body.appendChild(colorGroup);
 
   // Default duration
   const defDur = group.default_duration_minutes || 60;
   const defH = Math.floor(defDur / 60);
   const defM = defDur % 60;
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  body.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Default event duration' }),
     el('div', { class: 'duration-picker' }, [
       el('input', { type: 'number', id: 'grp-dur-h', value: String(defH), min: '0', style: { width: '60px' } }),

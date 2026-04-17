@@ -15,7 +15,7 @@ import { storage } from '../storage.js';
 export function showTrashDialog(onDone) {
   let filterQuery = '';
 
-  const { modal, close } = openModal({
+  const { modal, body, close } = openModal({
     title: 'Trash',
     style: { width: '500px', maxHeight: '85vh' },
     onKeyDown(e) {
@@ -23,6 +23,12 @@ export function showTrashDialog(onDone) {
         e.preventDefault();
         e.stopPropagation();
         searchInput.focus();
+        return false;
+      }
+      // Enter with nothing focused → close
+      if (e.key === 'Enter' && !['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+        e.preventDefault();
+        close();
         return false;
       }
     },
@@ -47,10 +53,10 @@ export function showTrashDialog(onDone) {
       e.stopPropagation();
     }
   });
-  modal.appendChild(searchInput);
+  body.appendChild(searchInput);
 
   const contentEl = el('div', { class: 'trash-content' });
-  modal.appendChild(contentEl);
+  body.appendChild(contentEl);
 
   const actions = el('div', { class: 'modal-actions' }, [
     el('button', {

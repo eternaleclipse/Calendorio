@@ -2,10 +2,80 @@
  * Event CRUD and navigation action handlers.
  */
 
+import { el } from '../util/dom.js';
+import { toDateISO } from '../util/date.js';
+import { resolveTime } from '../util/time-calc.js';
 import { state } from '../state.js';
 import { storage } from '../storage.js';
 import { showEventDialog } from '../components/event-dialog.js';
+import { openModal } from '../components/modal.js';
 import { selectEvent, selectNextEvent, selectPrevEvent, getSelectedEvent, getVisibleEventsSorted, getMultiSelectedIds } from '../core/selection.js';
+
+/**
+ * Open a "pick a date" dialog and copy the given event to that date.
+ * The event edit dialog opens pre-filled so the user can review before saving.
+ *
+ * @param {Object} event - the source event
+ * @param {Function} reloadFn - called after the copy is saved
+ */
+export function copyEventToDate(event, reloadFn) {
+  const resolved = resolveTime(event);
+  const defaultDate = toDateISO(resolved.start);
+
+  const { modal, body, close } = openModal({ title: 'Copy to Another Date' });
+
+  const dateInput = el('input', {
+    type: 'date',
+    id: 'copy-to-date-input',
+    value: defaultDate,
+    style: { width: '100%' },
+  });
+  body.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Target date' }),
+    dateInput,
+  ]));
+
+  modal.appendChild(el('div', { class: 'modal-actions' }, [
+    el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
+    el('button', { class: 'btn btn-primary', textContent: 'Copy', onClick: handleCopy }),
+  ]));
+
+  requestAnimationFrame(() => dateInput.focus());
+
+  modal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.target.tagName === 'BUTTON') return;
+    e.preventDefault();
+    modal.querySelector('.btn-primary')?.click();
+  });
+
+  function handleCopy() {
+    const dateVal = dateInput.value;
+    if (!dateVal) return;
+
+    const [year, month, day] = dateVal.split('-').map(Number);
+    const originalMidnight = new Date(resolved.start);
+    originalMidnight.setHours(0, 0, 0, 0);
+    const targetMidnight = new Date(year, month - 1, day);
+    const dayOffsetMs = targetMidnight - originalMidnight;
+
+    const newStart = new Date(resolved.start.getTime() + dayOffsetMs);
+    const newEnd = new Date(resolved.end.getTime() + dayOffsetMs);
+
+    const suffix = state.get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+    const { id, created_at, updated_at, deleted_at, group_event_id, ...rest } = event;
+    const defaults = {
+      ...rest,
+      title: (event.title || '') + suffix,
+      start: newStart,
+      end: newEnd,
+      recurrence: null,
+    };
+
+    close();
+    showEventDialog(null, defaults, reloadFn);
+  }
+}
 
 export function register(keyboard, { reloadAndRefresh, renderView }) {
   // View switching
@@ -182,6 +252,17 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
       } catch (err) {
         console.error('Duplicate failed:', err);
       }
+    },
+  });
+
+  keyboard.registerAction('event.copy-to-date', {
+    name: 'Copy event to another date', category: 'Event Actions',
+    description: 'Copy the selected event to a different date and open the edit dialog',
+    defaults: ['Ctrl+Shift+D'],
+    handler: () => {
+      const event = getSelectedEvent();
+      if (!event) return;
+      copyEventToDate(event, reloadAndRefresh);
     },
   });
 

@@ -13,7 +13,7 @@ export function showShortcutsDialog(onClose) {
 
   let searchQuery = '';
 
-  const { modal, close } = openModal({
+  const { modal, body, close } = openModal({
     title: 'Keyboard Shortcuts',
     className: 'shortcuts-modal',
     style: { maxHeight: '85vh' },
@@ -31,6 +31,12 @@ export function showShortcutsDialog(onClose) {
         e.preventDefault();
         e.stopPropagation();
         searchInput.focus();
+        return false;
+      }
+      // Enter with nothing focused → save and close
+      if (e.key === 'Enter' && !['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+        e.preventDefault();
+        close();
         return false;
       }
       e.stopPropagation();
@@ -75,7 +81,7 @@ export function showShortcutsDialog(onClose) {
       e.stopPropagation();
     }
   });
-  modal.appendChild(searchInput);
+  body.appendChild(searchInput);
 
   // No results message (must be declared before renderActions is called)
   const noResults = el('div', { class: 'searchable-list-empty', textContent: 'No matching shortcuts' });
@@ -84,8 +90,8 @@ export function showShortcutsDialog(onClose) {
   // Actions list
   const listContainer = el('div', { class: 'shortcuts-list', tabindex: '-1' });
   renderActions(listContainer);
-  modal.appendChild(listContainer);
-  modal.appendChild(noResults);
+  body.appendChild(listContainer);
+  body.appendChild(noResults);
 
   // Done button
   const actions = el('div', { class: 'modal-actions' }, [

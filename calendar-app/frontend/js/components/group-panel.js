@@ -271,5 +271,9 @@ export function createGroupPanel(container, onGroupsChanged) {
 
   render();
 
+  // Re-render trash button text when deleted items change
+  state.subscribe('deletedEvents', render);
+  state.subscribe('deletedGroups', render);
+
   return { update: render };
 }

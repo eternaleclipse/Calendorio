@@ -25,11 +25,15 @@ async function reloadAndRefresh() {
     events: data.events,
     groups: data.groups,
     settings: data.settings,
+    deletedEvents: data.deletedEvents,
+    deletedGroups: data.deletedGroups,
   });
   bus.emit('data:reloaded', {
     events: data.events,
     groups: data.groups,
     settings: data.settings,
+    deletedEvents: data.deletedEvents,
+    deletedGroups: data.deletedGroups,
   });
 }
 

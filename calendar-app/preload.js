@@ -111,13 +111,29 @@ function startWatching() {
  *
  * @returns {Array<{entry: string, url: string}>}
  */
+// Built-in extensions always loaded (migrated into extensions.json if missing)
+const ALWAYS_LOAD_EXTENSIONS = ['search_panel'];
+
 function getExtensionUrls() {
   let entries = [];
+  const extPath = path.join(dataDir, 'extensions.json');
   try {
-    const raw = fs.readFileSync(path.join(dataDir, 'extensions.json'), 'utf-8');
-    entries = JSON.parse(raw).extensions ?? [];
+    const raw = fs.readFileSync(extPath, 'utf-8');
+    const parsed = JSON.parse(raw);
+    entries = parsed.extensions ?? [];
+    // Migrate: add any missing always-load extensions to the front of the list
+    const missing = ALWAYS_LOAD_EXTENSIONS.filter(e => !entries.includes(e));
+    if (missing.length > 0) {
+      entries = [...missing, ...entries];
+      try {
+        fs.writeFileSync(extPath, JSON.stringify({ ...parsed, extensions: entries }, null, 2), 'utf-8');
+      } catch (writeErr) {
+        console.warn('Could not update extensions.json:', writeErr.message);
+      }
+    }
   } catch (e) {
     console.warn('Could not read extensions.json:', e.message);
+    entries = [...ALWAYS_LOAD_EXTENSIONS];
   }
 
   return entries.map((entry) => {

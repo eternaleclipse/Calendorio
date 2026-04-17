@@ -96,6 +96,7 @@ const SEED_FILES = {
   'extensions.json': JSON.stringify({
     version: DATA_VERSION,
     extensions: [
+      'search_panel',
       'undo',
       'command_palette',
       'templates',

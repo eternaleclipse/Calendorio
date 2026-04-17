@@ -38,6 +38,10 @@ export function openModal(opts = {}) {
     makeDraggable(modal, titleBar);
   }
 
+  // Scrollable content body (content goes here, actions go directly in modal)
+  const body = el('div', { class: 'modal-body' });
+  modal.appendChild(body);
+
   overlay.appendChild(modal);
 
   // Notify extensions a popup was created
@@ -82,5 +86,5 @@ export function openModal(opts = {}) {
   overlay.addEventListener('mousedown', onOverlayMouseDown);
   overlay.addEventListener('click', onOverlayClick);
 
-  return { modal, close, tryClose };
+  return { modal, body, close, tryClose };
 }

@@ -19,8 +19,14 @@
   transition: background 0.1s;
 }
 
-.context-menu-item:hover {
+.context-menu-item:hover,
+.context-menu-item.focused {
   background: var(--color-surface-hover);
+}
+
+.context-menu-item.focused {
+  outline: 1px solid var(--color-accent);
+  outline-offset: -1px;
 }
 
 .context-menu-item.danger {

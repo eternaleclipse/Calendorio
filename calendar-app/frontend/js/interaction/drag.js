@@ -3,6 +3,7 @@ import { minutesSinceMidnight, addDays, toLocalISO } from '../util/date.js';
 import { minutesToPx, pxToMinutes } from '../components/time-grid.js';
 import { state } from '../state.js';
 import { storage } from '../storage.js';
+import { keyboard } from '../keyboard.js';
 
 const MOVE_THRESHOLD = 4; // px of movement before we consider it a drag
 
@@ -82,6 +83,17 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     document.addEventListener('pointerup', onPointerUp);
     document.addEventListener('keydown', onKeyDown);
 
+    // Register exclusive escape handler so keyboard.js doesn't intercept it
+    keyboard.setExclusiveKeyHandler((evt) => {
+      if (evt.key === 'Escape' && dragState) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        cancelDrag();
+        return true;
+      }
+      return false;
+    });
+
     e.preventDefault();
   }
 
@@ -143,32 +155,32 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     }
   }
 
-  function onKeyDown(e) {
-    if (!dragState || e.key !== 'Escape') return;
-    e.preventDefault();
-    e.stopPropagation();
-
+  function cancelDrag() {
+    if (!dragState) return;
     // Revert visual changes
     dragState.block.style.top = dragState.origTop;
     dragState.block.style.height = dragState.origHeight;
     dragState.block.classList.remove('dragging');
-
     if (dragState.highlightedColumn) {
       dragState.highlightedColumn.classList.remove('drag-target');
     }
-
     try {
       dragState.block.releasePointerCapture(dragState.pointerId);
     } catch (_) {}
-
     suppressNextClick(dragState.block);
-
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerUp);
     document.removeEventListener('keydown', onKeyDown);
-
+    keyboard.setExclusiveKeyHandler(null);
     dragState = null;
-    onEventUpdated?.(); // refresh to restore correct positions
+    onEventUpdated?.();
+  }
+
+  function onKeyDown(e) {
+    if (!dragState || e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    cancelDrag();
   }
 
   async function onPointerUp(e) {
@@ -188,6 +200,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerUp);
     document.removeEventListener('keydown', onKeyDown);
+    keyboard.setExclusiveKeyHandler(null);
 
     // If user moved then released back in place (same time, same day): suppress click, no-op
     if (hasMoved && Math.abs(snappedDelta) < 1 && dayDelta === 0) {

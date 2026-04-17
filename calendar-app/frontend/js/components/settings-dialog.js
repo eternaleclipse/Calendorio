@@ -17,7 +17,7 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 export function showSettingsDialog(onDone) {
   const settings = { ...state.get('settings') };
 
-  const { modal, close } = openModal({
+  const { modal, body, close } = openModal({
     title: 'Settings',
     style: { width: '420px' },
   });
@@ -42,9 +42,9 @@ export function showSettingsDialog(onDone) {
   generalTabBtn.classList.add('active');
   tabBar.appendChild(generalTabBtn);
   tabBar.appendChild(makeTabBtn('Extensions', extensionsPanel));
-  modal.appendChild(tabBar);
-  modal.appendChild(generalPanel);
-  modal.appendChild(extensionsPanel);
+  body.appendChild(tabBar);
+  body.appendChild(generalPanel);
+  body.appendChild(extensionsPanel);
 
   // ── General tab ──
 
@@ -174,6 +174,16 @@ export function showSettingsDialog(onDone) {
     ]),
   ]));
 
+  // Timezone selector
+  const tzSelectorCheck = el('input', { type: 'checkbox', id: 'set-tz-selector' });
+  tzSelectorCheck.checked = settings.show_timezone_selector || false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      tzSelectorCheck,
+      el('span', { textContent: 'Show timezone selector in event dialog' }),
+    ]),
+  ]));
+
   // Break event display
   const breakDisplaySelect = el('select', { id: 'set-break-display' }, [
     el('option', { value: 'title', textContent: 'Show event title on all segments' }),
@@ -254,6 +264,7 @@ export function showSettingsDialog(onDone) {
       save_last_view: saveLastViewCheck.checked,
       duplicate_suffix_copy: dupSuffixCheck.checked,
       confirm_delete: confirmDeleteCheck.checked,
+      show_timezone_selector: tzSelectorCheck.checked,
       break_display: breakDisplaySelect.value,
       date_format_order: dateOrderSelect.value,
       date_format_sep: dateSepSelect.value,

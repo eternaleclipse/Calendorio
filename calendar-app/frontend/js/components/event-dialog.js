@@ -9,6 +9,7 @@ import { buildRecurrenceUI } from './recurrence-ui.js';
 import { state } from '../state.js';
 import { storage } from '../storage.js';
 import { bus } from '../util/event-bus.js';
+import { selectEvent } from '../core/selection.js';
 
 /**
  * Show the event create/edit dialog.
@@ -22,7 +23,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
   const groups = state.get('groups');
   const formData = buildFormData(event, defaults, groups);
 
-  const { modal, close, tryClose } = openModal({
+  const { modal, body, close, tryClose } = openModal({
     title: isNew ? 'New Event' : 'Edit Event',
     onBeforeClose() {
       if (hasChanges()) {
@@ -50,13 +51,13 @@ export function showEventDialog(event, defaults = {}, onDone) {
   }
 
   // ── Title input ──
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  body.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Title' }),
     el('input', { type: 'text', id: 'evt-title', value: formData.title, placeholder: 'Event title' }),
   ]));
 
   // ── All-day toggle ──
-  modal.appendChild(buildCheckbox('evt-allday', 'All-day event', formData.all_day));
+  body.appendChild(buildCheckbox('evt-allday', 'All-day event', formData.all_day));
 
   // ── Break event toggle ──
   const breakCheck = buildCheckbox('evt-break', 'Break event', formData.is_break);
@@ -64,10 +65,10 @@ export function showEventDialog(event, defaults = {}, onDone) {
     style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginLeft: '6px' },
     textContent: '(splits overlapping duration-defined events)',
   }));
-  modal.appendChild(breakCheck);
+  body.appendChild(breakCheck);
 
   // ── Recurrence ──
-  modal.appendChild(buildRecurrenceUI(formData));
+  body.appendChild(buildRecurrenceUI(formData));
 
   // ── 2-of-3 radio selector ──
   const radioGroup = el('div', { class: 'form-group' }, [
@@ -78,12 +79,12 @@ export function showEventDialog(event, defaults = {}, onDone) {
       makeRadio('defined-by', 'end-duration', 'End + Duration', formData.defined_by.includes('end') && formData.defined_by.includes('duration')),
     ]),
   ]);
-  modal.appendChild(radioGroup);
+  body.appendChild(radioGroup);
 
   // ── Time inputs ──
   const timeRow = el('div', { class: 'form-row', id: 'evt-time-row' });
   buildTimeFields(timeRow, formData.defined_by, formData);
-  modal.appendChild(timeRow);
+  body.appendChild(timeRow);
 
   // Wire radio changes
   for (const radio of modal.querySelectorAll('input[name="defined-by"]')) {
@@ -114,7 +115,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
       ),
     ]);
     groupSelect.querySelector('select').value = formData.group_id || '';
-    modal.appendChild(groupSelect);
+    body.appendChild(groupSelect);
   }
 
   // ── Color picker ──
@@ -128,16 +129,16 @@ export function showEventDialog(event, defaults = {}, onDone) {
     groupColor: currentGroup?.default_color || null,
     onChange: (c) => { formData.color = c; },
   }));
-  modal.appendChild(colorGroup);
+  body.appendChild(colorGroup);
 
   // ── Description ──
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  body.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Description' }),
     el('textarea', { id: 'evt-desc', placeholder: 'Notes...', textContent: formData.description }),
   ]));
 
   // ── Modifiers ──
-  modal.appendChild(buildModifiersSection(formData));
+  body.appendChild(buildModifiersSection(formData));
 
   // ── Actions ──
   modal.appendChild(buildActions(isNew, event, modal, formData, close, onDone));
@@ -195,6 +196,8 @@ function buildFormData(event, defaults, groups) {
       recurrence: defaults.recurrence ? { ...defaults.recurrence } : null,
       uncertain: defaults.uncertain || false,
       background: defaults.background || false,
+      start_tz: defaults.start_tz || null,
+      end_tz: defaults.end_tz || null,
     };
   }
   const resolved = resolveTime(event);
@@ -212,6 +215,8 @@ function buildFormData(event, defaults, groups) {
     recurrence: event.recurrence ? { ...event.recurrence } : null,
     uncertain: event.uncertain || false,
     background: event.background || false,
+    start_tz: event.start_tz || null,
+    end_tz: event.end_tz || null,
   };
 }
 
@@ -224,8 +229,30 @@ function buildCheckbox(id, label, checked) {
   return row;
 }
 
+function buildTimezoneSelect(id, currentValue) {
+  const offsetMins = -new Date().getTimezoneOffset();
+  const sign = offsetMins >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMins);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  const offsetStr = m > 0 ? `${sign}${h}:${String(m).padStart(2, '0')}` : `${sign}${h}`;
+  const defaultLabel = `(default, UTC${offsetStr})`;
+
+  let tzNames = [];
+  try { tzNames = Intl.supportedValuesOf('timeZone'); } catch { /* not supported */ }
+
+  const select = el('select', { id, style: { width: '100%', fontSize: 'var(--font-size-sm)', marginTop: '4px' } },
+    [el('option', { value: '', textContent: defaultLabel })].concat(
+      tzNames.map(tz => el('option', { value: tz, textContent: tz }))
+    )
+  );
+  select.value = currentValue || '';
+  return select;
+}
+
 function buildTimeFields(container, db, formData) {
   clearChildren(container);
+  const showTz = state.get('settings')?.show_timezone_selector || false;
   if (db.includes('start')) {
     const startPicker = createTimePicker({
       value: formData.start,
@@ -234,6 +261,7 @@ function buildTimeFields(container, db, formData) {
     });
     const group = el('div', { class: 'form-group' }, [el('label', { textContent: 'Start' })]);
     group.appendChild(startPicker);
+    if (showTz) group.appendChild(buildTimezoneSelect('evt-start-tz', formData.start_tz));
     container.appendChild(group);
   }
   if (db.includes('end')) {
@@ -244,6 +272,7 @@ function buildTimeFields(container, db, formData) {
     });
     const group = el('div', { class: 'form-group' }, [el('label', { textContent: 'End' })]);
     group.appendChild(endPicker);
+    if (showTz) group.appendChild(buildTimezoneSelect('evt-end-tz', formData.end_tz));
     container.appendChild(group);
   }
   if (db.includes('duration')) {
@@ -341,12 +370,15 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
       }
       try {
         if (isNew) {
-          await storage.addEvent(changes);
+          const newEvent = await storage.addEvent(changes);
+          close();
+          await onDone?.();
+          if (newEvent?.id) selectEvent(newEvent.id);
         } else {
           await storage.updateEvent(event.id, changes);
+          close();
+          onDone?.();
         }
-        close();
-        onDone?.();
       } catch (err) { console.error('Failed to save event:', err); }
     },
   }));
@@ -420,6 +452,10 @@ function syncFormDataFromInputs(modal, formData) {
   if (durH && durM) {
     formData.duration_minutes = (parseInt(durH.value) || 0) * 60 + (parseInt(durM.value) || 0);
   }
+  const startTzEl = modal.querySelector('#evt-start-tz');
+  const endTzEl = modal.querySelector('#evt-end-tz');
+  if (startTzEl) formData.start_tz = startTzEl.value || null;
+  if (endTzEl) formData.end_tz = endTzEl.value || null;
 }
 
 function syncRecurrenceFromInputs(modal, formData) {
@@ -462,6 +498,8 @@ function collectFormValues(modal, formData) {
     recurrence: formData.recurrence,
     uncertain: modal.querySelector('#evt-uncertain')?.checked || false,
     background: modal.querySelector('#evt-background')?.checked || false,
+    start_tz: formData.start_tz || null,
+    end_tz: formData.end_tz || null,
   };
 }
 

@@ -16,6 +16,10 @@ const comboToActions = new Map(); // combo string -> [action id, ...]
 let captureCallback = null;
 let enabled = true;
 let initialized = false;
+// Exclusive key handler: when set, called first; returning true consumes the event
+let _exclusiveKeyHandler = null;
+// Injected by context-menu.js to avoid circular import
+let _contextMenuOpenFn = null;
 
 // ── Shortcut change undo stack ────────────────────────────────────────────────
 
@@ -134,6 +138,14 @@ function handleKeyDown(e) {
 
   const modalOverlay = document.getElementById('modal-overlay');
   if (modalOverlay && !modalOverlay.classList.contains('hidden')) return;
+
+  // Let context menu handle keys when it's open (Escape, ArrowUp/Down, Enter)
+  if (_contextMenuOpenFn?.()) return;
+
+  // Allow exclusive handlers (e.g., drag cancel) to intercept before shortcuts
+  if (_exclusiveKeyHandler) {
+    if (_exclusiveKeyHandler(e) === true) return;
+  }
 
   const tag = e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
@@ -326,6 +338,9 @@ function isCapturing() {
 function disable() { enabled = false; }
 function enable()  { enabled = true; }
 
+function setExclusiveKeyHandler(fn) { _exclusiveKeyHandler = fn; }
+function setContextMenuOpenFn(fn)   { _contextMenuOpenFn = fn; }
+
 function destroy() {
   document.removeEventListener('keydown', handleKeyDown, true);
 }
@@ -348,5 +363,7 @@ export const keyboard = {
   isCapturing,
   disable,
   enable,
+  setExclusiveKeyHandler,
+  setContextMenuOpenFn,
   destroy,
 };

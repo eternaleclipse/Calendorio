@@ -119,6 +119,16 @@ export function createExtensionAPI() {
     // ── Platform ──
     getPlatform: () => window.storageBackend?.getPlatform?.() ?? 'unknown',
 
+    // ── Undo batching ──
+    /**
+     * Begin an undo group — all event mutations until endUndoGroup() are
+     * recorded as a single undoable step.
+     * @param {string} description - shown in the undo toast
+     */
+    beginUndoGroup: (description) => bus.emit('undoGroup:begin', { description }),
+    /** Finish the current undo group. */
+    endUndoGroup: () => bus.emit('undoGroup:end', {}),
+
     // ── Notifications ──
     showToast: (message, opts) => showToast(message, opts),
 
@@ -155,11 +165,17 @@ export function setHeaderBarForExtensions(instance) {
   }
 }
 
-export function loadExtension(extensionModule) {
+export function loadExtension(extensionModule, entryName = '') {
   const api = createExtensionAPI();
   if (typeof extensionModule.activate === 'function') {
-    extensionModule.activate(api);
-    loadedExtensions.push({ module: extensionModule, api });
+    try {
+      extensionModule.activate(api);
+    } catch (e) {
+      console.error('[extensions] Error in activate():', e);
+      console.error('[extensions] Stack trace:', e.stack);
+      throw e;  // re-throw so loadAllExtensions catches it and shows toast
+    }
+    loadedExtensions.push({ module: extensionModule, api, name: entryName });
   }
 }
 

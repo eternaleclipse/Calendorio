@@ -58,9 +58,10 @@ async function loadAllExtensions() {
   for (const { entry, url } of extUrls) {
     try {
       const mod = await import(url);
-      loadExtension(mod);
+      loadExtension(mod, entry);
     } catch (e) {
-      console.error(`[extensions] Failed to load "${entry}":`, e);
+      console.error(`[extensions] Failed to load "${entry}": ${e.message}`);
+      console.error(e.stack || e);
       failed.push(entry);
     }
   }

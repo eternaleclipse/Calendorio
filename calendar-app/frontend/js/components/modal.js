@@ -47,6 +47,8 @@ export function openModal(opts = {}) {
     overlay.classList.add('hidden');
     clearChildren(overlay);
     document.removeEventListener('keydown', onKeyDown);
+    overlay.removeEventListener('mousedown', onOverlayMouseDown);
+    overlay.removeEventListener('click', onOverlayClick);
     bus.emit('popup:closed', { element: modal, title: opts.title || '' });
     opts.onClose?.();
   }
@@ -64,9 +66,21 @@ export function openModal(opts = {}) {
 
   document.addEventListener('keydown', onKeyDown);
 
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) tryClose();
-  });
+  // Track whether mousedown started inside the modal to prevent
+  // false-positive "click outside" when user drags text out of the modal.
+  let mouseDownInsideModal = false;
+
+  function onOverlayMouseDown(e) {
+    mouseDownInsideModal = modal.contains(e.target);
+  }
+
+  function onOverlayClick(e) {
+    if (e.target === overlay && !mouseDownInsideModal) tryClose();
+    mouseDownInsideModal = false;
+  }
+
+  overlay.addEventListener('mousedown', onOverlayMouseDown);
+  overlay.addEventListener('click', onOverlayClick);
 
   return { modal, close, tryClose };
 }

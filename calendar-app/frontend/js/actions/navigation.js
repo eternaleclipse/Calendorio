@@ -4,6 +4,14 @@
 
 import { state } from '../state.js';
 import { addDays } from '../util/date.js';
+import { selectEvent, getVisibleEventsSorted } from '../core/selection.js';
+
+function selectFirstEventOnDay(day) {
+  const dayStr = day.toDateString();
+  const sorted = getVisibleEventsSorted();
+  const first = sorted.find(e => e.start && new Date(e.start).toDateString() === dayStr);
+  selectEvent(first ? first.id : null);
+}
 
 export function register(keyboard, { renderView }) {
   keyboard.registerAction('nav.today', {
@@ -53,12 +61,22 @@ export function register(keyboard, { renderView }) {
   keyboard.registerAction('nav.prev-day', {
     name: 'Previous day', category: 'Navigation',
     defaults: ['Shift+ArrowLeft', 'Shift+H'],
-    handler: () => { state.set('currentDate', addDays(state.get('currentDate'), -1)); renderView(); },
+    handler: () => {
+      const day = addDays(state.get('currentDate'), -1);
+      state.set('currentDate', day);
+      renderView();
+      selectFirstEventOnDay(day);
+    },
   });
 
   keyboard.registerAction('nav.next-day', {
     name: 'Next day', category: 'Navigation',
     defaults: ['Shift+ArrowRight', 'Shift+L'],
-    handler: () => { state.set('currentDate', addDays(state.get('currentDate'), 1)); renderView(); },
+    handler: () => {
+      const day = addDays(state.get('currentDate'), 1);
+      state.set('currentDate', day);
+      renderView();
+      selectFirstEventOnDay(day);
+    },
   });
 }

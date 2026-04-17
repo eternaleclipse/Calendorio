@@ -6,6 +6,7 @@ import { el } from '../util/dom.js';
 import { openModal } from './modal.js';
 import { state } from '../state.js';
 import { storage } from '../storage.js';
+import { getLoadedExtensions } from '../core/extensions.js';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -21,12 +22,38 @@ export function showSettingsDialog(onDone) {
     style: { width: '420px' },
   });
 
+  // ── Tab bar ──
+  const tabBar = el('div', { class: 'modal-tabs' });
+  const generalPanel = el('div', { class: 'modal-tab-panel active' });
+  const extensionsPanel = el('div', { class: 'modal-tab-panel' });
+
+  function makeTabBtn(label, panel) {
+    const btn = el('button', { class: 'modal-tab-btn', textContent: label });
+    btn.addEventListener('click', () => {
+      tabBar.querySelectorAll('.modal-tab-btn').forEach(b => b.classList.remove('active'));
+      modal.querySelectorAll('.modal-tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      panel.classList.add('active');
+    });
+    return btn;
+  }
+
+  const generalTabBtn = makeTabBtn('General', generalPanel);
+  generalTabBtn.classList.add('active');
+  tabBar.appendChild(generalTabBtn);
+  tabBar.appendChild(makeTabBtn('Extensions', extensionsPanel));
+  modal.appendChild(tabBar);
+  modal.appendChild(generalPanel);
+  modal.appendChild(extensionsPanel);
+
+  // ── General tab ──
+
   // Week start day
   const weekStartSelect = el('select', { id: 'set-week-start' },
     WEEKDAYS.map((name, i) => el('option', { value: String(i), textContent: name }))
   );
   weekStartSelect.value = String(settings.week_start_day || 0);
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Week starts on' }),
     weekStartSelect,
   ]));
@@ -37,7 +64,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: '12h', textContent: '12-hour (2:00 PM)' }),
   ]);
   timeFormatSelect.value = settings.time_format || '24h';
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Time format' }),
     timeFormatSelect,
   ]));
@@ -50,7 +77,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: 'month', textContent: 'Month' }),
   ]);
   defaultViewSelect.value = settings.default_view || 'week';
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Default view' }),
     defaultViewSelect,
   ]));
@@ -62,7 +89,7 @@ export function showSettingsDialog(onDone) {
     min: '0', max: '23',
     style: { width: '80px' },
   });
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Day starts at (hour)' }),
     el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
       dayStartInput,
@@ -77,7 +104,7 @@ export function showSettingsDialog(onDone) {
     min: '1', max: '14',
     style: { width: '80px' },
   });
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'N-day view columns' }),
     ndayInput,
   ]));
@@ -89,7 +116,7 @@ export function showSettingsDialog(onDone) {
     min: '1', max: '60',
     style: { width: '80px' },
   });
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Quick edit step (minutes)' }),
     el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
       stepInput,
@@ -98,12 +125,9 @@ export function showSettingsDialog(onDone) {
   ]));
 
   // Free scroll
-  const freeScrollCheck = el('input', {
-    type: 'checkbox',
-    id: 'set-free-scroll',
-  });
+  const freeScrollCheck = el('input', { type: 'checkbox', id: 'set-free-scroll' });
   freeScrollCheck.checked = settings.free_scroll || false;
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       freeScrollCheck,
       el('span', { textContent: 'Free-scroll (extend grid past midnight)' }),
@@ -111,12 +135,9 @@ export function showSettingsDialog(onDone) {
   ]));
 
   // RTL day order
-  const rtlDayCheck = el('input', {
-    type: 'checkbox',
-    id: 'set-rtl-day-order',
-  });
+  const rtlDayCheck = el('input', { type: 'checkbox', id: 'set-rtl-day-order' });
   rtlDayCheck.checked = settings.rtl_day_order || false;
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       rtlDayCheck,
       el('span', { textContent: 'RTL day order (earliest day on right)' }),
@@ -124,15 +145,22 @@ export function showSettingsDialog(onDone) {
   ]));
 
   // Save last view
-  const saveLastViewCheck = el('input', {
-    type: 'checkbox',
-    id: 'set-save-last-view',
-  });
+  const saveLastViewCheck = el('input', { type: 'checkbox', id: 'set-save-last-view' });
   saveLastViewCheck.checked = settings.save_last_view || false;
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       saveLastViewCheck,
       el('span', { textContent: 'Restore last view and date on startup' }),
+    ]),
+  ]));
+
+  // Duplicate suffix
+  const dupSuffixCheck = el('input', { type: 'checkbox', id: 'set-dup-suffix' });
+  dupSuffixCheck.checked = settings.duplicate_suffix_copy !== false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      dupSuffixCheck,
+      el('span', { textContent: 'Add "(copy)" suffix when duplicating events' }),
     ]),
   ]));
 
@@ -142,16 +170,65 @@ export function showSettingsDialog(onDone) {
     el('option', { value: 'time', textContent: 'Show only time range per segment (no title)' }),
   ]);
   breakDisplaySelect.value = settings.break_display || 'title';
-  modal.appendChild(el('div', { class: 'form-group' }, [
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Break event display' }),
     breakDisplaySelect,
   ]));
 
-  // Actions
+  // Date format order
+  const dateOrderSelect = el('select', { id: 'set-date-order' }, [
+    el('option', { value: 'YYYY/MM/DD', textContent: 'Year / Month / Day' }),
+    el('option', { value: 'DD/MM/YYYY', textContent: 'Day / Month / Year' }),
+    el('option', { value: 'MM/DD/YYYY', textContent: 'Month / Day / Year' }),
+  ]);
+  dateOrderSelect.value = settings.date_format_order || 'YYYY/MM/DD';
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Date order' }),
+    dateOrderSelect,
+  ]));
+
+  // Date separator
+  const dateSepSelect = el('select', { id: 'set-date-sep' }, [
+    el('option', { value: '/', textContent: '/ (slash)' }),
+    el('option', { value: '-', textContent: '- (dash)' }),
+    el('option', { value: '.', textContent: '. (dot)' }),
+  ]);
+  dateSepSelect.value = settings.date_format_sep || '/';
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Date separator' }),
+    dateSepSelect,
+  ]));
+
+  // ── Extensions tab ──
+
+  const loadedExts = getLoadedExtensions();
+  if (loadedExts.length === 0) {
+    extensionsPanel.appendChild(el('div', { class: 'extensions-empty', textContent: 'No extensions loaded.' }));
+  } else {
+    const list = el('div', { class: 'extensions-list' });
+    for (const ext of loadedExts) {
+      const displayName = ext.name || '(unknown)';
+      list.appendChild(el('div', { class: 'extension-row' }, [
+        el('span', { class: 'extension-status', title: 'Active' }),
+        el('span', { textContent: displayName }),
+      ]));
+    }
+    extensionsPanel.appendChild(list);
+  }
+
+  // ── Actions (sticky, always shown) ──
   modal.appendChild(el('div', { class: 'modal-actions' }, [
     el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
     el('button', { class: 'btn btn-primary', textContent: 'Save', onClick: handleSave }),
   ]));
+
+  // Enter key submits the form
+  modal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
+    e.preventDefault();
+    modal.querySelector('.btn-primary')?.click();
+  });
 
   async function handleSave() {
     const updated = {
@@ -165,7 +242,10 @@ export function showSettingsDialog(onDone) {
       free_scroll: freeScrollCheck.checked,
       rtl_day_order: rtlDayCheck.checked,
       save_last_view: saveLastViewCheck.checked,
+      duplicate_suffix_copy: dupSuffixCheck.checked,
       break_display: breakDisplaySelect.value,
+      date_format_order: dateOrderSelect.value,
+      date_format_sep: dateSepSelect.value,
     };
 
     try {

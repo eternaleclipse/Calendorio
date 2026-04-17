@@ -65,6 +65,10 @@ export function showContextMenu(x, y, items) {
   };
 }
 
+export function isContextMenuOpen() {
+  return activeMenu !== null;
+}
+
 export function closeContextMenu() {
   if (activeMenu) {
     activeMenu._cleanup?.();

@@ -8,6 +8,16 @@
 import { state } from '../state.js';
 import { bus } from '../util/event-bus.js';
 
+function getOffsetFromContainer(el, container) {
+  let top = 0;
+  let current = el;
+  while (current && current !== container) {
+    top += current.offsetTop;
+    current = current.offsetParent;
+  }
+  return top;
+}
+
 let multiSelectedIds = new Set();
 
 export function getSelectedEvent() {
@@ -51,7 +61,20 @@ export function updateSelectionVisuals() {
   if (primaryId) {
     const blocks = document.querySelectorAll(`.event-block[data-event-id="${primaryId}"]`);
     if (blocks.length > 0) {
-      blocks[0].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const calContainer = document.getElementById('calendar-container');
+      if (calContainer) {
+        const stickyHeader = calContainer.querySelector('.sticky-header-group');
+        const stickyHeight = stickyHeader ? stickyHeader.offsetHeight : 0;
+        const blockTop = getOffsetFromContainer(blocks[0], calContainer);
+        const blockBottom = blockTop + blocks[0].offsetHeight;
+        const visibleTop = calContainer.scrollTop + stickyHeight;
+        const visibleBottom = calContainer.scrollTop + calContainer.clientHeight;
+        if (blockTop < visibleTop) {
+          calContainer.scrollTop = blockTop - stickyHeight - 4;
+        } else if (blockBottom > visibleBottom) {
+          calContainer.scrollTop = blockBottom - calContainer.clientHeight + 4;
+        }
+      }
     }
   }
 }

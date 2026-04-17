@@ -5,7 +5,7 @@
  * on initialization orchestration rather than event handling details.
  */
 
-import { closeContextMenu } from '../components/context-menu.js';
+import { closeContextMenu, isContextMenuOpen } from '../components/context-menu.js';
 import { showEventDialog } from '../components/event-dialog.js';
 import { selectEvent } from './selection.js';
 import { state } from '../state.js';
@@ -17,10 +17,16 @@ import { state } from '../state.js';
 export function createViewCallbacks({ reloadAndRefresh, renderView }) {
   return {
     onEventClick: (event, e) => {
+      const wasMenuOpen = isContextMenuOpen();
       closeContextMenu();
-      const baseEvent = event._isRecurrenceInstance
-        ? state.get('events').find(ev => ev.id === event._recurrenceParentId) || event
-        : event;
+      if (wasMenuOpen) return;
+      // If this is a break-split segment, find and edit the original event
+      let baseEvent = event;
+      if (event._isSegment && event._parentId) {
+        baseEvent = state.get('events').find(ev => ev.id === event._parentId) || event;
+      } else if (event._isRecurrenceInstance) {
+        baseEvent = state.get('events').find(ev => ev.id === event._recurrenceParentId) || event;
+      }
       if (e && (e.ctrlKey || e.metaKey)) {
         selectEvent(baseEvent.id, { addToMulti: true });
         return;
@@ -30,7 +36,9 @@ export function createViewCallbacks({ reloadAndRefresh, renderView }) {
     },
 
     onSlotClick: (day, minutes) => {
+      const wasMenuOpen = isContextMenuOpen();
       closeContextMenu();
+      if (wasMenuOpen) return;
       selectEvent(null);
       const start = new Date(day);
       start.setHours(0, 0, 0, 0);
@@ -40,7 +48,9 @@ export function createViewCallbacks({ reloadAndRefresh, renderView }) {
     },
 
     onAllDayClick: (day) => {
+      const wasMenuOpen = isContextMenuOpen();
       closeContextMenu();
+      if (wasMenuOpen) return;
       selectEvent(null);
       const start = new Date(day);
       start.setHours(0, 0, 0, 0);

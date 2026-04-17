@@ -132,10 +132,8 @@
 /* ── Background/transparent event ── */
 
 .event-block.background-event {
-  background: var(--color-surface) !important;
-  color: var(--color-text) !important;
+  opacity: 0.45;
   border-left-style: dotted;
-  opacity: 0.75;
 }
 
 /* ── All-day event ── */

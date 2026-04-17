@@ -165,14 +165,48 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     handler: async () => {
       const event = getSelectedEvent();
       if (!event) return;
+      const suffix = state.get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
       const { id, created_at, updated_at, deleted_at, ...rest } = event;
       try {
-        const dup = await storage.addEvent({ ...rest, title: event.title + ' (copy)' });
+        const dup = await storage.addEvent({ ...rest, title: event.title + suffix });
         await reloadAndRefresh();
         selectEvent(dup.id);
       } catch (err) {
         console.error('Duplicate failed:', err);
       }
+    },
+  });
+
+  keyboard.registerAction('event.context-menu', {
+    name: 'Open context menu for selected event', category: 'Event Actions',
+    description: 'Open the right-click menu for the focused event',
+    defaults: ['ContextMenu'],
+    handler: () => {
+      const selectedId = state.get('selectedEventId');
+      if (!selectedId) return;
+      const block = document.querySelector(`.event-block[data-event-id="${selectedId}"]`);
+      if (!block) return;
+      const rect = block.getBoundingClientRect();
+      block.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+      }));
+    },
+  });
+
+  keyboard.registerAction('event.create-on-day', {
+    name: 'Create event on current day', category: 'Event Actions',
+    description: 'Open create dialog on the current navigated day (when no event selected)',
+    defaults: ['Space'],
+    handler: () => {
+      if (state.get('selectedEventId')) return;
+      const day = state.get('currentDate');
+      const now = new Date();
+      const start = new Date(day);
+      start.setHours(now.getHours(), Math.round(now.getMinutes() / 15) * 15, 0, 0);
+      const end = new Date(start.getTime() + 60 * 60000);
+      showEventDialog(null, { start, end }, () => reloadAndRefresh());
     },
   });
 }

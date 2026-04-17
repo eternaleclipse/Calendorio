@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { getConfigCandidates } = require('./utils/consts');
@@ -35,6 +35,11 @@ function createWindow() {
   });
 
   win.loadFile(path.join(__dirname, 'frontend', 'index.html'));
+
+  // Remove default "Edit > Select All" and other unwanted menu items
+  if (process.platform !== 'darwin') {
+    Menu.setApplicationMenu(null);
+  }
 }
 
 app.whenReady().then(createWindow);

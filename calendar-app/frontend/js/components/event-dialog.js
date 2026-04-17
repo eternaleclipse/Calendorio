@@ -2,11 +2,13 @@ import { el, clearChildren } from '../util/dom.js';
 import { toLocalISO } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { openModal } from './modal.js';
+import { showContextMenu } from './context-menu.js';
 import { createColorPicker } from './color-picker.js';
 import { createTimePicker } from './time-picker.js';
 import { buildRecurrenceUI } from './recurrence-ui.js';
 import { state } from '../state.js';
 import { storage } from '../storage.js';
+import { bus } from '../util/event-bus.js';
 
 /**
  * Show the event create/edit dialog.
@@ -28,6 +30,24 @@ export function showEventDialog(event, defaults = {}, onDone) {
       }
     },
   });
+
+  // ── Hamburger menu (edit mode only) ──
+  if (!isNew) {
+    const hamburgerBtn = el('button', {
+      class: 'btn btn-icon',
+      title: 'More options',
+      textContent: '\u22EE', // ⋮
+      style: { fontSize: '18px', lineHeight: '1', padding: '2px 8px' },
+    });
+    modal.querySelector('.modal-titlebar')?.appendChild(hamburgerBtn);
+    hamburgerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      syncFormDataFromInputs(modal, formData);
+      const items = buildHamburgerItems(event, modal, formData, close, onDone);
+      const rect = hamburgerBtn.getBoundingClientRect();
+      showContextMenu(rect.left, rect.bottom + 4, items);
+    });
+  }
 
   // ── Title input ──
   modal.appendChild(el('div', { class: 'form-group' }, [
@@ -72,6 +92,16 @@ export function showEventDialog(event, defaults = {}, onDone) {
       buildTimeFields(timeRow, getDefinedBy(modal), formData);
     });
   }
+
+  // Wire all-day toggle to show/hide time fields
+  const allDayCheckbox = modal.querySelector('#evt-allday');
+  function updateAllDayVisibility() {
+    const isAllDay = allDayCheckbox.checked;
+    radioGroup.style.display = isAllDay ? 'none' : '';
+    timeRow.style.display = isAllDay ? 'none' : '';
+  }
+  allDayCheckbox.addEventListener('change', updateAllDayVisibility);
+  updateAllDayVisibility(); // Apply initial state
 
   // ── Group selector ──
   if (groups.length > 0) {
@@ -138,22 +168,33 @@ export function showEventDialog(event, defaults = {}, onDone) {
 
 function buildFormData(event, defaults, groups) {
   if (!event) {
-    const startDate = defaults.start || new Date();
-    const endDate = defaults.end || new Date(startDate.getTime() + 60 * 60000);
+    let startDate, endDate, definedBy;
+    if (defaults.all_day) {
+      // All-day event defaults: start=00:00, end=23:59, defined by start+end
+      startDate = defaults.start ? new Date(defaults.start) : new Date();
+      startDate.setHours(0, 0, 0, 0);
+      endDate = defaults.end ? new Date(defaults.end) : new Date(startDate);
+      endDate.setHours(23, 59, 59, 999);
+      definedBy = defaults.defined_by || ['start', 'end'];
+    } else {
+      startDate = defaults.start ? new Date(defaults.start) : new Date();
+      endDate = defaults.end ? new Date(defaults.end) : new Date(startDate.getTime() + 60 * 60000);
+      definedBy = defaults.defined_by || ['start', 'duration'];
+    }
     return {
-      title: '',
-      group_id: groups.length > 0 ? groups[0].id : null,
+      title: defaults.title || '',
+      group_id: defaults.group_id !== undefined ? defaults.group_id : (groups.length > 0 ? groups[0].id : null),
       start: toLocalISO(startDate),
       end: toLocalISO(endDate),
-      duration_minutes: 60,
-      defined_by: ['start', 'duration'],
+      duration_minutes: defaults.duration_minutes || 60,
+      defined_by: definedBy,
       all_day: defaults.all_day || false,
-      is_break: false,
-      color: null,
-      description: '',
-      recurrence: null,
-      uncertain: false,
-      background: false,
+      is_break: defaults.is_break || false,
+      color: defaults.color !== undefined ? defaults.color : null,
+      description: defaults.description || '',
+      recurrence: defaults.recurrence ? { ...defaults.recurrence } : null,
+      uncertain: defaults.uncertain || false,
+      background: defaults.background || false,
     };
   }
   const resolved = resolveTime(event);
@@ -256,24 +297,11 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
         } catch (err) { console.error('Failed to delete event:', err); }
       },
     }));
-    actions.appendChild(el('button', {
-      class: 'btn', textContent: 'Copy',
-      onClick: async () => {
-        syncFormDataFromInputs(modal, formData);
-        const copyData = collectFormValues(modal, formData);
-        copyData.title = (copyData.title || event.title) + ' (copy)';
-        try {
-          await storage.addEvent(copyData);
-          close();
-          onDone?.();
-        } catch (err) { console.error('Failed to copy event:', err); }
-      },
-    }));
   }
 
   actions.appendChild(el('button', {
     class: 'btn', textContent: 'Cancel',
-    onClick: () => close(), // close already goes through tryClose via modal manager
+    onClick: () => close(),
   }));
   actions.appendChild(el('button', {
     class: 'btn btn-primary', textContent: isNew ? 'Create' : 'Save',
@@ -298,6 +326,50 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
   }));
 
   return actions;
+}
+
+function buildHamburgerItems(event, modal, formData, close, onDone) {
+  const suffix = state.get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+
+  const items = [
+    {
+      label: 'Copy (current edits)',
+      action: async () => {
+        const copyData = collectFormValues(modal, formData);
+        copyData.title = (copyData.title || event.title) + suffix;
+        try {
+          await storage.addEvent(copyData);
+          close();
+          onDone?.();
+        } catch (err) { console.error('Failed to copy event:', err); }
+      },
+    },
+    {
+      label: 'Duplicate (saved)',
+      action: async () => {
+        const { id, created_at, updated_at, deleted_at, ...rest } = event;
+        try {
+          await storage.addEvent({ ...rest, title: event.title + suffix });
+          close();
+          onDone?.();
+        } catch (err) { console.error('Duplicate failed:', err); }
+      },
+    },
+  ];
+
+  // Let extensions add items (e.g. templates: copy to tomorrow, copy to another date)
+  const extensionItems = [];
+  bus.emit('eventDialog:hamburger', {
+    event,
+    items: extensionItems,
+    closeDialog: () => { close(); onDone?.(); },
+  });
+  if (extensionItems.length > 0) {
+    items.push('separator');
+    items.push(...extensionItems);
+  }
+
+  return items;
 }
 
 // ── Form data sync ──

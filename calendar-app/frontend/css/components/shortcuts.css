@@ -1,7 +1,8 @@
 /* ── Shortcuts Dialog ── */
 
 .shortcuts-modal {
-  width: 580px;
+  width: min(580px, 90vw);
+  min-width: 0;
 }
 
 .shortcuts-list {

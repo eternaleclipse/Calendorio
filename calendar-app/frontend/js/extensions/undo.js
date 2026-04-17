@@ -36,6 +36,30 @@ export function activate(calendar) {
   // Soft undo also tracks navigation
   const softStack = [];
 
+  // ── Undo group batching ──
+  // When an undo group is active, individual event mutations are collected
+  // into a single compound undo/redo entry.
+
+  let activeGroup = null; // { description, timestamp, undos: [], redos: [] }
+
+  calendar.on('undoGroup:begin', ({ description }) => {
+    activeGroup = { description, timestamp: Date.now(), undos: [], redos: [] };
+  });
+
+  calendar.on('undoGroup:end', () => {
+    if (!activeGroup) return;
+    const { description, timestamp, undos, redos } = activeGroup;
+    activeGroup = null;
+    if (undos.length === 0) return;
+    pushUndo({
+      description,
+      timestamp,
+      undo: async () => { for (const fn of undos) await fn(); },
+      redo: async () => { for (const fn of redos) await fn(); },
+    });
+    redoStack.length = 0;
+  });
+
   // ── Capture "before" state for updates/deletes ──
 
   let pendingUpdate = null; // { id, before } — captured by event:willUpdate
@@ -53,6 +77,11 @@ export function activate(calendar) {
 
   calendar.on('event:created', ({ event }) => {
     if (skipRecording) return;
+    if (activeGroup) {
+      activeGroup.undos.push(() => storage.deleteEvent(event.id));
+      activeGroup.redos.push(() => storage.addEvent(event));
+      return;
+    }
     pushUndo({
       description: `Create "${event.title || '(no title)'}"`,
       timestamp: Date.now(),
@@ -67,6 +96,11 @@ export function activate(calendar) {
     const capturedBefore = pendingUpdate?.id === event.id ? pendingUpdate.before : before;
     pendingUpdate = null;
     if (!capturedBefore) return;
+    if (activeGroup) {
+      activeGroup.undos.push(() => storage.updateEvent(event.id, capturedBefore));
+      activeGroup.redos.push(() => storage.updateEvent(event.id, event));
+      return;
+    }
     pushUndo({
       description: `Edit "${event.title || '(no title)'}"`,
       timestamp: Date.now(),
@@ -81,6 +115,11 @@ export function activate(calendar) {
     const capturedEvent = pendingDelete?.event?.id === eventId ? pendingDelete.event : event;
     pendingDelete = null;
     if (!capturedEvent) return;
+    if (activeGroup) {
+      activeGroup.undos.push(() => storage.restoreEvent(eventId));
+      activeGroup.redos.push(() => storage.deleteEvent(eventId));
+      return;
+    }
     pushUndo({
       description: `Delete "${capturedEvent.title || '(no title)'}"`,
       timestamp: Date.now(),

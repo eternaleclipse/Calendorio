@@ -77,14 +77,14 @@ export function showShortcutsDialog(onClose) {
   });
   modal.appendChild(searchInput);
 
+  // No results message (must be declared before renderActions is called)
+  const noResults = el('div', { class: 'searchable-list-empty', textContent: 'No matching shortcuts' });
+  noResults.style.display = 'none';
+
   // Actions list
   const listContainer = el('div', { class: 'shortcuts-list', tabindex: '-1' });
   renderActions(listContainer);
   modal.appendChild(listContainer);
-
-  // No results message
-  const noResults = el('div', { class: 'searchable-list-empty', textContent: 'No matching shortcuts' });
-  noResults.style.display = 'none';
   modal.appendChild(noResults);
 
   // Done button

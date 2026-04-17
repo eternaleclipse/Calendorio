@@ -130,7 +130,7 @@ function partitionEvents(day) {
   const allDayEvents = [];
 
   for (const event of allEvents) {
-    if (event.all_day) {
+    if (event.all_day || event.in_allday_row) {
       allDayEvents.push(event);
     } else {
       const resolved = resolveTime(event);

@@ -7,6 +7,7 @@
 
 import { expandRecurrence } from './util/recurrence.js';
 import { DEFAULT_COLOR } from './util/color.js';
+import { resolveTime } from './util/time-calc.js';
 
 const data = {
   events: [],
@@ -65,13 +66,17 @@ function batchSet(updates) {
 }
 
 /**
- * Resolve an event's effective color (event override or group default).
+ * Resolve an event's effective color, walking up the group hierarchy.
+ * event.color → group.default_color → parent.default_color → … → DEFAULT_COLOR
  */
 function resolveEventColor(event) {
   if (event.color) return event.color;
-  if (event.group_id) {
-    const group = data.groups.find(g => g.id === event.group_id);
-    if (group) return group.default_color;
+  let groupId = event.group_id;
+  while (groupId) {
+    const group = data.groups.find(g => g.id === groupId);
+    if (!group) break;
+    if (group.default_color) return group.default_color;
+    groupId = group.parent_id;
   }
   return DEFAULT_COLOR;
 }
@@ -113,10 +118,13 @@ function getVisibleEvents(startDate, endDate) {
       const instances = expandRecurrence(event, startDate, endDate);
       result.push(...instances);
     } else {
-      const eventStart = new Date(event.start);
-      const eventEnd = new Date(event.end);
-      if (eventStart < endDate && eventEnd > startDate) {
-        result.push(event);
+      try {
+        const resolved = resolveTime(event);
+        if (resolved.start < endDate && resolved.end > startDate) {
+          result.push(event);
+        }
+      } catch {
+        // Malformed event — skip
       }
     }
   }

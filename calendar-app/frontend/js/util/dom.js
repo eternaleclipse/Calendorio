@@ -62,6 +62,8 @@ export function makeDraggable(modal, handle) {
   handle.addEventListener('pointerdown', (e) => {
     // Only primary button
     if (e.button !== 0) return;
+    // Don't intercept clicks on interactive elements inside the title bar (e.g. buttons)
+    if (e.target.closest('button, input, select, a')) return;
     e.preventDefault();
 
     startX = e.clientX;

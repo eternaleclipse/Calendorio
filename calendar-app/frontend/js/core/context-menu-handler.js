@@ -10,7 +10,6 @@ import { storage } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { showContextMenu, closeContextMenu } from '../components/context-menu.js';
 import { showEventDialog } from '../components/event-dialog.js';
-import { copyEventToDate } from '../actions/event-actions.js';
 import { selectEvent, getMultiSelectedIds } from './selection.js';
 
 let reloadAndRefresh = null;
@@ -78,7 +77,6 @@ function handleEventContextMenu(e, block) {
         selectEvent(dup.id);
       } catch (err) { console.error('Duplicate failed:', err); }
     }},
-    { label: 'Copy to another date…', action: () => copyEventToDate(event, reloadAndRefresh) },
   ];
 
   appendGroupingItems(menuItems, event, multiSelectedIds);

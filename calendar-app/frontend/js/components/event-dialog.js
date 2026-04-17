@@ -59,6 +59,10 @@ export function showEventDialog(event, defaults = {}, onDone) {
   // ── All-day toggle ──
   body.appendChild(buildCheckbox('evt-allday', 'All-day event', formData.all_day));
 
+  // ── Show-in-all-day-area toggle (for multi-day or non-standard timed events) ──
+  const inAlldayRowCheck = buildCheckbox('evt-in-allday-row', 'Show in all-day area', formData.in_allday_row);
+  body.appendChild(inAlldayRowCheck);
+
   // ── Break event toggle ──
   const breakCheck = buildCheckbox('evt-break', 'Break event', formData.is_break);
   breakCheck.appendChild(el('span', {
@@ -100,6 +104,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
     const isAllDay = allDayCheckbox.checked;
     radioGroup.style.display = isAllDay ? 'none' : '';
     timeRow.style.display = isAllDay ? 'none' : '';
+    inAlldayRowCheck.style.display = isAllDay ? 'none' : '';
   }
   allDayCheckbox.addEventListener('change', updateAllDayVisibility);
   updateAllDayVisibility(); // Apply initial state
@@ -198,6 +203,7 @@ function buildFormData(event, defaults, groups) {
       background: defaults.background || false,
       start_tz: defaults.start_tz || null,
       end_tz: defaults.end_tz || null,
+      in_allday_row: defaults.in_allday_row || false,
     };
   }
   const resolved = resolveTime(event);
@@ -217,6 +223,7 @@ function buildFormData(event, defaults, groups) {
     background: event.background || false,
     start_tz: event.start_tz || null,
     end_tz: event.end_tz || null,
+    in_allday_row: event.in_allday_row || false,
   };
 }
 
@@ -484,14 +491,27 @@ function syncRecurrenceFromInputs(modal, formData) {
 
 function collectFormValues(modal, formData) {
   syncRecurrenceFromInputs(modal, formData);
+  const db = getDefinedBy(modal);
+  let start = formData.start || null;
+  let end = formData.end || null;
+  const duration_minutes = formData.duration_minutes || null;
+
+  // Normalize the derived field so stored data is always self-consistent
+  if (start && db.includes('start') && db.includes('duration') && duration_minutes) {
+    end = toLocalISO(new Date(new Date(start).getTime() + duration_minutes * 60000));
+  } else if (end && db.includes('end') && db.includes('duration') && duration_minutes) {
+    start = toLocalISO(new Date(new Date(end).getTime() - duration_minutes * 60000));
+  }
+
   return {
     title: modal.querySelector('#evt-title').value,
     all_day: modal.querySelector('#evt-allday').checked,
     is_break: modal.querySelector('#evt-break').checked,
-    defined_by: getDefinedBy(modal),
-    start: formData.start || null,
-    end: formData.end || null,
-    duration_minutes: formData.duration_minutes || null,
+    in_allday_row: modal.querySelector('#evt-in-allday-row')?.checked || false,
+    defined_by: db,
+    start,
+    end,
+    duration_minutes,
     group_id: modal.querySelector('#evt-group')?.value || null,
     color: formData.color,
     description: modal.querySelector('#evt-desc').value,
@@ -544,6 +564,7 @@ function snapshotForm(modal, formData) {
     defined_by: getDefinedBy(modal),
     all_day: modal.querySelector('#evt-allday')?.checked ?? false,
     is_break: modal.querySelector('#evt-break')?.checked ?? false,
+    in_allday_row: modal.querySelector('#evt-in-allday-row')?.checked ?? false,
     color: formData.color,
     description: modal.querySelector('#evt-desc')?.value ?? '',
     group_id: modal.querySelector('#evt-group')?.value || null,

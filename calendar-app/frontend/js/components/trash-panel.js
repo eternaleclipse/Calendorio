@@ -18,42 +18,12 @@ export function showTrashDialog(onDone) {
   const { modal, body, close } = openModal({
     title: 'Trash',
     style: { width: '500px', maxHeight: '85vh' },
-    onKeyDown(e) {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
-        e.preventDefault();
-        e.stopPropagation();
-        searchInput.focus();
-        return false;
-      }
-      // Enter with nothing focused → close
-      if (e.key === 'Enter' && !['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
-        e.preventDefault();
-        close();
-        return false;
-      }
+    enterSubmits: true,
+    searchable: {
+      placeholder: 'Filter trash… (Ctrl+F)',
+      onFilter(q) { filterQuery = q; renderTrashItems(); },
     },
   });
-
-  // Search / filter input
-  const searchInput = el('input', {
-    type: 'text',
-    class: 'searchable-list-input',
-    placeholder: 'Filter trash… (Ctrl+F)',
-    autocomplete: 'off',
-  });
-  searchInput.addEventListener('input', () => {
-    filterQuery = searchInput.value.trim().toLowerCase();
-    renderTrashItems();
-  });
-  searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && filterQuery) {
-      searchInput.value = '';
-      filterQuery = '';
-      renderTrashItems();
-      e.stopPropagation();
-    }
-  });
-  body.appendChild(searchInput);
 
   const contentEl = el('div', { class: 'trash-content' });
   body.appendChild(contentEl);

@@ -177,6 +177,16 @@ function handleKeyDown(e) {
  * Get all registered actions, grouped by category.
  * @returns {Map<string, Array>}
  */
+/**
+ * Get the current shortcut combos for an action.
+ * @param {string} actionId - e.g. 'ui.settings'
+ * @returns {string[]} current combos (empty if action not found)
+ */
+function getShortcuts(actionId) {
+  const action = actions.get(actionId);
+  return action ? [...action.shortcuts] : [];
+}
+
 function getActionsByCategory() {
   const grouped = new Map();
   for (const [id, action] of actions) {
@@ -350,6 +360,7 @@ export const keyboard = {
   init,
   eventToCombo,
   formatCombo,
+  getShortcuts,
   getActionsByCategory,
   getOverrides,
   getCollisions,

@@ -17,30 +17,16 @@ export function showShortcutsDialog(onClose) {
     title: 'Keyboard Shortcuts',
     className: 'shortcuts-modal',
     style: { maxHeight: '85vh' },
+    enterSubmits: true,
+    toggleAction: 'ui.shortcuts',
+    searchable: {
+      placeholder: 'Filter shortcuts...',
+      onFilter(q) { searchQuery = q; renderActions(listContainer); },
+    },
     onKeyDown(e) {
       if (keyboard.isCapturing()) return false;
-      const combo = keyboard.eventToCombo(e);
-      if (combo === 'Shift+?' || combo === 'Ctrl+/') {
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-        return false;
-      }
-      // Ctrl+F focuses search
-      if (combo === 'Ctrl+f') {
-        e.preventDefault();
-        e.stopPropagation();
-        searchInput.focus();
-        return false;
-      }
-      // Enter with nothing focused → save and close
-      if (e.key === 'Enter' && !['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
-        e.preventDefault();
-        close();
-        return false;
-      }
       e.stopPropagation();
-      if (['ArrowUp', 'ArrowDown'].includes(e.key)) {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const scrollAmount = e.key === 'ArrowDown' ? 60 : -60;
         listContainer.scrollBy({ top: scrollAmount, behavior: 'smooth' });
@@ -61,27 +47,6 @@ export function showShortcutsDialog(onClose) {
     textContent: 'Reset All',
     onClick: handleResetAll,
   }));
-
-  // Search input
-  const searchInput = el('input', {
-    type: 'text',
-    class: 'searchable-list-input',
-    placeholder: 'Filter shortcuts...',
-    autocomplete: 'off',
-  });
-  searchInput.addEventListener('input', () => {
-    searchQuery = searchInput.value.trim().toLowerCase();
-    renderActions(listContainer);
-  });
-  searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && searchQuery) {
-      searchInput.value = '';
-      searchQuery = '';
-      renderActions(listContainer);
-      e.stopPropagation();
-    }
-  });
-  body.appendChild(searchInput);
 
   // No results message (must be declared before renderActions is called)
   const noResults = el('div', { class: 'searchable-list-empty', textContent: 'No matching shortcuts' });

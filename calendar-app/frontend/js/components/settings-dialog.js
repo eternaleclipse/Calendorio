@@ -20,6 +20,8 @@ export function showSettingsDialog(onDone) {
   const { modal, body, close } = openModal({
     title: 'Settings',
     style: { width: '420px' },
+    enterSubmits: true,
+    toggleAction: 'ui.settings',
   });
 
   // ── Tab bar ──
@@ -241,14 +243,6 @@ export function showSettingsDialog(onDone) {
     el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
     el('button', { class: 'btn btn-primary', textContent: 'Save', onClick: handleSave }),
   ]));
-
-  // Enter key submits the form
-  modal.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return;
-    e.preventDefault();
-    modal.querySelector('.btn-primary')?.click();
-  });
 
   async function handleSave() {
     const updated = {

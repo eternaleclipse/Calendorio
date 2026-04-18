@@ -128,6 +128,7 @@ export function activate(calendar) {
       timestamp: Date.now(),
       undo: async () => calendar.restoreEvent(eventId),
       redo: async () => calendar.deleteEvent(eventId),
+      selectAfterUndo: eventId,
     });
     redoStack.length = 0;
   });
@@ -281,6 +282,15 @@ export function activate(calendar) {
     }
 
     calendar.emit('data:reload');
+    if (entry.selectAfterUndo) {
+      // Navigate to the restored event's date and select it
+      const events = calendar.getState('events');
+      const restored = events.find(e => e.id === entry.selectAfterUndo);
+      if (restored?.start) {
+        calendar.emit('navigate', { date: new Date(restored.start) });
+      }
+      calendar.selectEvent(entry.selectAfterUndo);
+    }
     calendar.showToast(
       `Undid "${entry.description}" (${undoStack.length} undo${undoStack.length !== 1 ? 's' : ''} left)`,
       { type: 'info', duration: 3000 }

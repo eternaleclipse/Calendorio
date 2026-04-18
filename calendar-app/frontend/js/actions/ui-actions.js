@@ -90,6 +90,7 @@ export function register(keyboard, { reloadAndRefresh, renderView, getSearchPane
         else if (ch === 's') panel?.toggleScope('desc');
         else if (ch === 'd') panel?.toggleScope('date');
         else if (ch === 'c') panel?.toggleScope('cal');
+        else if (ch === 'r') panel?.toggleScope('trash');
       });
     },
   });

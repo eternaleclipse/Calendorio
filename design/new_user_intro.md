@@ -326,6 +326,7 @@ Toggle scopes with chord shortcuts:
 | `Ctrl+K` then `S` | Toggle Description scope |
 | `Ctrl+K` then `D` | Toggle Date scope |
 | `Ctrl+K` then `C` | Toggle Calendar scope |
+| `Ctrl+K` then `R` | Toggle Trash scope (include deleted events) |
 
 ### Jump to Date
 | Shortcut | Action |

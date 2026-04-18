@@ -92,7 +92,7 @@ export function createSearchPanel(container, callbacks = {}) {
   scopeRow.appendChild(makeScope('desc', 'De[s]c', () => scopeDesc, v => { scopeDesc = v; }, 'Toggle description search (Ctrl+K, S)'));
   scopeRow.appendChild(makeScope('date', '[D]ate', () => scopeDate, v => { scopeDate = v; }, 'Toggle date search (Ctrl+K, D)'));
   scopeRow.appendChild(makeScope('cal', '[C]al', () => scopeCal, v => { scopeCal = v; }, 'Toggle calendar name search (Ctrl+K, C)'));
-  scopeRow.appendChild(makeScope('trash', 'Trash', () => scopeTrash, v => { scopeTrash = v; }, 'Include deleted events in search'));
+  scopeRow.appendChild(makeScope('trash', 'T[r]ash', () => scopeTrash, v => { scopeTrash = v; }, 'Include deleted events in search (Ctrl+K, R)'));
   wrapper.appendChild(scopeRow);
 
   // ── Results list ──

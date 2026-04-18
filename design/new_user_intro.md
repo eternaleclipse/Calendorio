@@ -4,142 +4,317 @@ A power-user's local calendar app with full keyboard control and extensible arch
 
 ---
 
-## 📅 Core Features
+## Philosophy
 
-### Event Creation & Editing
-- **Create event**: Click on empty space in any calendar view → event dialog opens
-  - Default: starts at current time, 1-hour duration
-  - Can be created as all-day event by clicking in the all-day section
-  - Default duration and time-definition method (start+duration vs start+end) configurable in settings
-- **Edit event**: Select an event, press Enter or 'e' → edit dialog opens
-  - Edit title, description, start/end time, duration, calendar, color, reminders
-  - Event type toggles: Uncertain (wobbly edge), Background/Theme (transparent)
-  - Recurrence rules with dynamic placeholders (see Repeating Events below)
-- **Delete event**: Select event, press Delete or Backspace → moves to trash (recoverable)
-- **Duplicate event**: Select event, press Ctrl+D → creates a copy with "(copy)" suffix
+1. A **local** calendar. Everything is stored in your computer/phone.
+  - (persoanlly, I add `dropbox`/`syncthing` to keep the calendar synced between by phone and computer)
+2. **Keyboard-shortcuts** in mind. Everything can (and, may I add, should) be done with the keyboard alone.
+3. **Extensible**. A rich extensions API. A signification portion of the functionality is implemented as extensions.
+4. **2-of-3**. Each event is defined by 2 out of [start time, end time, duration].
 
-### Event Properties
-- **All-day events**: Defined by start at 00:00 and end at 23:59
-- **Multi-day events**: Display inline in time grid or show in all-day row (configurable per event)
-- **Uncertain events**: Wobbly/wavy edge visual indicator (CSS filter-based)
-- **Background/Theme events**: Transparent with border only
-- **Break events**: Special "break" flag splits duration-defined events, leaving total duration unchanged
-  - Breaks only affect duration-defined events (start+duration or end+duration)
-  - Fixed-boundary events (start+end) ignore breaks
-- **Color**: Customizable per event (or inherit from calendar default)
-- **Reminders**: Notifications at specified intervals (desktop or mobile)
-- **Recurrence**: Repeat daily/weekly/monthly/yearly with custom end conditions
+
+### Keyboard Shortcuts
+
+**Show all shortcut:** `Shift+?`
+
+- Every action can be mapped to a keyboard shortcut.
+- Multiple different keyboard shortcuts can be mapped to the same action. Add as many different shortcuts as you want!
+
+### 2-of-3
+
+Defining events via picking 2 out of the 3 options grants great flexibility.
+
+- **start + end**: That's what's common in most other calendars. Great, for example, for meetings (e.g. from 14:00 to 15:00).
+- **start + duration**: That's the **default** here.
+- **end + duration**: For example: .
+
+Both "start + duration" and "end + duration" allow for adding **break events**.
+2 examples:
+
+- "Deadline at 5pm; work takes 2 hours"
+- "Study from 09:00 for 4 hours"
+
+In both cases, adding a "break" event (say, for half an hour, somewhere in the middle), will automatically "split" the event, keeping its duration, only adding a "hole" in the middle (for the break). Thus, preservign the requested duration.
+
+## Events
+
+### Event Details
+
+- Each event contains:
+  - title
+  - description
+  - an option for repetition (more on that later)
+  - duration (more on that in a bit)
+  - which calendar it belongs to
+  - color (can be inherited from calendar default)
+  - reminders (can be inherited from calendar default)
+  - Location
+  - Web Link
+  - reminders
+
+- Event duration:
+  - Events take a 2-of-3 approach. Each event is defined by exactly 2 of the following 3 properties:
+    - start time
+    - end time
+    - duration
+
+- time zones:
+  - by default, no action should be taken. The system automatically detects the time zone, and all times follow that time zone.
+  - however, each start-time and each end-time in each event can define their own time zones.
+  - This is particularly helpful with flights, having one time-zone for the start-time, and another time-zone for the end-time.
+
+### Special event types:
+
+**All-day events**
+
+- (technical note: internally they are stored as: start at 00:00 and end at 23:59)
+- (technical note: when a non-all-day event is toggled to an all-day event, it's time-setting is internally stored, but ignored. So that if that event will be toggled back to a regular event, these time-settings will be applied again.)
+
+**Break events**
+
+- Main concept: "I wish to study for 4 hours, but spread some breaks around".
+- This example can be implemented as a main event with "start time: something ; duration: 4 hours", and a few break-events in between. Those break events will *split* the main event, but will *keep it's total duration*.
+- note: break events only work with duration-defined events (start+duration or end+duration). Fixed-boundary events (start+end) are not affected by break events.
+
+**Uncertain events**
+
+- Events marked as "uncertain" are visually indicated with a wobbly/wavy edge.
+
+**Background/Theme events**
+
+- Events marked as "background" or "theme" are visually transparent.
+- Useful for marking holidays, phases of the moon, or other contextual information.
+
+**Multi-day events**
+
+- These are simply events that start and end on different days.
+- They can either be displayed inline in the time grid, or show in the all-day row (configurable per event).
+
+### Event Creation, Editing & Actions
+
+- **Event Creation**:
+  - **Press `space`**: defaults to the current time, and to the selected day.
+  - **Click on empty space**: defaults to a start-time rounded to the nearest 15 minutes.
+  - **Click on empty space in the all-day area**: defaults to an all-day event.
+  - **Right-click on empty space** (in time grid):
+    - New event here
+    - New all-day event
+  - New events inherit duration, color, and reminders from the selected calendar group's defaults. Changing the calendar group in the dialog updates these automatically — unless you've already manually edited them.
+- **Event Editing**:
+  - With an event selected, **press `Enter` or `e`**.
+  - **Left click on an event**.
+  - **Right click on an event → "Edit"**.
+- **Event Quick Editing**:
+  - With an event selected, **press `Shift+↑` or `Shift+↓`** to move it 15 minutes earlier/later (step size configurable in Settings).
+  - With an event selected, **press `Ctrl+↑` or `Ctrl+↓`** to shrink/extend it by 15 minutes (using the same step size configuration).
+  - **Drag and drop** to move an event.
+  - **Drag edges** (PC only) to resize an event.
+    - dragging the top edge changes the start time, keeping the end time fixed (thus extending/shrinking the duration).
+    - dragging the bottom edge changes the end time, keeping the start time fixed (thus extending/shrinking the duration).
+    - (technical note: the "edges" are different for events shorter-equal to half an hour, and events longer than half an hour).
+  - **Press `esc`** in the middle of "drag and drop" or "drag edges" to immediately cancel the operation and snap back to the original time.
+- **Event Actions**:
+  - **Delete**: With an event selected, **press `Delete` or `Backspace`** → moves to trash (recoverable)
+  - **Duplicate**: With an event selected, **press `Ctrl+D`**
+  - **Duplicate to a later day**: With an event selected, **press `Ctrl+Shift+D`**
+  - **Right-click context menu**:
+    - Edit event
+    - Duplicate event
+    - Copy to tomorrow (same time)
+    - Copy to another date (date picker ; keeps the same time)
+    - Save as template (stored in `templates.json`)
+    - Delete
+- **Quick Event Copy**: **!not implemented yet!**
+  - In addition to the "duplicate" and "copy" actions described above, an event can also be copied (imagine a clipboard).
+    - this is via **pressing `Ctrl+c`** when the event is selected.
+    - or via selecting **"copy event details"** in the right-click-menu after **right-clicking an event**
+    - or via selecting **"copy event details"** in the 3-dots menu in the "edit event" menu
+  - These events can be pasted via:
+    - **right-click** an empty spot → **"paste event details here"** (this will paste all the settings, except for the start time, which will default to the clicked time)
+    - **right-click** a day → **"paste event details here"**
+    - **press `Ctrl+v`**, and the event will be pasted to the currently selected day.
+  - For the "undo extension" (discussed below), there's a setting whether to track clipboard for the undo stack.
 
 ### Repeating Events
-- **Occurrence numbering**: Title can use `%d` placeholder (→ `1`, `2`, `3`, ...)
-  - Example: "Lesson %d" → "Lesson 1", "Lesson 2", etc.
-  - Occurs in title rendering; each recurrence instance has its index
-- **Placeholders**: Also supports `{{%d + 2}}`, `{{week_number}}`, `{{yyyy}}`, `{{mm}}`, `{{day_name}}`, etc.
-  - Example: "Week {{%d}} - {{day_name}}" → "Week 1 - Monday", "Week 2 - Tuesday", etc.
-- **Dynamic forking**: "Apply changes from this occurrence onward" forks the series; `starting_index` adjusts numbering
 
-### Event Actions (Right-Click Context Menu)
-- **Duplicate event**: Create copy with auto-suffixed name
-- **Copy to tomorrow**: Creates copy on next day (same time)
-- **Copy to another date**: Opens date picker to copy to custom date
-- **Save as template**: Saves event structure for reuse (data file: `templates.json`)
-- **Delete**: Move to trash
+- **Recurrence**: Events can be repeated daily/weekly/monthly/yearly.
+- **Stop condition**: Forever / After N occurrences / until a specific date.
 
----
+- **Placeholders in title**: Recurring events can use placeholders in their title for dynamic values.
+  - `{{week_number}}` → current week number (1–52)
+  - `{{yyyy}}` → current year (e.g., 2024)
+  - `{{yy}}` → current year (last two digits, e.g., 24)
+  - `{{mm}}` → current month (01–12, always double-digit)
+  - `{{m}}` → current month (1–12, no leading zero)
+  - `{{dd}}` → current day of month (01–31, always double-digit)
+  - `{{d}}` → current day of month (1–31, no leading zero)
+  - `{{day_name}}` → full name of the day (e.g., Monday)
+  - `{{day_short_name}}` → short name of the day (e.g., Mon)
+- **Occurrence numbering**: `%d` placeholder can be used for occurrence index (1-based).
+  - For example, "Lesson %d" → "Lesson 1", "Lesson 2", etc.
+- **Occurrence number manipulation**: More complex expressions are supported for advanced numbering schemes.
+  - `{{%d + 2}}`
+  - `{{%d - 2}}`
+  - `{{%d * 2}}`
+  - `{{%d / 2}}`
+  - `{{%d % 7}}`
+  - even more advanced operations **!not implemented yet!**
+    - multi-operations: `{{%d * 3 + 2}}`
+    - brackets: `{{(%d + 3) % 7}}`
+    - functions (of the above placeholders): `{{day_name_short((%d + 3) % 7)}}`
 
-## 🗓️ Calendar Management
-
-### Multiple Calendars
-- Create calendar hierarchies: "Health", "Health/Sport", "Health/Cooking", etc.
-- Each calendar has:
-  - Default color (events inherit if no explicit color set)
-  - Default reminders (events inherit if no explicit reminder set)
-  - Visibility toggle (hide entire subtree by toggling parent)
-- **Path-based inheritance**: Toggling a group hides all child calendars
-
-### Right-Click Actions (Day / Week)
-- **Copy day to tomorrow**: Duplicate all events on this day
-- **Copy day to another date**: Picker opens for target date
-- **Save day as template**: Stores all events from this day
-- (Week view: "Copy week to next week", etc.)
-
-### Drag & Drop
-- **Drag event**: Changes start and end time, preserving duration
-  - Auto-scroll when dragging to edge of viewport (3-second delay configurable)
-  - Press Esc during drag to cancel
-- **Drag event edges** (PC only): Resize by dragging top/bottom edge
-  - Top edge: alters start, keeps end time
-  - Bottom edge: alters end, keeps start time
-  - Edge-detection area configurable (depends on event height)
+- right-clicking on a particular event from a recurrent event:
+  - "delete this occurence"
+  - "split: this event stands alone"
+  - "split: from here forward"
 
 ---
 
-## 🎮 Navigation
+## Views
 
-### View Switching
-| Shortcut | Action | Alternative |
-|----------|--------|-------------|
-| `d` | Day view | `view.day` |
-| `3` | N-day view (default 3 days) | `view.nday` |
-| `w` | Week view | `view.week` |
-| `m` | Month view | `view.month` |
+Currently supported views:
 
-### Date Navigation
-| Shortcut | Action | Description |
-|----------|--------|-------------|
-| `t` | Go to today | Jump to current date |
-| `←` / `h` | Previous (view unit) | Go back by 1 day/week/month depending on view |
-| `→` / `l` | Next (view unit) | Go forward by 1 day/week/month depending on view |
-| `Shift+←` / `Shift+H` | Previous day | Always go back 1 calendar day |
-| `Shift+→` / `Shift+L` | Next day | Always go forward 1 calendar day |
+- **Day view**: 24-hour grid for a single day.
+- **N-day view**: 24-hour grid for N consecutive days (default N=3, configurable in Settings).
+- **Week view**: 7-day grid starting on configurable week start day,
+- **Month view**: Calendar month grid with all events shown in each day cell.
+  - month view can toggle "show all events" or "only show all-day events"
 
-### Event Selection
-| Shortcut | Action | Notes |
-|----------|--------|-------|
-| `↓` / `j` | Select next event | Cycles through all visible events |
-| `↑` / `k` | Select previous event | Cycles backward |
-| `Tab` | Next event (same day) | Stays on current day if multiple events |
-| `Shift+Tab` | Previous event (same day) | Cycles on current day only |
-| `Esc` | Deselect event | Clears selection |
+- create custom views **!not implemented yet!**
+  - custom views are combinations of view-type (day / N-day / week / month) + calendar visibility settings (which calendars are shown/hidden)
+
+- Views can be switched
+  - via keyboard shortcuts (`d`, `3`, `w`, `m`).
+  - via the sidebar.
+  - via the "switch views menu" (defaults to `Ctrl+Alt+p`) **!not implemented yet!**
+- The "switch views menu" is a fuzzy-searchable list of all available views. **!not implemented yet!**
+  - It also shows the keyboard shortcut for each view.
+  - It also has a "save current view as custom view" option, which saves the current view configuration as a new custom view.
+
+### Actions (on views)
+
+- right-clicking on a day brings a right-click menu:
+  - "Copy day to tomorrow": duplicates all events on this day to the next day (same time)
+  - "Copy day to another date": opens a date picker to select the target date for duplication
+  - "Save day as template": saves all events from this day as a template in `templates.json`
+
+- right-clicking on a week (in week view) brings a similar menu with options like "Copy week to next week", etc.
+
+- technical note: there is some primitive implementation of "collision detection", if trying to copy a day/week to a target date that already has events. A warning toast appears, allowing the user to either "proceed anyway" (thus merging the copied events with the existing ones), or "cancel" (thus aborting the copy operation).
+  - however, it's not perfect. Don't count on it.
 
 ---
 
-## ✏️ Quick Event Editing
+## Calendar Management
 
-When an event is selected, modify it without opening the dialog:
+**Local calendars**
+
+- Create multiple calendars (e.g., "Personal", "Work", "Health")
+- Each calendar has its own default values
+  - color
+  - event duration
+  - reminder settings
+- Calendars behave in a folder-like structure.
+  - For example, you can have a parent calendar "Health", and child calendars "Health/Sport", "Health/Cooking", etc.
+  - Toggling the visibility of the parent calendar "Health" will toggle the visibility of all its child calendars.
+  - default values are inherited accordingly.
+    - for example, an event under "Health/Sport" will try to use the event's color, unless that one's set to "inherit" (which is the default), thus inheriting the default color of "Health/Sport", which in turn will try to inherit from "Health", and finally fall back to the app default color if "Health" also has its color set to "inherit".
+
+**External calendars** **!not implemented yet!**
+
+Currently there is no external calendar support, but a gmail integration is in mind. Having both "read-only" and "read-write" modes.
+
+---
+
+## Navigation & Shortcuts
+
+### View Navigation
+
+All keyboard shortcuts are customizable.
+The values presented below are only the default values.
+Additionally, each action can be assigned with as many different shortcuts as you wish.
+However, each keyboard-shortcut can only be assigned to one action at a time.
+
+In general, `Tab`, `Enter`, `Esc` and the arrow keys are useful in most places.
+
+---
+
+Switch between views and move through time.
 
 | Shortcut | Action |
 |----------|--------|
-| `Shift+↑` | Move event 15 min earlier |
-| `Shift+↓` | Move event 15 min later |
-| (more quick-edit shortcuts configurable) |
+| `d` | Day view |
+| `3` | N-day view (default 3 days) |
+| `w` | Week view |
+| `m` | Month view |
+| `t` | Go to today |
+| `Ctrl+J` | Scroll view down |
+| `Ctrl+K` | Scroll view up |
 
-**Step size**: Configurable in Settings (default 15 minutes)
+More shortcuts to navigate between days/weeks/months depending on the current view.
+These shortcuts also auto-select the first event of the new day/week/month, if any.
+
+| Shortcut | Action |
+|----------|--------|
+| `Shift+←` / `h` | Previous (view unit — day/N-days/week/month) |
+| `Shift+→` / `l` | Next (view unit — day/N-days/week/month) |
+| `←` / `Shift+H` | Previous day (also selects first event) |
+| `→` / `Shift+L` | Next day (also selects first event) |
+
+### Event Selection & Editing
+Select, create, and modify events without the dialog.
+
+| Shortcut | Action |
+|----------|--------|
+| `↓` / `j` | Select next event |
+| `↑` / `k` | Select previous event |
+| `Tab` | Next event (same day) |
+| `Shift+Tab` | Previous event (same day) |
+| `Esc` | Deselect event |
+| `e` / `Enter` | Edit selected event |
+| `Ctrl+D` | Duplicate event |
+| `Ctrl+Shift+D` | Copy event to another date (opens date picker, then edit dialog) |
+| `Delete` / `Backspace` | Delete event (moves to trash; next event auto-selected) |
+| `Space` | Create event on current day, on current time |
+| `Shift+↑` | Move event *step_size* earlier |
+| `Shift+↓` | Move event *step_size* later |
+| `Ctrl+↑` | Shrink event by *step_size* (shrinks end time) |
+| `Ctrl+↓` | Extend event by *step_size* (extends end time) |
+
+*Step size*: Configurable in Settings (default 15 minutes)
+
+### Display & Sidebar
+| Shortcut | Action |
+|----------|--------|
+| `b` | Toggle sidebar |
+| `r` | Refresh view (reload from disk) |
 
 ---
 
-## 🔍 Search & Find
+## 🔍 Search & Navigation
 
-### Search Events
+### Finding Events
+Search for events by title, description, date, or calendar.
+
 | Shortcut | Action |
 |----------|--------|
-| `/` / `Ctrl+F` | Focus search panel in sidebar |
-| `Ctrl+P` | Goto event (search with focus) |
+| `/` / `Ctrl+F` / `Ctrl+P` | Focus search panel |
 | `Ctrl+Shift+F` | Search events (regex mode) |
 
-**Search Panel Features:**
-- **Fuzzy search** (ON by default) → type `mtng` finds "Meeting"
-- **Regex search** (OFF by default, mutually exclusive with fuzzy)
-- **Scope toggles** (case-insensitive):
-  - `T`itle (ON)
-  - `S`earch description (OFF)
-  - `D`ate (OFF)
-  - `C`alendar name (OFF)
-  - Trash events (OFF)
-- **Keyboard navigation**: ↑↓ arrows, Enter to jump to event
-- **Sorting**: Closest to "now" at boundary; future soonest-first, past most-recent-first
+**Search Features:**
+- Fuzzy search (ON by default) → type `mtng` finds "Meeting"
+- Regex search (OFF by default, mutually exclusive with fuzzy)
+- Keyboard navigation: ↑↓ arrows, Enter to jump
+- Sorting: Closest to "now"; future soonest-first, past most-recent-first
 
-**Search Scope Chord:**
+**Scope toggles** (default: Title only):
+- `Title` — event titles
+- `Description` — event descriptions
+- `Date` — event dates
+- `Calendar` — calendar names
+- Trash events — include deleted events
+
+Toggle scopes with chord shortcuts:
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl+K` then `T` | Toggle Title scope |
@@ -147,85 +322,50 @@ When an event is selected, modify it without opening the dialog:
 | `Ctrl+K` then `D` | Toggle Date scope |
 | `Ctrl+K` then `C` | Toggle Calendar scope |
 
-### Goto Date
-| Shortcut | Action | Example |
-|----------|--------|---------|
-| `Ctrl+G` | Open goto-date mode | Type `:2026-04-20` → Enter |
+### Jump to Date
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+G` | Open goto-date mode |
 
-Supports formats:
-- `:YYYY-MM-DD`, `:YYYY/MM/DD`, `:YYYY.MM.DD`, `:YYYYMMDD`
-- `:YYYY-Www-DayName` (ISO week format, e.g. `:2026-w16-Monday`)
+Supports formats: `:YYYY-MM-DD`, `:YYYY/MM/DD`, `:YYYY.MM.DD`, `:YYYYMMDD`, `:YYYY-Www-DayName`
 
 ---
 
 ## 🔄 Undo & Redo
 
-| Shortcut | Action | Description |
-|----------|--------|-------------|
-| `Ctrl+Z` | Undo (hard) | Reverts data changes: create/update/delete events |
-| `Ctrl+Y` / `Ctrl+Shift+Z` | Redo | Reverses an undo |
-| `Ctrl+U` | Soft undo | Undoes data changes + navigation + selection changes |
-| `Ctrl+Shift+U` | Soft redo | Reverses a soft undo |
-
-**Undo Features:**
-- **Toast notification** after each undo/redo: `Undid 'Create Meeting' (3 undos left)`
-- **Age prompt**: If undoing an action older than 2 minutes (configurable), shows confirmation dialog
-- **Stack size**: Max 100 entries
-- **Header buttons**: Undo (↩) and Redo (↪) in top bar (disabled when stack empty)
-- **Persistent?** Optional: undo stack can persist to `undo_stack.json` across restarts (disabled by default)
-
----
-
-## 🎨 UI & Display
-
-### Sidebar Management
 | Shortcut | Action |
 |----------|--------|
-| `b` | Toggle sidebar (collapse/expand or open/close on mobile) |
+| `Ctrl+Z` | Undo (hard) |
+| `Ctrl+Y` / `Ctrl+Shift+Z` | Redo |
+| `Ctrl+U` | Soft undo (includes navigation & selection) |
+| `Ctrl+Shift+U` | Soft redo |
 
-### Settings & Dialogs
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl+,` | Open Settings |
-| `Shift+?` / `Ctrl+/` | Open Keyboard Shortcuts customization |
-| (no default) | Open Trash (recoverable deleted events) |
+*Hard undo*: only acts on creation, deletion, editing, moving, and resizing of events.
+*Soft undo*: also includes navigation actions and event selection/deselection.
 
-**Settings Configurable:**
-- Week start day (Sun/Mon/etc)
-- Time format (12h/24h)
-- Date order (Year/Month/Day, Day/Month/Year, Month/Day/Year)
-- Date separator (/, -, .)
-- Day start hour
-- Default view
-- Quick-edit step size
-- Default event duration
-- Save last view (restore on startup)
-- Save last date (restore on startup)
-- Undo stack age prompt threshold
-- Undo stack persistence
-- All keyboard shortcuts (fully remappable)
+- There are also buttons in the header for hard Undo (↩) and Redo (↪).
 
-### Refresh
-| Shortcut | Action |
-|----------|--------|
-| `r` | Refresh view (reload from disk) |
-
-**External Sync**: When file watcher detects external changes (e.g., via Syncthing), a notification bar appears ("External changes detected — Refresh"). User decides when to reload.
+**Features:**
+- A notification after each undo/redo of what was undone/redone
+- A prompt for "are you sure you wish to undo [this] from [this long ago]?" for undoing actions older than a configurable threshold (default 2 minutes)
+- Max 100 entries
+- Optional setting: persistently store `undo_stack.json` across restarts.
 
 ---
 
 ## 📋 Selection & Grouping
 
-### Multi-Select (Experimental)
+Select multiple events and group them for bulk operations.
+
+**Multi-Select:**
 - Hold `Ctrl` + use arrow keys + press Space to add to selection
 - Or `Ctrl+Click` individual events
 - Right-click → "Group" (on PC) or "Group Items" button (on mobile)
-- Right-click grouped event → "Ungroup"
 
-### Grouped Events
+**Group Operations:**
 - Move entire group at once (preserves internal structure)
-- Duplicate, copy to tomorrow, save as template (same as single events)
-- Ungroup to separate events back
+- Duplicate, copy to tomorrow, save as template
+- Right-click grouped event → "Ungroup"
 
 | Shortcut | Action |
 |----------|--------|
@@ -237,200 +377,36 @@ Supports formats:
 ## 🛠️ Advanced Features
 
 ### Command Palette
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl+Shift+P` | Open command palette |
+**Shortcut:** `Ctrl+Shift+P`
 
-**Features:**
-- Fuzzy-searchable list of all available actions
-- Enter to execute selected action
-- ↑↓ arrows to navigate
-- Useful for discovering actions and alternatives to keyboard shortcuts
+A fuzzy-searchable list of all available actions. Useful for discovering actions and alternatives. Navigate with ↑↓ arrows, execute with Enter.
 
-### Movable & Resizable Dialogs
-- Click and drag title bar to move any dialog (event editor, settings, shortcuts, etc.)
-- Drag edges/corners to resize
-- 🔄 button in title bar to reset position to default
-- Settings → Debug → Reset all popup locations (resets all dialogs at once)
+### Dialog Management
+All popups are:
+- **Movable**: Click and drag title bar to move
+- **Resizable**: Drag edges/corners to resize
+- **Resettable**: 🔄 button resets to default position **!not implemented yet!**
+- **Searchable**: Any dialog with a list has `Ctrl+F` search with real-time filtering **!not implemented yet!**
 
-### Searchable GUIs
-- Any dialog with a list (calendar chooser, event list, shortcuts) has a search box
-- `Ctrl+F` focuses the search box
-- Real-time filtering as you type
-- Highlights matches
-- Shows "No results" if nothing matches
+Reset all popup locations in Settings → Debug.
 
-### Workspaces
-- Save current view state (view type, visible calendars, scroll position) as a "workspace"
-- Switch between workspaces using fuzzy finder
+### Workspaces **!not implemented yet!**
 
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl+Alt+P` | Open saved workspaces (fuzzy-find) |
+**Shortcut:** `Ctrl+Alt+P` **!not implemented yet!**
+
+Save and restore view state (view type, visible calendars, scroll position). Switch between workspaces with fuzzy-find. **!not implemented yet!**
 
 ---
 
 ## 🗑️ Trash & Recovery
 
-- **Soft delete**: Deleted events/calendars move to `deleted/` (recoverable)
-- **Open trash**: View, search, and restore deleted events
-- **Permanent delete**: Remove from trash permanently
-- **Right-click on trash**: Also searchable with full scope support
+- Deleted events/calendars move to `deleted/` (recoverable)
+- You can **Open the trash** to: View, search, and restore deleted events
+- Deleting from the trash **permanently deletes** the events
 
 ---
 
-## 📱 Mobile & Responsive
 
-### Landscape Mode
-- Full support for screen rotation (landscape layouts)
-
-### Responsive Design
-- Sidebar collapses to hamburger on narrow screens (≤768px)
-- Touch-friendly event creation and editing
-- Mobile gestures for event operations (click-and-hold for multi-select)
-
-### Platform-Specific
-- Desktop notifications (Linux: `notify-send`, macOS/Windows: native)
-- Android: native notification integration via Capacitor
-
----
-
-## ⚙️ Customization
-
-### Fully Remappable Keyboard Shortcuts
-- Open Shortcuts dialog (`Shift+?`)
-- View all actions grouped by category
-- Add/remove/reset keyboard combos for any action
-- **Collision detection**: ⚠ badge if 2 actions share a shortcut
-- **Undo shortcut changes**: `Ctrl+Z` within the shortcuts dialog
-
-### Themes & Colors
-- Dark theme by default (customizable)
-- All colors via CSS custom properties
-- Per-event color picker (with presets: recently used, common colors)
-- Calendar default color inheritance
-
----
-
-## 🔧 Advanced / Power-User Features
-
-### Break Events (Duration Logic)
-**Scenario**: "Study for 4 hours with a 30-minute break in the middle"
-
-1. Create event "Study Session": start 10:00, duration 4 hours (ends 14:00)
-2. Create break event "Lunch": 12:00–12:30, mark as `is_break: true`
-3. **Result**: Study Session visually splits around break; total duration stays 4 hours, end time shifts to 14:30
-
-**Constraint**: Only works for duration-defined events (start+duration or end+duration). Events defined by start+end (fixed boundaries) are unaffected.
-
-### Event Definition Models
-Each event is defined by exactly 2 of {start, end, duration}:
-- **start + duration** (default): Knows when it starts and how long it lasts
-- **start + end** (fixed): Knows exact start and end; duration calculated
-- **end + duration**: Knows when it ends and how long it lasts
-
-Useful for different scenarios:
-- *Start + duration*: "I need 2 hours starting now" (end can shift if breaks added)
-- *Start + end*: "Meeting from 2pm–3pm" (fixed, breaks don't extend end time)
-- *End + duration*: "Deadline at 5pm; work takes 2 hours" (start at 3pm)
-
-### RTL (Right-to-Left) Support
+## RTL (Right-to-Left) Support
 - Auto-detects language based on first character
 - Per-element RTL/LTR (Hebrew title, English description each render correctly)
-
-### Extension System
-- **Base app**: Slim core with hooks
-- **Built-in extensions**: undo/redo, command palette, search panel, refresh watcher, event modifiers
-- **User extensions**: Can add custom extensions by editing `extensions.json` in data directory
-- Extension API: bus events, action registration, DOM manipulation, storage hooks
-
----
-
-## 📋 Manual Testing Checklist
-
-### Event Creation & Editing
-- [ ] Click empty space → event dialog opens with default time
-- [ ] Click in all-day section → all-day checkbox pre-checked
-- [ ] Edit event title, description, color
-- [ ] Mark event as Uncertain → wobbly edge visible
-- [ ] Mark event as Background → transparent with border
-- [ ] Create recurring event with `%d` placeholder → instances numbered correctly
-- [ ] Delete event → moves to trash (not destroyed)
-- [ ] Recover from trash → event reappears
-- [ ] Permanent delete → removed from trash
-
-### Navigation
-- [ ] `t` → jumps to today
-- [ ] `←` / `→` → navigate by view unit
-- [ ] `d`, `3`, `w`, `m` → switch between views
-- [ ] `↓` / `↑` → cycle through events
-- [ ] `Tab` / `Shift+Tab` → cycle events on same day
-
-### Quick Edit
-- [ ] Select event, press `Shift+↓` → event moves 15 min later
-- [ ] Select all-day event, press `Shift+↓` → no change (all-day has no time)
-
-### Undo/Redo
-- [ ] Create event → `Ctrl+Z` → event removed
-- [ ] `Ctrl+Y` → event restored
-- [ ] Toast shows after each undo/redo
-- [ ] Undo old action → confirmation dialog (if >2 min old)
-
-### Search
-- [ ] `/` → search panel opens
-- [ ] Type "mt" with fuzzy → finds "Meeting"
-- [ ] Scope toggles work (`Ctrl+K` then `T/S/D/C`)
-- [ ] `Ctrl+P` → goto-event search
-- [ ] `:2026-04-20` → jumps to that date
-
-### Settings & Dialogs
-- [ ] `Ctrl+,` → settings dialog opens
-- [ ] Drag title bar → dialog moves
-- [ ] 🔄 button → resets position
-- [ ] `Shift+?` → shortcuts dialog
-- [ ] Tab in event dialog cycles through all fields
-- [ ] `Esc` closes modal
-
-### Sync & Refresh
-- [ ] External file change → notification appears
-- [ ] Click "Refresh" → data reloads
-- [ ] `r` key → force refresh
-
-### Multi-Select & Grouping
-- [ ] `Ctrl+Click` events → multi-select
-- [ ] `Ctrl+G` on 2+ selected → groups them
-- [ ] Drag grouped event → entire group moves
-- [ ] `Ctrl+Shift+G` → ungroups
-
-### Workspaces
-- [ ] Set visible calendars + view type + date
-- [ ] `Ctrl+Alt+P` → save workspace
-- [ ] Switch views, calendars
-- [ ] `Ctrl+Alt+P` → restore saved workspace
-
-### Mobile (if applicable)
-- [ ] Landscape rotation → UI reflows
-- [ ] Sidebar collapses to hamburger ≤768px
-- [ ] Touch event creation works
-- [ ] Click-and-hold event → multi-select mode
-
----
-
-## 🚀 Getting Started
-
-1. **Create a calendar**: "Personal", "Work", "Health"
-2. **Create your first event**: Click on a time slot
-3. **Set a reminder**: Edit event → set notification
-4. **Customize shortcuts** (`Shift+?`): Rebind any action to your preferred keys
-5. **Configure settings** (`Ctrl+,`): Week start, time format, view preferences
-6. **Explore search** (`/`): Try fuzzy-finding past events
-7. **Use undo** (`Ctrl+Z`): Experiment freely; undo is always available
-
----
-
-## 📖 Philosophy
-
-**Every action accessible by keyboard.** Mouse is optional.
-**Local-first.** No server, no sync complexity—external tools (Syncthing, Dropbox) handle sync.
-**Extensible.** Custom extensions add features without bloating the core.
-**Powerful but approachable.** Start simple, discover advanced features gradually.

@@ -17,12 +17,12 @@ A power-user's local calendar app with full keyboard control and extensible arch
   - color (can be inherited from calendar default)
   - reminders (can be inherited from calendar default)
 
-
 - Event duration:
   - Events take a 2-of-3 approach. Each event is defined by exactly 2 of the following 3 properties:
     - start time
     - end time
     - duration
+
 - time zones:
   - by default, no action should be taken. The system automatically detects the time zone, and all times follow that time zone.
   - however, each start-time and each end-time in each event can define their own time zones.
@@ -89,6 +89,16 @@ A power-user's local calendar app with full keyboard control and extensible arch
     - Copy to another date (date picker ; keeps the same time)
     - Save as template (stored in `templates.json`)
     - Delete
+- **Quick Event Copy**: **!not implemented yet!**
+  - In addition to the "duplicate" and "copy" actions described above, an event can also be copied (imagine a clipboard).
+    - this is via **pressing `Ctrl+c`** when the event is selected.
+    - or via selecting **"copy event details"** in the right-click-menu after **right-clicking an event**
+    - or via selecting **"copy event details"** in the 3-dots menu in the "edit event" menu
+  - These events can be pasted via:
+    - **right-click** an empty spot → **"paste event details here"** (this will paste all the settings, except for the start time, which will default to the clicked time)
+    - **right-click** a day → **"paste event details here"**
+    - **press `Ctrl+v`**, and the event will be pasted to the currently selected day.
+  - For the "undo extension" (discussed below), there's a setting whether to track clipboard for the undo stack.
 
 ### Repeating Events
 
@@ -113,7 +123,7 @@ A power-user's local calendar app with full keyboard control and extensible arch
   - `{{%d * 2}}`
   - `{{%d / 2}}`
   - `{{%d % 7}}`
-  - (WIP) even more advanced operations
+  - even more advanced operations **!not implemented yet!**
     - multi-operations: `{{%d * 3 + 2}}`
     - brackets: `{{(%d + 3) % 7}}`
     - functions (of the above placeholders): `{{day_name_short((%d + 3) % 7)}}`
@@ -130,10 +140,18 @@ Currently supported views:
 - **Month view**: Calendar month grid with all events shown in each day cell.
   - month view can toggle "show all events" or "only show all-day events"
 
-- WIP: create custom views
+- create custom views **!not implemented yet!**
   - custom views are combinations of view-type (day / N-day / week / month) + calendar visibility settings (which calendars are shown/hidden)
 
-### Actions
+- Views can be switched
+  - via keyboard shortcuts (`d`, `3`, `w`, `m`).
+  - via the sidebar.
+  - via the "switch views menu" (defaults to `Ctrl+Alt+p`) **!not implemented yet!**
+- The "switch views menu" is a fuzzy-searchable list of all available views. **!not implemented yet!**
+  - It also shows the keyboard shortcut for each view.
+  - It also has a "save current view as custom view" option, which saves the current view configuration as a new custom view.
+
+### Actions (on views)
 
 - right-clicking on a day brings a right-click menu:
   - "Copy day to tomorrow": duplicates all events on this day to the next day (same time)
@@ -144,6 +162,8 @@ Currently supported views:
 
 - technical note: there is some primitive implementation of "collision detection", if trying to copy a day/week to a target date that already has events. A warning toast appears, allowing the user to either "proceed anyway" (thus merging the copied events with the existing ones), or "cancel" (thus aborting the copy operation).
   - however, it's not perfect. Don't count on it.
+
+---
 
 ## Calendar Management
 
@@ -160,7 +180,7 @@ Currently supported views:
   - default values are inherited accordingly.
     - for example, an event under "Health/Sport" will try to use the event's color, unless that one's set to "inherit" (which is the default), thus inheriting the default color of "Health/Sport", which in turn will try to inherit from "Health", and finally fall back to the app default color if "Health" also has its color set to "inherit".
 
-**External calendars**
+**External calendars** **!not implemented yet!**
 
 Currently there is no external calendar support, but a gmail integration is in mind. Having both "read-only" and "read-write" modes.
 
@@ -188,12 +208,18 @@ Switch between views and move through time.
 | `w` | Week view |
 | `m` | Month view |
 | `t` | Go to today |
-| `Shift+←` / `h` | Previous (view unit — day/week/month) |
-| `Shift+→` / `l` | Next (view unit — day/week/month) |
-| `←` / `Shift+H` | Previous day (also selects first event) |
-| `→` / `Shift+L` | Next day (also selects first event) |
 | `Ctrl+J` | Scroll view down |
 | `Ctrl+K` | Scroll view up |
+
+More shortcuts to navigate between days/weeks/months depending on the current view.
+These shortcuts also auto-select the first event of the new day/week/month, if any.
+
+| Shortcut | Action |
+|----------|--------|
+| `Shift+←` / `h` | Previous (view unit — day/N-days/week/month) |
+| `Shift+→` / `l` | Next (view unit — day/N-days/week/month) |
+| `←` / `Shift+H` | Previous day (also selects first event) |
+| `→` / `Shift+L` | Next day (also selects first event) |
 
 ### Event Selection & Editing
 Select, create, and modify events without the dialog.
@@ -209,11 +235,13 @@ Select, create, and modify events without the dialog.
 | `Ctrl+D` | Duplicate event |
 | `Ctrl+Shift+D` | Copy event to another date (opens date picker, then edit dialog) |
 | `Delete` / `Backspace` | Delete event (moves to trash; next event auto-selected) |
-| `Space` | Create event on current day |
-| `Shift+↑` | Move event 15 min earlier |
-| `Shift+↓` | Move event 15 min later |
+| `Space` | Create event on current day, on current time |
+| `Shift+↑` | Move event *step_size* earlier |
+| `Shift+↓` | Move event *step_size* later |
+| `Ctrl+↑` | Shrink event by *step_size* (shrinks end time) |
+| `Ctrl+↓` | Extend event by *step_size* (extends end time) |
 
-**Step size**: Configurable in Settings (default 15 minutes)
+*Step size*: Configurable in Settings (default 15 minutes)
 
 ### Display & Sidebar
 | Shortcut | Action |
@@ -230,8 +258,7 @@ Search for events by title, description, date, or calendar.
 
 | Shortcut | Action |
 |----------|--------|
-| `/` / `Ctrl+F` | Focus search panel |
-| `Ctrl+P` | Goto event (search with focus) |
+| `/` / `Ctrl+F` / `Ctrl+P` | Focus search panel |
 | `Ctrl+Shift+F` | Search events (regex mode) |
 
 **Search Features:**
@@ -273,12 +300,16 @@ Supports formats: `:YYYY-MM-DD`, `:YYYY/MM/DD`, `:YYYY.MM.DD`, `:YYYYMMDD`, `:YY
 | `Ctrl+U` | Soft undo (includes navigation & selection) |
 | `Ctrl+Shift+U` | Soft redo |
 
+*Hard undo*: only acts on creation, deletion, editing, moving, and resizing of events.
+*Soft undo*: also includes navigation actions and event selection/deselection.
+
+- There are also buttons in the header for hard Undo (↩) and Redo (↪).
+
 **Features:**
-- Toast notification after each undo/redo
-- Age prompt for actions older than 2 minutes (configurable)
+- A notification after each undo/redo of what was undone/redone
+- A prompt for "are you sure you wish to undo [this] from [this long ago]?" for undoing actions older than a configurable threshold (default 2 minutes)
 - Max 100 entries
-- Header buttons: Undo (↩) and Redo (↪) in top bar
-- Optional persistence to `undo_stack.json` across restarts
+- Optional setting: persistently store `undo_stack.json` across restarts.
 
 ---
 
@@ -314,28 +345,30 @@ A fuzzy-searchable list of all available actions. Useful for discovering actions
 All popups are:
 - **Movable**: Click and drag title bar to move
 - **Resizable**: Drag edges/corners to resize
-- **Resettable**: 🔄 button resets to default position
-- **Searchable**: Any dialog with a list has `Ctrl+F` search with real-time filtering
+- **Resettable**: 🔄 button resets to default position **!not implemented yet!**
+- **Searchable**: Any dialog with a list has `Ctrl+F` search with real-time filtering **!not implemented yet!**
 
 Reset all popup locations in Settings → Debug.
 
-### Workspaces
-**Shortcut:** `Ctrl+Alt+P`
+### Workspaces **!not implemented yet!**
 
-Save and restore view state (view type, visible calendars, scroll position). Switch between workspaces with fuzzy-find.
+**Shortcut:** `Ctrl+Alt+P` **!not implemented yet!**
+
+Save and restore view state (view type, visible calendars, scroll position). Switch between workspaces with fuzzy-find. **!not implemented yet!**
 
 ---
 
 ## 🗑️ Trash & Recovery
 
-- **Soft delete**: Deleted events/calendars move to `deleted/` (recoverable)
-- **Open trash**: View, search, and restore deleted events
-- **Permanent delete**: Remove from trash permanently
-- Right-click on trash for full search support
+- Deleted events/calendars move to `deleted/` (recoverable)
+- You can **Open the trash** to: View, search, and restore deleted events
+- Deleting from the trash **permanently deletes** the events
 
 ---
 
 ## 📱 Mobile & Responsive
+
+anything about mobile is **!not implemented yet!**
 
 ### Landscape Mode
 - Full support for screen rotation

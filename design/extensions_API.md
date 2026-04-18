@@ -1,6 +1,6 @@
 # Calendorio Extension API
 
-Extensions are how most non-trivial features are shipped. They are ES modules that export a single `activate(calendar)` function. The `calendar` argument is the full API surface — a stable object the core provides to every extension.
+Each extension is an ES module that exports a single `activate(calendar)` function — `calendar` is the full API surface.
 
 ---
 
@@ -13,22 +13,34 @@ export function activate(calendar) {
 }
 ```
 
-Extensions are loaded once at startup. There is no hot-reload. The `calendar` API object is the only thing you need — no direct imports from core modules are required (or recommended).
+- Loaded once at startup.
+  - no hot-reload.
+- The `calendar` object is all you need.
+  - no direct imports from core.
 
 ---
 
 ## What You Can Do
 
-### 1. React to events — the Bus
+### 1. React to things — the Bus
 
-The heart of the extension system is an event bus. The core emits events when things happen; extensions listen.
+The core emits events when things happen; extensions listen.
 
 ```js
-const off = calendar.on('event:created', ({ event }) => { ... });
-off();  // unsubscribe
+// Subscribe
+calendar.on('event:created', ({ event }) => { ... });
 
-calendar.off('event:created', myHandler);  // alternative: pass the handler directly
-calendar.emit('myExt:something', { data });
+// calendar.on() returns an unsubscribe function — useful for cleanup
+const unsubscribe = calendar.on('event:created', myHandler);
+unsubscribe();
+// or equivalently, if you kept a reference to the handler:
+calendar.off('event:created', myHandler);
+```
+
+Extensions can also emit their own events on the bus — for other extensions to pick up:
+
+```js
+calendar.emit('myExt:somethingHappened', { someData: 123 });
 ```
 
 **Data events** (fired by storage operations):
@@ -67,14 +79,14 @@ calendar.emit('myExt:something', { data });
 | `data:reloaded` | — | Fired after reload completes |
 | `navigate` | `{ date }` | Navigate the view to a date |
 
-**Undo group signaling** (handled by the `undo` extension, but emittable by any):
+**Undo group signaling** (handled by the `undo` extension, but any extension can emit these):
 
 | Event | Payload |
 |---|---|
 | `undoGroup:begin` | `{ description }` |
 | `undoGroup:end` | `{}` |
 
-Extensions can also emit their own events on the shared bus. Use a namespaced prefix (`myExt:eventName`) to avoid collisions.
+Extensions can also emit their own events — use a namespaced prefix (`myExt:eventName`) to avoid collisions.
 
 ---
 
@@ -99,7 +111,7 @@ Settings consumed by the core and built-in extensions include: `week_start_day`,
 
 ### 3. Register keyboard actions
 
-Every user-facing operation is a registered action with a name, category, default shortcuts, and a handler. The command palette lists them all.
+Every user-facing operation is a registered action — name, category, default shortcuts, handler. Yours works the same way.
 
 ```js
 calendar.registerAction('myExt.doThing', {
@@ -111,7 +123,7 @@ calendar.registerAction('myExt.doThing', {
 });
 ```
 
-You can also read all registered actions (e.g. to build a custom launcher):
+You can also read all registered actions — handy for building a custom launcher:
 
 ```js
 const byCategory = calendar.getActions(); // Map<category, actions[]>
@@ -121,7 +133,7 @@ const byCategory = calendar.getActions(); // Map<category, actions[]>
 
 ### 4. Add context menu items
 
-The context menu is the right-click menu. Extensions add items dynamically via the `contextMenu:opening` bus event, which fires right before a menu is shown. Mutate the `items` array to add entries.
+Add items via `contextMenu:opening`, which fires right before the menu shows — just mutate `items`.
 
 ```js
 calendar.on('contextMenu:opening', ({ context, event, day, weekStart, recurrenceDate, recurrenceIndex, items }) => {
@@ -141,7 +153,7 @@ For recurring events, `recurrenceDate` and `recurrenceIndex` are provided alongs
 
 ### 5. Mutate calendar data
 
-All data operations go through the API — not direct file access.
+All data operations go through the API — not direct file access — so bus events fire and everything stays in sync.
 
 ```js
 // Events
@@ -159,8 +171,6 @@ await calendar.deleteGroup(id);
 await calendar.reloadData();
 ```
 
-These operations fire all the corresponding bus events (`event:created`, `event:updated`, etc.), so the undo extension — and any other listener — picks them up automatically.
-
 **Selection and dialogs:**
 
 ```js
@@ -169,13 +179,13 @@ calendar.selectEvent(id, { recurrenceDate: '2026-04-18' }); // select a specific
 calendar.showEventDialog(event, overrides, onSave);        // open the event edit dialog
 ```
 
-These are first-class API methods — extensions should use them rather than importing from core modules directly.
+These are first-class API methods — use them instead of importing core modules directly.
 
 ---
 
 ### 6. Wrap operations in an undo group
 
-Multi-step operations (e.g. copying a whole day) should be undoable as a single step:
+Wrap multi-step mutations so they undo as a single step:
 
 ```js
 calendar.beginUndoGroup('Copy day to tomorrow');
@@ -188,26 +198,26 @@ try {
 }
 ```
 
-This is handled by the `undo` extension. If the undo extension is not loaded, these calls are harmless (the bus events are emitted but nobody listens).
+(If the undo extension isn't loaded, these calls are harmless.)
 
 ---
 
 ### 7. Store extension data in files
 
-Extensions get access to the same data directory the app uses, with path isolation:
+Read/write files in the app's data directory, with path isolation:
 
 ```js
 const data = calendar.readDataFile('my-extension/config.json');  // returns parsed JSON or null
 await calendar.writeDataFile('my-extension/config.json', { key: 'value' });
 ```
 
-Paths are relative to the app's data folder. Use a subdirectory named after your extension.
+Paths are relative to the app's data folder; use a subdirectory named after your extension.
 
 ---
 
 ### 8. Watch for external file changes
 
-The core starts file watching automatically. Extensions register callbacks to react when external changes are detected (e.g. Syncthing updating files):
+Register a callback for externally-detected file changes (e.g. Syncthing):
 
 ```js
 const handler = () => console.log('files changed externally');
@@ -225,7 +235,7 @@ calendar.removeExternalChangeListener(handler);
 const platform = calendar.getPlatform(); // 'linux' | 'android' | 'unknown'
 ```
 
-Useful for platform-specific UI or notification behavior.
+Handy for platform-specific UI or notification behavior.
 
 ---
 
@@ -264,10 +274,10 @@ calendar.addEventBlockDecorator((element, event, { color }) => {
 
 ### 11. Extend the event dialog
 
-Two bus events let extensions inject fields into the event edit dialog:
+Two bus events let you inject fields into the event edit dialog:
 
-- **`eventDialog:opened`** — dialog is built and visible. Inject DOM elements and initialize your fields in `formData`.
-- **`eventDialog:saving`** — user clicked Save. Write your values from `formData` into `changes`.
+- **`eventDialog:opened`** — dialog is built and visible. Inject DOM elements and initialize fields in `formData`.
+- **`eventDialog:saving`** — user clicked Save. Write values from `formData` into `changes`.
 
 ```js
 calendar.on('eventDialog:opened', ({ event, modal, formData, isNew }) => {
@@ -286,7 +296,7 @@ calendar.on('eventDialog:saving', ({ changes, formData }) => {
 });
 ```
 
-The `changes` object is what gets written to the event. Whatever you put in it will be saved.
+Whatever you put in `changes` will be saved to the event.
 
 ---
 
@@ -303,21 +313,21 @@ calendar.registerView('my-view', (container, callbacks) => {
 });
 ```
 
-The built-in views (day, nday, week, month) are registered the same way.
+(The built-in views — day, nday, week, month — are registered the same way.)
 
 ---
 
 ## Extension Loading
 
-Extensions are ES modules. The app loads them during startup, in dependency order. Each gets its own fresh copy of the API object (calling `createExtensionAPI()` internally). A single extension's `activate()` error is caught and reported as a toast, without stopping other extensions from loading.
-
-There are no required exports beyond `activate`. Extensions declare their dependencies in a manifest; the loader resolves the order.
+- Loaded at startup in dependency order, each with a fresh API object.
+- If `activate()` throws, the error shows as a toast — other extensions keep loading.
+- No required exports beyond `activate`; dependencies are declared in a manifest. **!not implemented yet!**
 
 ---
 
 ## The `extra_data` Convention
 
-Extensions that add persistent data to events should store it under `event.extra_data.<ext_name>`. Use the `updateEventExtData` helper for safe merging:
+Store persistent event data under `event.extra_data.<ext_name>` — use `updateEventExtData` for safe merging:
 
 ```js
 // Storing — safe merge, won't clobber other extensions' data
@@ -327,11 +337,13 @@ await calendar.updateEventExtData(id, 'my_ext', { urgent: true });
 const mods = event.extra_data?.my_ext ?? {};
 ```
 
-This avoids top-level field collisions between extensions and handles the `null`/`undefined` spreading edge cases automatically.
+(Also handles `null`/`undefined` spreading edge cases.)
 
 ---
 
 ## Shipped Extensions (with What They Demonstrate)
+
+Good examples to learn from — here's what each demonstrates:
 
 | Extension | What it shows |
 |---|---|
@@ -349,8 +361,8 @@ This avoids top-level field collisions between extensions and handles the `null`
 
 ## Design Philosophy
 
-- **The core is slim.** The core app renders events, manages state, and provides the API surface. Most user-visible features are extensions.
-- **Extensions are isolated.** They communicate through the bus and the API, not by importing each other or touching core internals.
-- **The bus is the contract.** The events listed in this document are stable. The core emits them; extensions listen. If an extension needs something the core doesn't emit yet, the right answer is to add a new bus event — not to reach into core modules.
+- **The core is slim.** The core app renders events, manages state, and provides the API surface. Most user-visible features live in extensions.
+- **Extensions are isolated.** They communicate through the bus and the API — not by importing each other or reaching into core internals.
+- **The bus is the contract.** The events listed in this document are stable. If an extension needs something the core doesn't emit yet, the right answer is to add a new bus event — not to reach into core modules.
 - **Everything is opt-in.** Extensions that aren't loaded don't affect anything. Undo grouping works only if the undo extension is loaded. Context menu items only appear if an extension adds them.
 - **Extensions can extend extensions.** The `templates` extension listens to `eventDialog:hamburger`, which the `undo` extension doesn't know about — they're decoupled. Any extension can define and emit its own events for other extensions to consume.

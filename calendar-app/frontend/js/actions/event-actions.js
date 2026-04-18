@@ -10,6 +10,8 @@ import { deleteEvent, updateEvent, addEvent } from '../storage.js';
 import { showEventDialog } from '../components/event-dialog.js';
 import { openModal } from '../components/modal.js';
 import { selectEvent, selectNextEvent, selectPrevEvent, getSelectedEvent, getVisibleEventsSorted, getMultiSelectedIds } from '../core/selection.js';
+import { bus } from '../util/event-bus.js';
+import { eventToCombo } from '../keyboard.js';
 
 /**
  * Open a "pick a date" dialog and copy the given event to that date.
@@ -312,5 +314,65 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
       const container = document.getElementById('calendar-container');
       if (container) container.scrollBy({ top: -200, behavior: 'smooth' });
     },
+  });
+
+  // ── Core event mark toggles (break, all-day) ─────────────────────────────
+  // These are core event properties that affect layout — their shortcuts
+  // belong in core, not in an extension.
+
+  keyboard.registerAction('event.toggle-break', {
+    name: 'Toggle break', category: 'Event Actions',
+    defaults: ['Alt+b'],
+    handler: async () => {
+      const event = getSelectedEvent();
+      if (!event) return;
+      await updateEvent(event.id, { is_break: !event.is_break });
+      await reloadAndRefresh();
+    },
+  });
+
+  keyboard.registerAction('event.toggle-allday', {
+    name: 'Toggle all-day', category: 'Event Actions',
+    defaults: ['Alt+a'],
+    handler: async () => {
+      const event = getSelectedEvent();
+      if (!event) return;
+      await updateEvent(event.id, { all_day: !event.all_day });
+      await reloadAndRefresh();
+    },
+  });
+
+  // Handle break/all-day toggles inside the event edit dialog
+  // (modal overlay blocks keyboard.js, so we use a capture-phase listener)
+  const coreToggleDefs = [
+    { id: 'event.toggle-break',  checkboxId: 'evt-break' },
+    { id: 'event.toggle-allday', checkboxId: 'evt-allday' },
+  ];
+
+  let dialogKeyHandler = null;
+  bus.on('eventDialog:opened', ({ modal }) => {
+    dialogKeyHandler = (e) => {
+      const combo = eventToCombo(e);
+      if (!combo) return;
+      for (const { id, checkboxId } of coreToggleDefs) {
+        if (keyboard.getShortcuts(id).includes(combo)) {
+          const cb = modal.querySelector(`#${checkboxId}`);
+          if (cb) {
+            e.preventDefault();
+            e.stopPropagation();
+            cb.checked = !cb.checked;
+            cb.dispatchEvent(new Event('change'));
+          }
+          return;
+        }
+      }
+    };
+    document.addEventListener('keydown', dialogKeyHandler, true);
+  });
+  bus.on('popup:closed', () => {
+    if (dialogKeyHandler) {
+      document.removeEventListener('keydown', dialogKeyHandler, true);
+      dialogKeyHandler = null;
+    }
   });
 }

@@ -8,8 +8,11 @@
  * This extension:
  *   1. Injects the SVG filter into <body> so index.html stays clean.
  *   2. Registers an event block decorator that applies the CSS classes.
- *   3. Registers keyboard shortcuts to toggle break/uncertain/theme/all-day
+ *   3. Registers keyboard shortcuts (Alt+U, Alt+T) to toggle uncertain/background
  *      on selected events — also works inside the event edit dialog.
+ *
+ * Note: break and all-day toggle shortcuts live in core (event-actions.js)
+ * because those properties affect layout, not just visual styling.
  *
  * For backward compatibility, also checks top-level event.uncertain and
  * event.background (legacy data that predates extra_data).
@@ -58,10 +61,8 @@ export function activate(calendar) {
   // Work on selected events (no dialog) AND inside the event edit dialog.
 
   const toggleDefs = [
-    { id: 'event.toggle-break',      name: 'Toggle break',       defaults: ['Alt+b'], field: 'is_break',  checkboxId: 'evt-break' },
     { id: 'event.toggle-uncertain',  name: 'Toggle uncertain',   defaults: ['Alt+u'], field: 'uncertain', checkboxId: 'evt-uncertain' },
     { id: 'event.toggle-background', name: 'Toggle background',  defaults: ['Alt+t'], field: 'background', checkboxId: 'evt-background' },
-    { id: 'event.toggle-allday',     name: 'Toggle all-day',     defaults: ['Alt+a'], field: 'all_day',   checkboxId: 'evt-allday' },
   ];
 
   for (const { id, name, defaults, field } of toggleDefs) {

@@ -367,6 +367,45 @@ All split operations are undo-able (wrapped in `beginUndoGroup / endUndoGroup`).
 - Extensions use `calendar.createLogger(name)` for scoped logging.
 - Settings: `log_level` and `log_dir` in `settings.json`, editable in Settings > Logging tab.
 
+## Event Mark Toggle Shortcuts
+
+40. **Keyboard shortcuts for event marks.** Four boolean event properties ("marks") can be toggled via keyboard shortcut, both when an event is selected and inside the event edit dialog.
+
+| Shortcut | Mark | Ownership |
+|----------|------|-----------|
+| `Alt+B` | Break event | Core (`event-actions.js`) — affects layout (break-splitting) |
+| `Alt+A` | All-day event | Core (`event-actions.js`) — affects layout (all-day partitioning) |
+| `Alt+U` | Uncertain / Maybe | Extension (`event_modifiers.js`) — visual only (wobbly edges) |
+| `Alt+T` | Background / Theme | Extension (`event_modifiers.js`) — visual only (transparent) |
+
+Break and all-day shortcuts live in core because they are structural properties defined in `DEFAULT_EVENT` with deep layout coupling. Uncertain and background shortcuts live in the extension that gives them visual meaning. Both use a capture-phase keydown listener during `eventDialog:opened` to work inside the modal.
+
+## Navigation Shortcuts
+
+41. **h/l match arrow keys.** Plain `h`/`l` = prev/next day (matches plain arrows). `Shift+H`/`Shift+L` = prev/next view unit (matches Shift+arrows). All four auto-select the first event in the destination view.
+
+## Search
+
+42. **Ctrl+K chord includes trash scope.** `Ctrl+K` then `R` toggles the "Trash" scope in the search panel, matching the pattern of T/S/D/C for other scopes.
+
+43. **Search results highlight today.** Event dates matching today are rendered in accent color with bold weight (CSS class `.search-result-today`).
+
+## Undo
+
+44. **Max undo stack is configurable.** Setting `max_undo_stack` (default 1000, was hardcoded 100). The undo extension reads `calendar.getState('settings')?.max_undo_stack` at push time.
+
+45. **Ctrl+Z auto-focuses restored events.** When undoing a delete, the restored event is selected and the view navigates to its date. Implemented via `selectAfterUndo` field on delete undo entries.
+
+## Multi-day Events
+
+46. **Day index suffix.** Multi-day events can show "(day X/Y)" after the title. Two independent boolean settings control this:
+- `allday_section_day_suffix` — for events rendered in the all-day row
+- `regular_section_day_suffix` — for events rendered in the time grid
+
+## Calendar Defaults
+
+47. **Default event duration lives on the Local calendar group.** The root "Local" group seeds with `default_duration_minutes: 60`. New calendars inherit duration from their parent via `resolveGroupDuration()`. No hardcoded 60-minute default in the settings dialog. The group dialog resolves the displayed duration from the parent hierarchy when the group itself has no override.
+
 ## Not in Scope (Explicitly Deferred)
 
 - No accounts, no authentication, no multi-user

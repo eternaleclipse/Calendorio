@@ -1,17 +1,18 @@
-const { contextBridge } = require('electron');
-const { initConfig, saveConfig, resolveDataDir } = require('./utils/config');
-const { initializeDataDir } = require('./utils/initialize');
-const { readFile, writeFileAtomic } = require('./utils/file-ops');
-const { startWatching, onFileChanged, removeFileChangedListener } = require('./utils/watcher');
-const { getExtensionUrls } = require('./utils/extensions-loader');
-const { notify } = require('./utils/platform-notify');
+import { contextBridge } from 'electron';
+import { fileURLToPath } from 'url';
+import { initConfig, saveConfig, resolveDataDir } from './utils/config.js';
+import { initializeDataDir } from './utils/initialize.js';
+import { readFile, writeFileAtomic } from './utils/file-ops.js';
+import { startWatching, onFileChanged, removeFileChangedListener } from './utils/watcher.js';
+import { getExtensionUrls } from './utils/extensions-loader.js';
+import { notify } from './utils/platform-notify.js';
+
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 // ── Startup ───────────────────────────────────────────────────────────────────
 
 const config = initConfig();
-
 const dataDir = resolveDataDir(config);
-
 initializeDataDir(dataDir);
 
 // ── contextBridge ─────────────────────────────────────────────────────────────

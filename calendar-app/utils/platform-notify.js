@@ -4,12 +4,10 @@
  * Linux: uses notify-send.
  * Other platforms: extend here (e.g. Capacitor native API on Android).
  *
- * CommonJS — used by preload.js.
+ * ES module.
  */
 
-'use strict';
-
-const { execFile } = require('child_process');
+import { execFile } from 'child_process';
 
 /**
  * Send an OS notification.
@@ -17,7 +15,7 @@ const { execFile } = require('child_process');
  * @param {string} body
  * @param {{ replaceId?: number, expireMs?: number }} [options]
  */
-function notify(title, body, options = {}) {
+export function notify(title, body, options = {}) {
   const args = [];
   if (options.replaceId != null) args.push('-r', String(options.replaceId));
   if (options.expireMs != null) args.push('-t', String(options.expireMs));
@@ -26,5 +24,3 @@ function notify(title, body, options = {}) {
     if (err) console.warn('notify-send failed:', err.message);
   });
 }
-
-module.exports = { notify };

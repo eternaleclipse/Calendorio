@@ -1,7 +1,10 @@
-const { app, BrowserWindow, Menu } = require('electron');
-const path = require('path');
-const { handleCli } = require('./utils/cli');
-const { initConfig } = require('./utils/config');
+import { app, BrowserWindow, Menu } from 'electron';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { handleCli } from './utils/cli.js';
+import { initConfig } from './utils/config.js';
+
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 handleCli();
 

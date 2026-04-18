@@ -11,27 +11,14 @@
  */
 
 import { bus } from '../util/event-bus.js';
-import { DEFAULT_EVENT } from '../consts.js';
+import { createEvent } from '../shared/event-factory.js';
 import {
-  generateId, nowISO,
+  nowISO,
   loadEvents, saveEvents,
   loadDeletedEvents, saveDeletedEvents,
 } from './loaders.js';
 
-// ── Factory ───────────────────────────────────────────────────────────────────
-
-export function createEvent(overrides = {}) {
-  const now = nowISO();
-  return {
-    ...DEFAULT_EVENT,
-    id: generateId(),
-    created_at: now,
-    updated_at: now,
-    ...overrides,
-    // Ensure extra_data is always an object even if overrides tries to set it to null
-    extra_data: { ...DEFAULT_EVENT.extra_data, ...(overrides.extra_data ?? {}) },
-  };
-}
+export { createEvent };
 
 // ── Operations ────────────────────────────────────────────────────────────────
 

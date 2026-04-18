@@ -11,13 +11,11 @@
  *
  * `recentWrites` is exported so the watcher can suppress self-triggered events.
  *
- * CommonJS — used by preload.js.
+ * ES module.
  */
 
-'use strict';
-
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
 
 // ── Advisory locking ──────────────────────────────────────────────────────────
 
@@ -28,7 +26,7 @@ const openFds = {};
  * @param {string} filePath
  * @returns {Promise<void>}
  */
-function acquireLock(filePath) {
+export function acquireLock(filePath) {
   return new Promise((resolve) => {
     const lockPath = filePath + '.lock';
     try {
@@ -45,7 +43,7 @@ function acquireLock(filePath) {
  * Release the advisory lock for filePath.
  * @param {string} filePath
  */
-function releaseLock(filePath) {
+export function releaseLock(filePath) {
   const entry = openFds[filePath];
   if (!entry) return;
   try { fs.closeSync(entry.fd); } catch (e) { /* ignore */ }
@@ -56,10 +54,10 @@ function releaseLock(filePath) {
 // ── Write-suppression map (shared with watcher) ───────────────────────────────
 
 /** file basename → timestamp of our last write; used to suppress self-events. */
-const recentWrites = new Map();
+export const recentWrites = new Map();
 
 /** How long (ms) after our own write to ignore watcher events for that file. */
-const WRITE_SUPPRESS_MS = 1000;
+export const WRITE_SUPPRESS_MS = 1000;
 
 // ── Data-file I/O ─────────────────────────────────────────────────────────────
 
@@ -69,7 +67,7 @@ const WRITE_SUPPRESS_MS = 1000;
  * @param {string} relativePath
  * @returns {string|null}
  */
-function readFile(dataDir, relativePath) {
+export function readFile(dataDir, relativePath) {
   const filePath = path.join(dataDir, relativePath);
   if (!fs.existsSync(filePath)) return null;
   return fs.readFileSync(filePath, 'utf-8');
@@ -84,7 +82,7 @@ function readFile(dataDir, relativePath) {
  * @param {string} data
  * @returns {Promise<void>}
  */
-async function writeFileAtomic(dataDir, relativePath, data) {
+export async function writeFileAtomic(dataDir, relativePath, data) {
   const filePath = path.join(dataDir, relativePath);
   const tmpPath = filePath + '.tmp';
   recentWrites.set(relativePath, Date.now());
@@ -96,5 +94,3 @@ async function writeFileAtomic(dataDir, relativePath, data) {
     releaseLock(filePath);
   }
 }
-
-module.exports = { acquireLock, releaseLock, recentWrites, WRITE_SUPPRESS_MS, readFile, writeFileAtomic };

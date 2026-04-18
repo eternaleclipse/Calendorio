@@ -1,14 +1,18 @@
 /**
  * Config file loading and saving.
  * Remembers which config file was loaded so saveConfig writes back to the same path.
- * CommonJS — used by main.js and preload.js.
+ * ES module.
  */
 
-'use strict';
-
-const fs = require('fs');
-const path = require('path');
-const { getConfigCandidates, getDefaultConfigPath, getDefaultInitialConfig, DATA_DIR_ENV_VAR, getDefaultDataDir } = require('./consts');
+import fs from 'fs';
+import path from 'path';
+import {
+  getConfigCandidates,
+  getDefaultConfigPath,
+  getDefaultInitialConfig,
+  DATA_DIR_ENV_VAR,
+  getDefaultDataDir,
+} from './consts.js';
 
 /** Path of the config file found (or created) this session. */
 let _configPath = null;
@@ -17,7 +21,7 @@ let _configPath = null;
  * Find the first existing config file, or null if none exists.
  * @returns {string|null}
  */
-function findConfigPath() {
+export function findConfigPath() {
   for (const candidate of getConfigCandidates()) {
     if (fs.existsSync(candidate)) return candidate;
   }
@@ -29,7 +33,7 @@ function findConfigPath() {
  * Remembers the path so saveConfig writes back to the same file.
  * @returns {Object}
  */
-function loadConfig() {
+export function loadConfig() {
   const found = findConfigPath();
   if (found) _configPath = found;
   if (!found) return {};
@@ -45,7 +49,7 @@ function loadConfig() {
  * Write config to the previously loaded path, or the default path if never loaded.
  * @param {Object} config
  */
-function saveConfig(config) {
+export function saveConfig(config) {
   const configPath = _configPath ?? getDefaultConfigPath();
   const configDir = path.dirname(configPath);
   if (!fs.existsSync(configDir)) fs.mkdirSync(configDir, { recursive: true });
@@ -58,7 +62,7 @@ function saveConfig(config) {
  * Call once at startup.
  * @returns {Object}
  */
-function initConfig() {
+export function initConfig() {
   if (!findConfigPath()) saveConfig(getDefaultInitialConfig());
   return loadConfig();
 }
@@ -71,8 +75,6 @@ function initConfig() {
  * @param {Object} config
  * @returns {string}
  */
-function resolveDataDir(config) {
+export function resolveDataDir(config) {
   return process.env[DATA_DIR_ENV_VAR] || config.data_dir || getDefaultDataDir();
 }
-
-module.exports = { findConfigPath, loadConfig, saveConfig, initConfig, resolveDataDir };

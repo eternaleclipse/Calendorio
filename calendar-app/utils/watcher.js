@@ -8,14 +8,12 @@
  * Self-triggered events (from our own writeFileAtomic) are suppressed via
  * the shared recentWrites map from file-ops.js.
  *
- * CommonJS — used by preload.js.
+ * ES module.
  */
 
-'use strict';
-
-const fs = require('fs');
-const path = require('path');
-const { recentWrites, WRITE_SUPPRESS_MS } = require('./file-ops');
+import fs from 'fs';
+import path from 'path';
+import { recentWrites, WRITE_SUPPRESS_MS } from './file-ops.js';
 
 let watchers = {};
 let changeCallbacks = [];
@@ -25,7 +23,7 @@ let changeCallbacks = [];
  * Safe to call multiple times; already-watched directories are skipped.
  * @param {string} dataDir
  */
-function startWatching(dataDir) {
+export function startWatching(dataDir) {
   _watchDir(dataDir, dataDir);
   const deletedDir = path.join(dataDir, 'deleted');
   if (fs.existsSync(deletedDir)) _watchDir(deletedDir, dataDir);
@@ -34,7 +32,7 @@ function startWatching(dataDir) {
 /**
  * Stop all active watchers and clear callbacks.
  */
-function stopWatching() {
+export function stopWatching() {
   for (const watcher of Object.values(watchers)) {
     try { watcher.close(); } catch (e) { /* ignore */ }
   }
@@ -47,7 +45,7 @@ function stopWatching() {
  * change is detected.
  * @param {function(string): void} callback
  */
-function onFileChanged(callback) {
+export function onFileChanged(callback) {
   changeCallbacks.push(callback);
 }
 
@@ -55,7 +53,7 @@ function onFileChanged(callback) {
  * Remove a previously registered change callback.
  * @param {function} callback
  */
-function removeFileChangedListener(callback) {
+export function removeFileChangedListener(callback) {
   changeCallbacks = changeCallbacks.filter(cb => cb !== callback);
 }
 
@@ -76,5 +74,3 @@ function _watchDir(dirPath, dataDir) {
     // Watch not supported or directory issue — skip silently.
   }
 }
-
-module.exports = { startWatching, stopWatching, onFileChanged, removeFileChangedListener };

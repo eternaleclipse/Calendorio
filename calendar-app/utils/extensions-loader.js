@@ -9,20 +9,18 @@
  *   "./rel.js"     → user extension relative to dataDir
  *   "/abs/path.js" → absolute path
  *
- * CommonJS — used by preload.js.
+ * ES module.
  */
 
-'use strict';
-
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
 
 /**
  * @param {string} dataDir
- * @param {string} appDir  — __dirname of the app (where main.js lives)
+ * @param {string} appDir  — directory of the app root (where main.js lives)
  * @returns {Array<{entry: string, url: string}>}
  */
-function getExtensionUrls(dataDir, appDir) {
+export function getExtensionUrls(dataDir, appDir) {
   let entries = [];
   const extPath = path.join(dataDir, 'extensions.json');
   try {
@@ -46,5 +44,3 @@ function getExtensionUrls(dataDir, appDir) {
     return { entry, url };
   });
 }
-
-module.exports = { getExtensionUrls };

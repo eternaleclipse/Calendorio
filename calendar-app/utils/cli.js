@@ -4,14 +4,12 @@
  * Add new flags to CLI_COMMANDS; each maps to a named handler function.
  * If any flag was handled, the process exits after all handlers run.
  *
- * CommonJS — used by main.js.
+ * ES module.
  */
 
-'use strict';
-
-const path = require('path');
-const { findConfigPath, loadConfig, resolveDataDir } = require('./config');
-const { getSeedFiles } = require('./consts');
+import path from 'path';
+import { findConfigPath, loadConfig, resolveDataDir } from './config.js';
+import { getSeedFiles } from './consts.js';
 
 // ── Command handlers ──────────────────────────────────────────────────────────
 
@@ -38,7 +36,7 @@ const CLI_COMMANDS = {
  * Handle CLI flags.  Call before app.whenReady().
  * Runs every matching handler, then exits if anything was handled.
  */
-function handleCli() {
+export function handleCli() {
   let handled = false;
   for (const [flag, fn] of Object.entries(CLI_COMMANDS)) {
     if (process.argv.includes(flag)) {
@@ -48,5 +46,3 @@ function handleCli() {
   }
   if (handled) process.exit(0);
 }
-
-module.exports = { handleCli };

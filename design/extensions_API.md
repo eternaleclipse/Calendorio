@@ -70,6 +70,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `eventDialog:opened` | `{ event, modal, formData, isNew }` | After the event edit dialog is built, before snapshot |
 | `eventDialog:saving` | `{ event, changes, modal, formData, isNew }` | When Save is clicked, after core fields collected |
 | `eventDialog:hamburger` | `{ event, items, closeDialog }` | When the event dialog hamburger menu opens |
+| `eventDialog:groupChanged` | `{ modal, formData }` | When the user changes the calendar group in the dialog |
 
 **App lifecycle**:
 
@@ -123,10 +124,11 @@ calendar.registerAction('myExt.doThing', {
 });
 ```
 
-You can also read all registered actions — handy for building a custom launcher:
+You can also read all registered actions, or look up the current shortcuts for a specific action:
 
 ```js
-const byCategory = calendar.getActions(); // Map<category, actions[]>
+const byCategory = calendar.getActions();          // Map<category, actions[]>
+const combos = calendar.getShortcuts('myExt.doThing'); // ['Ctrl+Shift+T'] (current, after user remaps)
 ```
 
 ---

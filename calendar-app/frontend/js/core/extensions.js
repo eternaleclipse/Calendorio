@@ -31,6 +31,7 @@
  *   eventDialog:opened    { event, modal, formData, isNew }
  *   eventDialog:saving    { event, changes, modal, formData, isNew }
  *   eventDialog:hamburger { event, items }       — push items to add menu entries
+ *   eventDialog:groupChanged { modal, formData }  — when user changes the calendar group
  *
  * Context menu:
  *   contextMenu:opening  { context, items, ... }
@@ -44,7 +45,6 @@
  *   navigate         { date }  — navigate the calendar to a date
  *   softUndo:navigate { date, view }
  *   softUndo:select   { id }
- *   palette:navigate  { date }
  *
  * App lifecycle (fired by the app):
  *   data:reloaded    — fired after reloadAndRefresh completes
@@ -75,7 +75,7 @@
 
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, subscribe as stateSubscribe } from '../state.js';
-import { registerAction, getActionsByCategory } from '../keyboard.js';
+import { registerAction, getActionsByCategory, getShortcuts } from '../keyboard.js';
 import { addEvent, updateEvent, deleteEvent, restoreEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
@@ -108,6 +108,7 @@ export function createExtensionAPI() {
     // ── Keyboard ──
     registerAction: (id, opts) => registerAction(id, opts),
     getActions: () => getActionsByCategory(),
+    getShortcuts: (actionId) => getShortcuts(actionId),
 
     // ── Views ──
     registerView: (id, factory) => registerView(id, factory),

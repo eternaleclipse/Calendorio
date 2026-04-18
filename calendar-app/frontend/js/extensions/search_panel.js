@@ -9,7 +9,7 @@
  * so the results stay current.
  */
 
-import { createSearchPanel } from '../components/search-panel.js';
+import { createSearchPanel } from './search_panel_ui.js';
 
 export function activate(calendar) {
   const wrapper = document.createElement('div');

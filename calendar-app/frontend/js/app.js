@@ -188,12 +188,6 @@ async function init() {
     selectEvent(id);
   });
 
-  // Command palette / search panel navigation
-  bus.on('palette:navigate', ({ date }) => {
-    set('currentDate', date);
-    doRenderView();
-  });
-
   bus.on('navigate', ({ date }) => {
     set('currentDate', date);
     doRenderView();

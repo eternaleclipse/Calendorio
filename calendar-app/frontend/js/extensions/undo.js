@@ -215,14 +215,16 @@ export function activate(calendar) {
 
   // ── Header buttons ──
 
+  const undoCombo = calendar.getShortcuts('undo.undo')[0] || '';
+  const redoCombo = calendar.getShortcuts('undo.redo')[0] || '';
   const undoBtn = el('button', {
     class: 'btn btn-icon undo-btn',
-    title: 'Undo (Ctrl+Z)',
+    title: undoCombo ? `Undo (${undoCombo})` : 'Undo',
     textContent: '\u21A9', // ↩
   });
   const redoBtn = el('button', {
     class: 'btn btn-icon redo-btn',
-    title: 'Redo (Ctrl+Y)',
+    title: redoCombo ? `Redo (${redoCombo})` : 'Redo',
     textContent: '\u21AA', // ↪
   });
   undoBtn.addEventListener('click', performUndo);

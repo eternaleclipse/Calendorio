@@ -74,7 +74,7 @@ export function activate(calendar) {
           label: date ? `Go to ${date.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}` : `Go to date: ${dateStr || '…'}`,
           sublabel: date ? '' : 'Format: YYYY-MM-DD or YYYY/MM/DD or YYYY.MM.DD',
           action: date ? () => {
-            calendar.emit('palette:navigate', { date });
+            calendar.emit('navigate', { date });
           } : null,
           isDate: true,
           dateValid: !!date,

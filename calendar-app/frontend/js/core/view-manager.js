@@ -5,7 +5,7 @@
  * manages drag interaction lifecycle.
  */
 
-import { state } from '../state.js';
+import { get, set } from '../state.js';
 import { bus } from '../util/event-bus.js';
 import { createWeekView } from '../views/week.js';
 import { createDayView } from '../views/day.js';
@@ -24,7 +24,7 @@ viewFactories.set('day', (container, callbacks) =>
   createDayView(container, callbacks));
 
 viewFactories.set('nday', (container, callbacks) => {
-  const numDays = state.get('ndayCount') || 3;
+  const numDays = get('ndayCount') || 3;
   return createNDayView(container, numDays, callbacks);
 });
 
@@ -35,8 +35,8 @@ viewFactories.set('month', (container, callbacks) =>
   createMonthView(container, {
     onEventClick: callbacks.onEventClick,
     onDayClick: (day) => {
-      state.set('currentDate', day);
-      state.set('currentView', 'day');
+      set('currentDate', day);
+      set('currentView', 'day');
       renderView(callbacks);
     },
   }));
@@ -55,7 +55,7 @@ export function getCurrentView() {
 
 export function renderView(callbacks) {
   const container = document.getElementById('calendar-container');
-  const viewType = state.get('currentView');
+  const viewType = get('currentView');
 
   if (currentViewInstance) currentViewInstance.destroy();
   if (dragHandler) dragHandler.destroy();
@@ -81,7 +81,7 @@ export function renderView(callbacks) {
   bus.emit('view:rendered', { viewType, container });
 
   // Restore visual selection
-  const selId = state.get('selectedEventId');
+  const selId = get('selectedEventId');
   if (selId) {
     requestAnimationFrame(() => {
       bus.emit('selection:restore');
@@ -96,7 +96,7 @@ export function refreshView() {
       headerBar.updateTitle(currentViewInstance.getTitle());
     }
   }
-  const selId = state.get('selectedEventId');
+  const selId = get('selectedEventId');
   if (selId) {
     requestAnimationFrame(() => {
       bus.emit('selection:restore');

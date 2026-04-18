@@ -3,7 +3,7 @@ import { formatTime, minutesSinceMidnight } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { getContrastColor, darken } from '../util/color.js';
 import { minutesToPx } from './time-grid.js';
-import { state } from '../state.js';
+import { resolveEventColor, get } from '../state.js';
 
 // ── Decorator registry ────────────────────────────────────────────────────────
 
@@ -44,7 +44,7 @@ function applyDecorators(element, event, ctx) {
  */
 export function renderEventBlock(event, column, totalColumns, dayDate, callbacks = {}) {
   const resolved = resolveTime(event);
-  const color = state.resolveEventColor(event);
+  const color = resolveEventColor(event);
 
   const { top, height, leftPercent, widthCalc, durationMinutes } =
     calcBlockPosition(resolved, column, totalColumns, dayDate);
@@ -133,7 +133,7 @@ function buildBlockContent(block, event, resolved, durationMinutes) {
   const handleSize = durationMinutes <= 30 ? 5 : 12;
   const showTopHandle = !event._isSegment || event._segmentIndex === 0;
   const showBottomHandle = !event._isSegment || event._segmentIndex === event._totalSegments - 1;
-  const breakDisplay = state.get('settings')?.break_display ?? 'title';
+  const breakDisplay = get('settings')?.break_display ?? 'title';
 
   if (showTopHandle) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));
@@ -168,7 +168,7 @@ function applyGroupHoverBehavior(block, event) {
  * Render an all-day event block.
  */
 export function renderAllDayBlock(event, callbacks = {}) {
-  const color = state.resolveEventColor(event);
+  const color = resolveEventColor(event);
   const textColor = getContrastColor(color);
 
   const dataset = { eventId: event.id };

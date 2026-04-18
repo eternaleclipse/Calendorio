@@ -5,8 +5,8 @@
 import { el, clearChildren } from '../util/dom.js';
 import { getContrastColor } from '../util/color.js';
 import { openModal } from './modal.js';
-import { state } from '../state.js';
-import { storage } from '../storage.js';
+import { get, set, batchSet, resolveEventColor } from '../state.js';
+import { restoreEvent, permanentlyDeleteEvent, restoreGroup, load, saveDeletedGroups, saveDeletedEvents } from '../storage.js';
 
 /**
  * Show the trash dialog.
@@ -43,8 +43,8 @@ export function showTrashDialog(onDone) {
   function renderTrashItems() {
     clearChildren(contentEl);
 
-    const allDeletedEvents = state.get('deletedEvents') || [];
-    const allDeletedGroups = state.get('deletedGroups') || [];
+    const allDeletedEvents = get('deletedEvents') || [];
+    const allDeletedGroups = get('deletedGroups') || [];
 
     const q = filterQuery;
     const deletedEvents = q
@@ -92,7 +92,7 @@ export function showTrashDialog(onDone) {
   }
 
   function renderEventItem(event) {
-    const color = state.resolveEventColor(event);
+    const color = resolveEventColor(event);
     const deletedAt = event.deleted_at
       ? formatDeleteDate(new Date(event.deleted_at))
       : 'unknown';
@@ -156,21 +156,21 @@ export function showTrashDialog(onDone) {
 
   async function handleRestoreEvent(id) {
     try {
-      await storage.restoreEvent(id);
+      await restoreEvent(id);
       await refresh();
     } catch (err) { console.error('Failed to restore event:', err); }
   }
 
   async function handlePermanentDeleteEvent(id) {
     try {
-      await storage.permanentlyDeleteEvent(id);
+      await permanentlyDeleteEvent(id);
       await refresh();
     } catch (err) { console.error('Failed to permanently delete event:', err); }
   }
 
   async function handleRestoreGroup(id) {
     try {
-      await storage.restoreGroup(id);
+      await restoreGroup(id);
       await refresh();
     } catch (err) { console.error('Failed to restore group:', err); }
   }
@@ -178,14 +178,14 @@ export function showTrashDialog(onDone) {
   async function handlePermanentDeleteGroup(id) {
     try {
       // Need a permanentlyDeleteGroup in storage -- do it inline
-      const deletedGroups = state.get('deletedGroups').filter(g => g.id !== id);
-      state.set('deletedGroups', deletedGroups);
+      const deletedGroups = get('deletedGroups').filter(g => g.id !== id);
+      set('deletedGroups', deletedGroups);
       // Save: load current deleted groups from disk, filter, save
-      const data = await storage.load();
+      const data = await load();
       const filtered = data.deletedGroups.filter(g => g.id !== id);
       // Access the internal save -- we need to add this to the API
       // For now, write directly through storage load/save cycle
-      await storage.saveDeletedGroups(filtered);
+      await saveDeletedGroups(filtered);
       await refresh();
     } catch (err) { console.error('Failed to permanently delete group:', err); }
   }
@@ -193,15 +193,15 @@ export function showTrashDialog(onDone) {
   async function handleEmptyTrash() {
     if (!confirm('Permanently delete all items in trash? This cannot be undone.')) return;
     try {
-      await storage.saveDeletedEvents([]);
-      await storage.saveDeletedGroups([]);
+      await saveDeletedEvents([]);
+      await saveDeletedGroups([]);
       await refresh();
     } catch (err) { console.error('Failed to empty trash:', err); }
   }
 
   async function refresh() {
-    const data = await storage.load();
-    state.batchSet({
+    const data = await load();
+    batchSet({
       events: data.events,
       groups: data.groups,
       deletedEvents: data.deletedEvents,

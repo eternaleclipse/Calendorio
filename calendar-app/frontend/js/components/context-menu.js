@@ -3,14 +3,14 @@
  */
 
 import { el } from '../util/dom.js';
-import { keyboard } from '../keyboard.js';
+import { setContextMenuOpenFn } from '../keyboard.js';
 
 let activeMenu = null;
 let menuItems = [];   // flat list of actionable item elements
 let focusedIdx = -1;
 
 // Register the open-check with keyboard so it can yield when menu is open
-keyboard.setContextMenuOpenFn(() => activeMenu !== null);
+setContextMenuOpenFn(() => activeMenu !== null);
 
 /**
  * Show a context menu at the given position.

@@ -4,8 +4,8 @@
 
 import { el } from '../util/dom.js';
 import { openModal } from './modal.js';
-import { state } from '../state.js';
-import { storage } from '../storage.js';
+import { get, set } from '../state.js';
+import { saveSettings } from '../storage.js';
 import { getLoadedExtensions } from '../core/extensions.js';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -15,7 +15,7 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
  * @param {Function} onDone - called after saving to refresh the view
  */
 export function showSettingsDialog(onDone) {
-  const settings = { ...state.get('settings') };
+  const settings = { ...get('settings') };
 
   const { modal, body, close } = openModal({
     title: 'Settings',
@@ -246,7 +246,7 @@ export function showSettingsDialog(onDone) {
 
   async function handleSave() {
     const updated = {
-      ...state.get('settings'),
+      ...get('settings'),
       week_start_day: parseInt(weekStartSelect.value),
       time_format: timeFormatSelect.value,
       default_view: defaultViewSelect.value,
@@ -265,9 +265,9 @@ export function showSettingsDialog(onDone) {
     };
 
     try {
-      await storage.saveSettings(updated);
-      state.set('settings', updated);
-      state.set('ndayCount', updated.nday_count);
+      await saveSettings(updated);
+      set('settings', updated);
+      set('ndayCount', updated.nday_count);
       close();
       onDone?.();
     } catch (err) {

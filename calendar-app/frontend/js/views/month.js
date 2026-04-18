@@ -1,7 +1,7 @@
 import { el, clearChildren } from '../util/dom.js';
 import { startOfWeek, addDays, weekdayShort, isToday, isSameDay, formatMonthYear } from '../util/date.js';
 import { getContrastColor } from '../util/color.js';
-import { state } from '../state.js';
+import { get, set, getVisibleEvents, resolveEventColor } from '../state.js';
 
 const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -16,7 +16,7 @@ const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export function createMonthView(container, callbacks = {}) {
   let currentMonth = null;
   let cellMap = new Map();
-  let mode = state.get('monthViewMode') || 'all'; // 'all' or 'allday'
+  let mode = get('monthViewMode') || 'all'; // 'all' or 'allday'
 
   function dateKey(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -26,10 +26,10 @@ export function createMonthView(container, callbacks = {}) {
     clearChildren(container);
     cellMap.clear();
 
-    const anchorDate = state.get('currentDate');
+    const anchorDate = get('currentDate');
     currentMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
 
-    const settings = state.get('settings');
+    const settings = get('settings');
     const weekStartDay = settings.week_start_day || 0;
 
     // Mode toggle bar
@@ -37,12 +37,12 @@ export function createMonthView(container, callbacks = {}) {
     const allBtn = el('button', {
       class: `btn month-mode-btn${mode === 'all' ? ' active' : ''}`,
       textContent: 'All Events',
-      onClick: () => { mode = 'all'; state.set('monthViewMode', 'all'); render(); },
+      onClick: () => { mode = 'all'; set('monthViewMode', 'all'); render(); },
     });
     const alldayBtn = el('button', {
       class: `btn month-mode-btn${mode === 'allday' ? ' active' : ''}`,
       textContent: 'All-Day Only',
-      onClick: () => { mode = 'allday'; state.set('monthViewMode', 'allday'); render(); },
+      onClick: () => { mode = 'allday'; set('monthViewMode', 'allday'); render(); },
     });
     toggleBar.appendChild(allBtn);
     toggleBar.appendChild(alldayBtn);
@@ -100,8 +100,8 @@ export function createMonthView(container, callbacks = {}) {
           if (callbacks.onDayClick) {
             callbacks.onDayClick(capturedDate);
           } else {
-            state.set('currentDate', capturedDate);
-            state.set('currentView', 'day');
+            set('currentDate', capturedDate);
+            set('currentView', 'day');
           }
         });
 
@@ -132,7 +132,7 @@ export function createMonthView(container, callbacks = {}) {
     const rangeEnd = new Date(lastDate);
     rangeEnd.setHours(23, 59, 59, 999);
 
-    const events = state.getVisibleEvents(rangeStart, rangeEnd);
+    const events = getVisibleEvents(rangeStart, rangeEnd);
 
     for (const event of events) {
       // Filter by mode
@@ -143,7 +143,7 @@ export function createMonthView(container, callbacks = {}) {
       const entry = cellMap.get(key);
       if (!entry) continue;
 
-      const color = state.resolveEventColor(event);
+      const color = resolveEventColor(event);
       const indicator = el('div', {
         class: 'month-event-indicator',
         title: event.title,

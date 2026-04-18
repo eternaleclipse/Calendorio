@@ -5,7 +5,7 @@ import { resolveTime } from '../util/time-calc.js';
 import { layoutOverlapping } from '../util/overlap.js';
 import { renderHourLines, renderNowLine, minutesToPx } from './time-grid.js';
 import { renderEventBlock, renderAllDayBlock } from './event-block.js';
-import { state } from '../state.js';
+import { getVisibleEvents, resolveEventColor } from '../state.js';
 
 /**
  * Try to split a single event around overlapping break events.
@@ -85,7 +85,7 @@ function renderSegmentConnectors(laidEvents, columnEl, dayDate) {
     if (segments.length < 2) continue;
     segments.sort((a, b) => a._segmentIndex - b._segmentIndex);
 
-    const color = state.resolveEventColor(segments[0]);
+    const color = resolveEventColor(segments[0]);
     const widthPercent = 100 / segments[0].totalColumns;
     const leftPercent = segments[0].column * widthPercent;
 
@@ -126,7 +126,7 @@ function partitionEvents(day) {
   const dayEnd = new Date(day);
   dayEnd.setHours(23, 59, 59, 999);
 
-  const allEvents = state.getVisibleEvents(dayStart, dayEnd);
+  const allEvents = getVisibleEvents(dayStart, dayEnd);
   const timedEvents = [];
   const allDayEvents = [];
 

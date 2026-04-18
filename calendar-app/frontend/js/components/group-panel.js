@@ -2,8 +2,8 @@ import { el, clearChildren } from '../util/dom.js';
 import { DEFAULT_COLOR } from '../util/color.js';
 import { showTrashDialog } from './trash-panel.js';
 import { showGroupDialog } from './group-dialog.js';
-import { state } from '../state.js';
-import { storage } from '../storage.js';
+import { get, set, subscribe } from '../state.js';
+import { addGroup, updateGroup, toggleGroupVisibility, load } from '../storage.js';
 
 // ── Pure tree helpers (no closure state needed) ──────────────────────────────
 
@@ -80,7 +80,7 @@ export function createGroupPanel(container, onGroupsChanged) {
     ]);
     wrapper.appendChild(header);
 
-    const groups = state.get('groups');
+    const groups = get('groups');
     if (groups.length > 3) {
       const searchInput = el('input', {
         type: 'text',
@@ -126,7 +126,7 @@ export function createGroupPanel(container, onGroupsChanged) {
       }
     }
 
-    const trashCount = (state.get('deletedEvents') || []).length + (state.get('deletedGroups') || []).length;
+    const trashCount = (get('deletedEvents') || []).length + (get('deletedGroups') || []).length;
     const trashBtn = el('div', { class: 'group-panel-footer' }, [
       el('button', {
         class: 'btn trash-btn',
@@ -201,7 +201,7 @@ export function createGroupPanel(container, onGroupsChanged) {
       cleanup();
       if (!name) return;
       try {
-        await storage.addGroup({ name });
+        await addGroup({ name });
         await refresh();
       } catch (err) {
         console.error('Failed to add group:', err);
@@ -240,7 +240,7 @@ export function createGroupPanel(container, onGroupsChanged) {
     });
     picker.addEventListener('change', async () => {
       try {
-        await storage.updateGroup(group.id, { default_color: picker.value });
+        await updateGroup(group.id, { default_color: picker.value });
         await refresh();
       } catch (err) {
         console.error('Failed to change group color:', err);
@@ -255,7 +255,7 @@ export function createGroupPanel(container, onGroupsChanged) {
 
   async function handleToggleVisibility(group) {
     try {
-      await storage.toggleGroupVisibility(group.id, !group.visible);
+      await toggleGroupVisibility(group.id, !group.visible);
       await refresh();
     } catch (err) {
       console.error('Failed to toggle visibility:', err);
@@ -263,8 +263,8 @@ export function createGroupPanel(container, onGroupsChanged) {
   }
 
   async function refresh() {
-    const data = await storage.load();
-    state.set('groups', data.groups);
+    const data = await load();
+    set('groups', data.groups);
     render();
     onGroupsChanged?.();
   }
@@ -272,8 +272,8 @@ export function createGroupPanel(container, onGroupsChanged) {
   render();
 
   // Re-render trash button text when deleted items change
-  state.subscribe('deletedEvents', render);
-  state.subscribe('deletedGroups', render);
+  subscribe('deletedEvents', render);
+  subscribe('deletedGroups', render);
 
   return { update: render };
 }

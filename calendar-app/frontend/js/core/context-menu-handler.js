@@ -5,8 +5,8 @@
  * Extensions can add items via bus.on('contextMenu:opening').
  */
 
-import { state } from '../state.js';
-import { storage } from '../storage.js';
+import { get } from '../state.js';
+import { addEvent, deleteEvent, updateEvent } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { showContextMenu, closeContextMenu } from '../components/context-menu.js';
 import { showEventDialog } from '../components/event-dialog.js';
@@ -64,7 +64,7 @@ function handleEventContextMenu(e, block, fromKeyboard = false) {
   const eventId = block.dataset.eventId;
   const recurrenceDate = block.dataset.recurrenceDate || null;
   const recurrenceIndex = recurrenceDate ? (parseInt(block.dataset.recurrenceIndex) || 1) : null;
-  const events = state.get('events');
+  const events = get('events');
   const event = events.find(ev => ev.id === eventId);
   if (!event) return;
 
@@ -74,10 +74,10 @@ function handleEventContextMenu(e, block, fromKeyboard = false) {
   const menuItems = [
     { label: 'Edit', action: () => showEventDialog(event, {}, () => reloadAndRefresh()) },
     { label: 'Duplicate', action: async () => {
-      const suffix = state.get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+      const suffix = get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
       const { id, created_at, updated_at, deleted_at, ...rest } = event;
       try {
-        const dup = await storage.addEvent({ ...rest, title: event.title + suffix });
+        const dup = await addEvent({ ...rest, title: event.title + suffix });
         await reloadAndRefresh();
         selectEvent(dup.id);
       } catch (err) { console.error('Duplicate failed:', err); }
@@ -90,7 +90,7 @@ function handleEventContextMenu(e, block, fromKeyboard = false) {
   menuItems.push('separator');
   menuItems.push({ label: 'Delete', danger: true, action: async () => {
     try {
-      await storage.deleteEvent(event.id);
+      await deleteEvent(event.id);
       selectEvent(null);
       await reloadAndRefresh();
     } catch (err) { console.error('Delete failed:', err); }
@@ -107,7 +107,7 @@ function appendGroupingItems(menuItems, event, multiSelectedIds) {
       const groupEventId = crypto.randomUUID();
       try {
         for (const id of ids) {
-          await storage.updateEvent(id, { group_event_id: groupEventId });
+          await updateEvent(id, { group_event_id: groupEventId });
         }
         await reloadAndRefresh();
       } catch (err) { console.error('Group failed:', err); }
@@ -116,13 +116,13 @@ function appendGroupingItems(menuItems, event, multiSelectedIds) {
   if (event.group_event_id) {
     if (menuItems[menuItems.length - 1] !== 'separator') menuItems.push('separator');
     menuItems.push({ label: 'Ungroup', action: async () => {
-      const allEvents = state.get('events');
+      const allEvents = get('events');
       const selectedEvents = allEvents.filter(e => multiSelectedIds.has(e.id));
       const groupIds = new Set(selectedEvents.map(e => e.group_event_id).filter(Boolean));
       try {
         for (const ev of allEvents) {
           if (ev.group_event_id && groupIds.has(ev.group_event_id)) {
-            await storage.updateEvent(ev.id, { group_event_id: null });
+            await updateEvent(ev.id, { group_event_id: null });
           }
         }
         await reloadAndRefresh();

@@ -1,6 +1,6 @@
-import { storage } from './storage.js';
-import { state } from './state.js';
-import { keyboard } from './keyboard.js';
+import { init as storageInit, load, loadKeyboardShortcuts, saveSettings } from './storage.js';
+import { batchSet, get, set, subscribe } from './state.js';
+import * as keyboard from './keyboard.js';
 import { bus } from './util/event-bus.js';
 import { showToast } from './util/toast.js';
 import { createHeaderBar } from './components/header-bar.js';
@@ -20,8 +20,8 @@ import { register as registerUIActions } from './actions/ui-actions.js';
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
 async function reloadAndRefresh() {
-  const data = await storage.load();
-  state.batchSet({
+  const data = await load();
+  batchSet({
     events: data.events,
     groups: data.groups,
     settings: data.settings,
@@ -85,15 +85,15 @@ async function init() {
   const platform = window.storageBackend?.getPlatform?.() ?? 'unknown';
   document.documentElement.dataset.platform = platform;
 
-  await storage.init();
+  await storageInit();
 
-  const data = await storage.load();
+  const data = await load();
   const s = data.settings;
 
   const restoredView = s.save_last_view && s.last_view ? s.last_view : (s.default_view || 'week');
   const restoredDate = s.save_last_date && s.last_date ? new Date(s.last_date) : new Date();
 
-  state.batchSet({
+  batchSet({
     events: data.events,
     groups: data.groups,
     settings: s,
@@ -123,7 +123,7 @@ async function init() {
   registerUIActions(keyboard, deps);
 
   // Load keyboard shortcuts from dedicated file, fall back to settings for backward compat
-  const savedShortcuts = storage.loadKeyboardShortcuts();
+  const savedShortcuts = loadKeyboardShortcuts();
   const shortcuts = Object.keys(savedShortcuts).length > 0
     ? savedShortcuts
     : (data.settings.keyboard_shortcuts || {});
@@ -152,13 +152,13 @@ async function init() {
   // ── Bus event handlers ────────────────────────────────────────────────────
 
   bus.on('selection:restore', () => {
-    const selId = state.get('selectedEventId');
+    const selId = get('selectedEventId');
     if (selId) selectEvent(selId);
   });
 
   bus.on('softUndo:navigate', ({ date, view }) => {
-    state.set('currentDate', date);
-    state.set('currentView', view);
+    set('currentDate', date);
+    set('currentView', view);
     doRenderView();
   });
 
@@ -168,12 +168,12 @@ async function init() {
 
   // Command palette / search panel navigation
   bus.on('palette:navigate', ({ date }) => {
-    state.set('currentDate', date);
+    set('currentDate', date);
     doRenderView();
   });
 
   bus.on('navigate', ({ date }) => {
-    state.set('currentDate', date);
+    set('currentDate', date);
     doRenderView();
   });
 
@@ -197,28 +197,28 @@ async function init() {
 
   // ── Reactive subscriptions ────────────────────────────────────────────────
 
-  state.subscribe('events', () => refreshView());
-  state.subscribe('groups', () => {
+  subscribe('events', () => refreshView());
+  subscribe('groups', () => {
     // group panel re-renders itself via its own subscription; just refresh calendar
     refreshView();
   });
 
   // Persist last view when save_last_view is enabled
-  state.subscribe('currentView', () => {
-    const settings = state.get('settings');
+  subscribe('currentView', () => {
+    const settings = get('settings');
     if (!settings?.save_last_view) return;
-    const updated = { ...settings, last_view: state.get('currentView') };
-    state.set('settings', updated);
-    storage.saveSettings(updated);
+    const updated = { ...settings, last_view: get('currentView') };
+    set('settings', updated);
+    saveSettings(updated);
   });
 
   // Persist last date when save_last_date is enabled
-  state.subscribe('currentDate', () => {
-    const settings = state.get('settings');
+  subscribe('currentDate', () => {
+    const settings = get('settings');
     if (!settings?.save_last_date) return;
-    const updated = { ...settings, last_date: state.get('currentDate')?.toISOString() };
-    state.set('settings', updated);
-    storage.saveSettings(updated);
+    const updated = { ...settings, last_date: get('currentDate')?.toISOString() };
+    set('settings', updated);
+    saveSettings(updated);
   });
 }
 

@@ -19,7 +19,7 @@
  *   undo_age_prompt_minutes  number  — minutes before prompting (default 2)
  */
 
-import { storage } from '../storage.js';
+import { deleteEvent, addEvent, updateEvent, restoreEvent } from '../storage.js';
 import { el } from '../util/dom.js';
 
 // Sentinel to skip recording while undo/redo is performing its own operations
@@ -80,15 +80,15 @@ export function activate(calendar) {
   calendar.on('event:created', ({ event }) => {
     if (skipRecording) return;
     if (activeGroup) {
-      activeGroup.undos.push(() => storage.deleteEvent(event.id));
-      activeGroup.redos.push(() => storage.addEvent(event));
+      activeGroup.undos.push(() => deleteEvent(event.id));
+      activeGroup.redos.push(() => addEvent(event));
       return;
     }
     pushUndo({
       description: `Create "${event.title || '(no title)'}"`,
       timestamp: Date.now(),
-      undo: async () => storage.deleteEvent(event.id),
-      redo: async () => storage.addEvent(event),
+      undo: async () => deleteEvent(event.id),
+      redo: async () => addEvent(event),
     });
     redoStack.length = 0;
   });
@@ -99,15 +99,15 @@ export function activate(calendar) {
     pendingUpdate = null;
     if (!capturedBefore) return;
     if (activeGroup) {
-      activeGroup.undos.push(() => storage.updateEvent(event.id, capturedBefore));
-      activeGroup.redos.push(() => storage.updateEvent(event.id, event));
+      activeGroup.undos.push(() => updateEvent(event.id, capturedBefore));
+      activeGroup.redos.push(() => updateEvent(event.id, event));
       return;
     }
     pushUndo({
       description: `Edit "${event.title || '(no title)'}"`,
       timestamp: Date.now(),
-      undo: async () => storage.updateEvent(event.id, capturedBefore),
-      redo: async () => storage.updateEvent(event.id, event),
+      undo: async () => updateEvent(event.id, capturedBefore),
+      redo: async () => updateEvent(event.id, event),
     });
     redoStack.length = 0;
   });
@@ -118,15 +118,15 @@ export function activate(calendar) {
     pendingDelete = null;
     if (!capturedEvent) return;
     if (activeGroup) {
-      activeGroup.undos.push(() => storage.restoreEvent(eventId));
-      activeGroup.redos.push(() => storage.deleteEvent(eventId));
+      activeGroup.undos.push(() => restoreEvent(eventId));
+      activeGroup.redos.push(() => deleteEvent(eventId));
       return;
     }
     pushUndo({
       description: `Delete "${capturedEvent.title || '(no title)'}"`,
       timestamp: Date.now(),
-      undo: async () => storage.restoreEvent(eventId),
-      redo: async () => storage.deleteEvent(eventId),
+      undo: async () => restoreEvent(eventId),
+      redo: async () => deleteEvent(eventId),
     });
     redoStack.length = 0;
   });
@@ -136,8 +136,8 @@ export function activate(calendar) {
     pushUndo({
       description: `Restore "${event.title || '(no title)'}"`,
       timestamp: Date.now(),
-      undo: async () => storage.deleteEvent(event.id),
-      redo: async () => storage.restoreEvent(event.id),
+      undo: async () => deleteEvent(event.id),
+      redo: async () => restoreEvent(event.id),
     });
     redoStack.length = 0;
   });

@@ -2,8 +2,8 @@ import { el } from '../util/dom.js';
 import { addDays } from '../util/date.js';
 import { showSettingsDialog } from './settings-dialog.js';
 import { createSavedViewsDropdown } from './saved-views.js';
-import { state } from '../state.js';
-import { storage } from '../storage.js';
+import { get, set, subscribe } from '../state.js';
+import { saveSettings } from '../storage.js';
 
 /**
  * Render the header bar with date navigation and view switcher.
@@ -33,7 +33,7 @@ export function createHeaderBar(container, callbacks = {}) {
   const ndayCount = el('input', {
     type: 'number',
     class: 'nday-count-input',
-    value: String(state.get('ndayCount') || 3),
+    value: String(get('ndayCount') || 3),
     min: '1',
     max: '14',
     title: 'Number of days',
@@ -41,13 +41,13 @@ export function createHeaderBar(container, callbacks = {}) {
   ndayCount.addEventListener('change', async () => {
     const n = Math.max(1, Math.min(14, parseInt(ndayCount.value) || 3));
     ndayCount.value = String(n);
-    state.set('ndayCount', n);
+    set('ndayCount', n);
     // Persist to settings
-    const settings = state.get('settings');
+    const settings = get('settings');
     settings.nday_count = n;
-    state.set('settings', settings);
-    await storage.saveSettings(settings);
-    if (state.get('currentView') === 'nday') {
+    set('settings', settings);
+    await saveSettings(settings);
+    if (get('currentView') === 'nday') {
       callbacks.onViewChange?.();
     }
   });
@@ -86,12 +86,12 @@ export function createHeaderBar(container, callbacks = {}) {
   container.appendChild(settingsBtn);
 
   function navigate(direction) {
-    const view = state.get('currentView');
-    const current = state.get('currentDate');
+    const view = get('currentView');
+    const current = get('currentDate');
     if (view === 'month') {
       const d = new Date(current);
       d.setMonth(d.getMonth() + direction);
-      state.set('currentDate', d);
+      set('currentDate', d);
       callbacks.onNavigate?.();
       return;
     }
@@ -99,21 +99,21 @@ export function createHeaderBar(container, callbacks = {}) {
     if (view === 'week') {
       delta = direction * 7;
     } else if (view === 'nday') {
-      delta = direction * (state.get('ndayCount') || 3);
+      delta = direction * (get('ndayCount') || 3);
     } else {
       delta = direction;
     }
-    state.set('currentDate', addDays(current, delta));
+    set('currentDate', addDays(current, delta));
     callbacks.onNavigate?.();
   }
 
   function navigateToday() {
-    state.set('currentDate', new Date());
+    set('currentDate', new Date());
     callbacks.onNavigate?.();
   }
 
   function switchView(view) {
-    state.set('currentView', view);
+    set('currentView', view);
     callbacks.onViewChange?.(view);
   }
 
@@ -122,7 +122,7 @@ export function createHeaderBar(container, callbacks = {}) {
   }
 
   function updateActiveView() {
-    const view = state.get('currentView');
+    const view = get('currentView');
     dayBtn.classList.toggle('active', view === 'day');
     ndayBtn.classList.toggle('active', view === 'nday');
     weekBtn.classList.toggle('active', view === 'week');
@@ -137,8 +137,8 @@ export function createHeaderBar(container, callbacks = {}) {
     if (element) widgetGroup.appendChild(element);
   }
 
-  state.subscribe('currentView', updateActiveView);
-  state.subscribe('ndayCount', (n) => { ndayCount.value = String(n); });
+  subscribe('currentView', updateActiveView);
+  subscribe('ndayCount', (n) => { ndayCount.value = String(n); });
   updateActiveView();
 
   return { updateTitle, addWidget };

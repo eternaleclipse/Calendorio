@@ -2,7 +2,7 @@
  * Navigation action handlers.
  */
 
-import { state } from '../state.js';
+import { get, set } from '../state.js';
 import { addDays } from '../util/date.js';
 import { selectEvent, getVisibleEventsSorted } from '../core/selection.js';
 
@@ -17,7 +17,7 @@ export function register(keyboard, { renderView }) {
   keyboard.registerAction('nav.today', {
     name: 'Go to today', category: 'Navigation',
     defaults: ['t'],
-    handler: () => { state.set('currentDate', new Date()); renderView(); },
+    handler: () => { set('currentDate', new Date()); renderView(); },
   });
 
   keyboard.registerAction('nav.prev', {
@@ -25,15 +25,15 @@ export function register(keyboard, { renderView }) {
     description: 'Go back by one unit in the current view',
     defaults: ['Shift+ArrowLeft', 'h'],
     handler: () => {
-      const view = state.get('currentView');
-      const current = state.get('currentDate');
+      const view = get('currentView');
+      const current = get('currentDate');
       if (view === 'month') {
         const d = new Date(current);
         d.setMonth(d.getMonth() - 1);
-        state.set('currentDate', d);
+        set('currentDate', d);
       } else {
-        const delta = view === 'week' ? -7 : view === 'nday' ? -(state.get('ndayCount') || 3) : -1;
-        state.set('currentDate', addDays(current, delta));
+        const delta = view === 'week' ? -7 : view === 'nday' ? -(get('ndayCount') || 3) : -1;
+        set('currentDate', addDays(current, delta));
       }
       renderView();
     },
@@ -44,15 +44,15 @@ export function register(keyboard, { renderView }) {
     description: 'Go forward by one unit in the current view',
     defaults: ['Shift+ArrowRight', 'l'],
     handler: () => {
-      const view = state.get('currentView');
-      const current = state.get('currentDate');
+      const view = get('currentView');
+      const current = get('currentDate');
       if (view === 'month') {
         const d = new Date(current);
         d.setMonth(d.getMonth() + 1);
-        state.set('currentDate', d);
+        set('currentDate', d);
       } else {
-        const delta = view === 'week' ? 7 : view === 'nday' ? (state.get('ndayCount') || 3) : 1;
-        state.set('currentDate', addDays(current, delta));
+        const delta = view === 'week' ? 7 : view === 'nday' ? (get('ndayCount') || 3) : 1;
+        set('currentDate', addDays(current, delta));
       }
       renderView();
     },
@@ -62,8 +62,8 @@ export function register(keyboard, { renderView }) {
     name: 'Previous day', category: 'Navigation',
     defaults: ['ArrowLeft', 'Shift+H'],
     handler: () => {
-      const day = addDays(state.get('currentDate'), -1);
-      state.set('currentDate', day);
+      const day = addDays(get('currentDate'), -1);
+      set('currentDate', day);
       renderView();
       selectFirstEventOnDay(day);
     },
@@ -73,8 +73,8 @@ export function register(keyboard, { renderView }) {
     name: 'Next day', category: 'Navigation',
     defaults: ['ArrowRight', 'Shift+L'],
     handler: () => {
-      const day = addDays(state.get('currentDate'), 1);
-      state.set('currentDate', day);
+      const day = addDays(get('currentDate'), 1);
+      set('currentDate', day);
       renderView();
       selectFirstEventOnDay(day);
     },

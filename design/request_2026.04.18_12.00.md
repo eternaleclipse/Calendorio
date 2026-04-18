@@ -21,3 +21,15 @@ Additionally, you can see that all the menus, except the right click menu, have 
 
 Important: note that we want to keep the exact same behavior, only unify the API "behind the scenes". Only improve the design. Only make it easy to add new menus.
 Please look at the code, see the big picture, think of what would be best, and let's see what we can do :)
+
+
+
+-----------
+
+
+
+Amazing work! Looks fantastic!
+
+Is `frontend/js/components/settings-dialog.js` having `toggleCombos: ['Ctrl+,'],` not something that goes against the design principle of the app? That every keyboard shortcut is customizable?
+This should never happen. The design principle should never be broken. Make sure it never happens again. Create a memory if you need.
+Same for shortcuts-dialog

@@ -7,7 +7,7 @@
 
 import { el, clearChildren, makeDraggable } from '../util/dom.js';
 import { bus } from '../util/event-bus.js';
-import { keyboard } from '../keyboard.js';
+import { eventToCombo, getShortcuts } from '../keyboard.js';
 
 /**
  * Open a modal dialog.
@@ -119,8 +119,8 @@ export function openModal(opts = {}) {
   let onToggleKeyDown = null;
   if (opts.toggleAction) {
     onToggleKeyDown = (e) => {
-      const combo = keyboard.eventToCombo(e);
-      if (keyboard.getShortcuts(opts.toggleAction).includes(combo)) {
+      const combo = eventToCombo(e);
+      if (getShortcuts(opts.toggleAction).includes(combo)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         tryClose();

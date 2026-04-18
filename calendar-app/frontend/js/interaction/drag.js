@@ -1,9 +1,9 @@
 import { snapToGrid, resolveTime, applyMove, applyResizeStart, applyResizeEnd } from '../util/time-calc.js';
 import { minutesSinceMidnight, addDays, toLocalISO } from '../util/date.js';
 import { minutesToPx, pxToMinutes } from '../components/time-grid.js';
-import { state } from '../state.js';
-import { storage } from '../storage.js';
-import { keyboard } from '../keyboard.js';
+import { get as stateGet } from '../state.js';
+import { updateEvent } from '../storage.js';
+import { setExclusiveKeyHandler } from '../keyboard.js';
 
 const MOVE_THRESHOLD = 4; // px of movement before we consider it a drag
 
@@ -31,7 +31,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     if (!block) return;
 
     const eventId = block.dataset.eventId;
-    const events = state.get('events');
+    const events = stateGet('events');
     const event = events.find(ev => ev.id === eventId);
     if (!event || event.all_day) return;
 
@@ -84,7 +84,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     document.addEventListener('keydown', onKeyDown);
 
     // Register exclusive escape handler so keyboard.js doesn't intercept it
-    keyboard.setExclusiveKeyHandler((evt) => {
+    setExclusiveKeyHandler((evt) => {
       if (evt.key === 'Escape' && dragState) {
         evt.preventDefault();
         evt.stopPropagation();
@@ -171,7 +171,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerUp);
     document.removeEventListener('keydown', onKeyDown);
-    keyboard.setExclusiveKeyHandler(null);
+    setExclusiveKeyHandler(null);
     dragState = null;
     onEventUpdated?.();
   }
@@ -200,7 +200,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     document.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerup', onPointerUp);
     document.removeEventListener('keydown', onKeyDown);
-    keyboard.setExclusiveKeyHandler(null);
+    setExclusiveKeyHandler(null);
 
     // If user moved then released back in place (same time, same day): suppress click, no-op
     if (hasMoved && Math.abs(snappedDelta) < 1 && dayDelta === 0) {
@@ -252,11 +252,11 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     const changes = buildChanges(event, newTimes);
 
     try {
-      await storage.updateEvent(eventId, changes);
+      await updateEvent(eventId, changes);
 
       // If this is a grouped event and we're moving (not resizing), move siblings too
       if (mode === 'move' && event.group_event_id) {
-        const allEvents = state.get('events');
+        const allEvents = stateGet('events');
         const siblings = allEvents.filter(
           e => e.group_event_id === event.group_event_id && e.id !== eventId
         );
@@ -267,7 +267,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
             sibNewTimes.start = addDays(sibNewTimes.start, dayDelta);
             sibNewTimes.end = addDays(sibNewTimes.end, dayDelta);
           }
-          await storage.updateEvent(sib.id, buildChanges(sib, sibNewTimes));
+          await updateEvent(sib.id, buildChanges(sib, sibNewTimes));
         }
       }
 

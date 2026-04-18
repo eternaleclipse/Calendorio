@@ -15,7 +15,7 @@ import { el, clearChildren } from '../util/dom.js';
 import { addDays, weekdayShort, isToday, isSameDay } from '../util/date.js';
 import { renderTimeGutter, minutesToPx } from '../components/time-grid.js';
 import { createDayColumn } from '../components/day-column.js';
-import { state } from '../state.js';
+import { get, set } from '../state.js';
 
 /**
  * Create a time-grid view.
@@ -39,8 +39,8 @@ export function createTimeGridView(container, config, callbacks = {}) {
     dayColumns.forEach(dc => dc.destroy());
     dayColumns.length = 0;
 
-    const settings = state.get('settings');
-    const anchorDate = state.get('currentDate');
+    const settings = get('settings');
+    const anchorDate = get('currentDate');
     days = config.getDays(anchorDate, settings);
     const rtl = settings.rtl_day_order || false;
     const displayDays = rtl ? [...days].reverse() : days;
@@ -148,7 +148,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
           container.removeEventListener('scroll', freeScrollListener);
           freeScrollListener = null;
           container._freeScrollTarget = 0;
-          state.set('currentDate', addDays(state.get('currentDate'), 1));
+          set('currentDate', addDays(get('currentDate'), 1));
           callbacks.onFreeScrollNavigate?.();
         } else if (container.scrollTop <= 0) {
           // Scrolled to the very top — navigate backward
@@ -156,7 +156,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
           freeScrollListener = null;
           // After re-render, scroll to just above midnight instead of day_start_hour
           container._freeScrollTarget = midnightPx - container.clientHeight;
-          state.set('currentDate', addDays(state.get('currentDate'), -1));
+          set('currentDate', addDays(get('currentDate'), -1));
           callbacks.onFreeScrollNavigate?.();
         }
       };
@@ -180,7 +180,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
   }
 
   function getTitle() {
-    const anchorDate = state.get('currentDate');
+    const anchorDate = get('currentDate');
     return config.getTitle(anchorDate, days);
   }
 

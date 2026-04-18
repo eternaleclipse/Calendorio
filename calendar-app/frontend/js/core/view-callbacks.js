@@ -8,7 +8,7 @@
 import { closeContextMenu, isContextMenuOpen } from '../components/context-menu.js';
 import { showEventDialog } from '../components/event-dialog.js';
 import { selectEvent } from './selection.js';
-import { state } from '../state.js';
+import { get } from '../state.js';
 
 /**
  * @param {{ reloadAndRefresh: Function, renderView: Function }} deps
@@ -23,9 +23,9 @@ export function createViewCallbacks({ reloadAndRefresh, renderView }) {
       // If this is a break-split segment, find and edit the original event
       let baseEvent = event;
       if (event._isSegment && event._parentId) {
-        baseEvent = state.get('events').find(ev => ev.id === event._parentId) || event;
+        baseEvent = get('events').find(ev => ev.id === event._parentId) || event;
       } else if (event._isRecurrenceInstance) {
-        baseEvent = state.get('events').find(ev => ev.id === event._recurrenceParentId) || event;
+        baseEvent = get('events').find(ev => ev.id === event._recurrenceParentId) || event;
       }
       const recurrenceDate = event._isRecurrenceInstance ? event._recurrenceDate : null;
       if (e && (e.ctrlKey || e.metaKey)) {

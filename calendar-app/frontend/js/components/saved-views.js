@@ -6,8 +6,8 @@
  */
 
 import { el, clearChildren } from '../util/dom.js';
-import { state } from '../state.js';
-import { storage } from '../storage.js';
+import { get, set, subscribe } from '../state.js';
+import { saveSettings } from '../storage.js';
 
 /**
  * Create the saved views dropdown button + panel.
@@ -64,7 +64,7 @@ export function createSavedViewsDropdown(onApply) {
 
   function renderPanel() {
     clearChildren(panel);
-    const settings = state.get('settings');
+    const settings = get('settings');
     const views = settings.saved_views || [];
 
     if (views.length === 0) {
@@ -115,19 +115,19 @@ export function createSavedViewsDropdown(onApply) {
   }
 
   function applyView(view) {
-    state.set('currentView', view.view_type);
+    set('currentView', view.view_type);
     if (view.view_type === 'nday' && view.nday_count) {
-      state.set('ndayCount', view.nday_count);
+      set('ndayCount', view.nday_count);
     }
     closePanel();
     onApply?.();
   }
 
   async function deleteView(id) {
-    const settings = state.get('settings');
+    const settings = get('settings');
     settings.saved_views = (settings.saved_views || []).filter(v => v.id !== id);
-    state.set('settings', settings);
-    await storage.saveSettings(settings);
+    set('settings', settings);
+    await saveSettings(settings);
     renderPanel();
   }
 
@@ -135,8 +135,8 @@ export function createSavedViewsDropdown(onApply) {
     // Replace panel content with an inline name input
     clearChildren(panel);
 
-    const currentView = state.get('currentView');
-    const ndayCount = state.get('ndayCount') || 3;
+    const currentView = get('currentView');
+    const ndayCount = get('ndayCount') || 3;
     const defaultName = currentView === 'nday'
       ? `${ndayCount}-Day View`
       : currentView.charAt(0).toUpperCase() + currentView.slice(1) + ' View';
@@ -187,21 +187,21 @@ export function createSavedViewsDropdown(onApply) {
         nday_count: currentView === 'nday' ? ndayCount : undefined,
       };
 
-      const settings = state.get('settings');
+      const settings = get('settings');
       if (!settings.saved_views) settings.saved_views = [];
       settings.saved_views.push(newView);
-      state.set('settings', settings);
-      await storage.saveSettings(settings);
+      set('settings', settings);
+      await saveSettings(settings);
       renderPanel();
     }
   }
 
   // Update trigger star: filled if current view matches a saved view
   function updateTrigger() {
-    const settings = state.get('settings');
+    const settings = get('settings');
     const views = settings.saved_views || [];
-    const currentView = state.get('currentView');
-    const ndayCount = state.get('ndayCount');
+    const currentView = get('currentView');
+    const ndayCount = get('ndayCount');
     const isMatch = views.some(v =>
       v.view_type === currentView &&
       (v.view_type !== 'nday' || v.nday_count === ndayCount)
@@ -209,9 +209,9 @@ export function createSavedViewsDropdown(onApply) {
     trigger.textContent = isMatch ? '\u2605' : '\u2606'; // ★ vs ☆
   }
 
-  state.subscribe('currentView', updateTrigger);
-  state.subscribe('ndayCount', updateTrigger);
-  state.subscribe('settings', updateTrigger);
+  subscribe('currentView', updateTrigger);
+  subscribe('ndayCount', updateTrigger);
+  subscribe('settings', updateTrigger);
   updateTrigger();
 
   return wrapper;

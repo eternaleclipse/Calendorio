@@ -60,9 +60,9 @@
  */
 
 import { bus } from '../util/event-bus.js';
-import { state } from '../state.js';
-import { keyboard } from '../keyboard.js';
-import { storage } from '../storage.js';
+import { get as stateGet, subscribe as stateSubscribe } from '../state.js';
+import { registerAction, getActionsByCategory } from '../keyboard.js';
+import { addEvent, updateEvent, deleteEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, startWatching, onExternalChange, removeExternalChangeListener } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { addContextMenuItem } from './context-menu-handler.js';
 import { registerView } from './view-manager.js';
@@ -85,12 +85,12 @@ export function createExtensionAPI() {
     emit: (event, data) => bus.emit(event, data),
 
     // ── State ──
-    getState:  (key) => state.get(key),
-    subscribe: (key, cb) => state.subscribe(key, cb),
+    getState:  (key) => stateGet(key),
+    subscribe: (key, cb) => stateSubscribe(key, cb),
 
     // ── Keyboard ──
-    registerAction: (id, opts) => keyboard.registerAction(id, opts),
-    getActions: () => keyboard.getActionsByCategory(),
+    registerAction: (id, opts) => registerAction(id, opts),
+    getActions: () => getActionsByCategory(),
 
     // ── Views ──
     registerView: (id, factory) => registerView(id, factory),
@@ -100,21 +100,21 @@ export function createExtensionAPI() {
 
     // ── Data mutations ──
     reloadData: () => reloadFn?.(),
-    addEvent:   (overrides) => storage.addEvent(overrides),
-    updateEvent: (id, changes) => storage.updateEvent(id, changes),
-    deleteEvent: (id) => storage.deleteEvent(id),
-    addGroup:   (overrides) => storage.addGroup(overrides),
-    updateGroup: (id, changes) => storage.updateGroup(id, changes),
-    deleteGroup: (id) => storage.deleteGroup(id),
+    addEvent:   (overrides) => addEvent(overrides),
+    updateEvent: (id, changes) => updateEvent(id, changes),
+    deleteEvent: (id) => deleteEvent(id),
+    addGroup:   (overrides) => addGroup(overrides),
+    updateGroup: (id, changes) => updateGroup(id, changes),
+    deleteGroup: (id) => deleteGroup(id),
 
     // ── Extension file storage ──
-    readDataFile:  (relativePath) => storage.readDataFile(relativePath),
-    writeDataFile: (relativePath, data) => storage.writeDataFile(relativePath, data),
+    readDataFile:  (relativePath) => readDataFile(relativePath),
+    writeDataFile: (relativePath, data) => writeDataFile(relativePath, data),
 
     // ── External change / file watching (#1 refresh_watcher) ──
-    startWatching: () => storage.startWatching(),
-    onExternalChange: (cb) => storage.onExternalChange(cb),
-    removeExternalChangeListener: (cb) => storage.removeExternalChangeListener(cb),
+    startWatching: () => startWatching(),
+    onExternalChange: (cb) => onExternalChange(cb),
+    removeExternalChangeListener: (cb) => removeExternalChangeListener(cb),
 
     // ── Platform ──
     getPlatform: () => window.storageBackend?.getPlatform?.() ?? 'unknown',

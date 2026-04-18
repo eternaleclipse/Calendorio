@@ -7,8 +7,8 @@ import { createColorPicker } from './color-picker.js';
 import { createTimePicker } from './time-picker.js';
 import { buildRecurrenceUI } from './recurrence-ui.js';
 import { LOCAL_GROUP_ID, DEFINED_BY } from '../consts.js';
-import { state } from '../state.js';
-import { storage } from '../storage.js';
+import { get } from '../state.js';
+import { deleteEvent, addEvent, updateEvent } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { selectEvent } from '../core/selection.js';
 
@@ -21,7 +21,7 @@ import { selectEvent } from '../core/selection.js';
  */
 export function showEventDialog(event, defaults = {}, onDone) {
   const isNew = !event;
-  const groups = state.get('groups');
+  const groups = get('groups');
   const formData = buildFormData(event, defaults, groups);
 
   const { modal, body, close, tryClose } = openModal({
@@ -258,7 +258,7 @@ function buildTimezoneSelect(id, currentValue) {
 
 function buildTimeFields(container, db, formData) {
   clearChildren(container);
-  const showTz = state.get('settings')?.show_timezone_selector || false;
+  const showTz = get('settings')?.show_timezone_selector || false;
   if (db.includes('start')) {
     const startPicker = createTimePicker({
       value: formData.start,
@@ -352,7 +352,7 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
       class: 'btn btn-danger', textContent: 'Delete',
       onClick: async () => {
         try {
-          await storage.deleteEvent(event.id);
+          await deleteEvent(event.id);
           close();
           onDone?.();
         } catch (err) { console.error('Failed to delete event:', err); }
@@ -378,12 +378,12 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
       }
       try {
         if (isNew) {
-          const newEvent = await storage.addEvent(changes);
+          const newEvent = await addEvent(changes);
           close();
           await onDone?.();
           if (newEvent?.id) selectEvent(newEvent.id);
         } else {
-          await storage.updateEvent(event.id, changes);
+          await updateEvent(event.id, changes);
           close();
           onDone?.();
         }
@@ -395,7 +395,7 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
 }
 
 function buildHamburgerItems(event, modal, formData, close, onDone) {
-  const suffix = state.get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+  const suffix = get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
 
   const items = [
     {
@@ -404,7 +404,7 @@ function buildHamburgerItems(event, modal, formData, close, onDone) {
         const copyData = collectFormValues(modal, formData);
         copyData.title = (copyData.title || event.title) + suffix;
         try {
-          await storage.addEvent(copyData);
+          await addEvent(copyData);
           close();
           onDone?.();
         } catch (err) { console.error('Failed to copy event:', err); }
@@ -415,7 +415,7 @@ function buildHamburgerItems(event, modal, formData, close, onDone) {
       action: async () => {
         const { id, created_at, updated_at, deleted_at, ...rest } = event;
         try {
-          await storage.addEvent({ ...rest, title: event.title + suffix });
+          await addEvent({ ...rest, title: event.title + suffix });
           close();
           onDone?.();
         } catch (err) { console.error('Duplicate failed:', err); }

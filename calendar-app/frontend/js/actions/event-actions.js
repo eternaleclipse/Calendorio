@@ -5,8 +5,8 @@
 import { el } from '../util/dom.js';
 import { toDateISO } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
-import { state } from '../state.js';
-import { storage } from '../storage.js';
+import { get, set } from '../state.js';
+import { deleteEvent, updateEvent, addEvent } from '../storage.js';
 import { showEventDialog } from '../components/event-dialog.js';
 import { openModal } from '../components/modal.js';
 import { selectEvent, selectNextEvent, selectPrevEvent, getSelectedEvent, getVisibleEventsSorted, getMultiSelectedIds } from '../core/selection.js';
@@ -62,7 +62,7 @@ export function copyEventToDate(event, reloadFn) {
     const newStart = new Date(resolved.start.getTime() + dayOffsetMs);
     const newEnd = new Date(resolved.end.getTime() + dayOffsetMs);
 
-    const suffix = state.get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+    const suffix = get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
     const { id, created_at, updated_at, deleted_at, group_event_id, ...rest } = event;
     const defaults = {
       ...rest,
@@ -82,22 +82,22 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
   keyboard.registerAction('view.day', {
     name: 'Day view', category: 'Views',
     defaults: ['d'],
-    handler: () => { state.set('currentView', 'day'); renderView(); },
+    handler: () => { set('currentView', 'day'); renderView(); },
   });
   keyboard.registerAction('view.nday', {
     name: 'N-day view', category: 'Views',
     defaults: ['3'],
-    handler: () => { state.set('currentView', 'nday'); renderView(); },
+    handler: () => { set('currentView', 'nday'); renderView(); },
   });
   keyboard.registerAction('view.week', {
     name: 'Week view', category: 'Views',
     defaults: ['w'],
-    handler: () => { state.set('currentView', 'week'); renderView(); },
+    handler: () => { set('currentView', 'week'); renderView(); },
   });
   keyboard.registerAction('view.month', {
     name: 'Month view', category: 'Views',
     defaults: ['m'],
-    handler: () => { state.set('currentView', 'month'); renderView(); },
+    handler: () => { set('currentView', 'month'); renderView(); },
   });
 
   // Event navigation
@@ -121,7 +121,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     name: 'Next event (same day)', category: 'Event Navigation',
     defaults: ['Tab'],
     handler: () => {
-      const currentId = state.get('selectedEventId');
+      const currentId = get('selectedEventId');
       const sorted = getVisibleEventsSorted();
       if (sorted.length === 0) return;
       if (!currentId) { selectEvent(sorted[0].id); return; }
@@ -142,7 +142,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     name: 'Previous event (same day)', category: 'Event Navigation',
     defaults: ['Shift+Tab'],
     handler: () => {
-      const currentId = state.get('selectedEventId');
+      const currentId = get('selectedEventId');
       const sorted = getVisibleEventsSorted();
       if (sorted.length === 0) return;
       if (!currentId) { selectEvent(sorted[sorted.length - 1].id); return; }
@@ -185,7 +185,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     handler: async () => {
       const event = getSelectedEvent();
       if (!event) return;
-      const settings = state.get('settings');
+      const settings = get('settings');
       if (settings?.confirm_delete) {
         if (!confirm(`Delete "${event.title || '(no title)'}"?`)) return;
       }
@@ -194,7 +194,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
       const idx = sorted.findIndex(e => e.id === event.id);
       const nextEvent = sorted[idx + 1] || sorted[idx - 1] || null;
       try {
-        await storage.deleteEvent(event.id);
+        await deleteEvent(event.id);
         await reloadAndRefresh();
         selectEvent(nextEvent ? nextEvent.id : null);
       } catch (err) {
@@ -212,7 +212,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
       const groupEventId = crypto.randomUUID();
       try {
         for (const id of ids) {
-          await storage.updateEvent(id, { group_event_id: groupEventId });
+          await updateEvent(id, { group_event_id: groupEventId });
         }
         await reloadAndRefresh();
       } catch (err) { console.error('Group failed:', err); }
@@ -222,7 +222,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     name: 'Ungroup selected events', category: 'Event Actions',
     defaults: ['Ctrl+Shift+G'],
     handler: async () => {
-      const events = state.get('events');
+      const events = get('events');
       const multiSelectedIds = getMultiSelectedIds();
       const selectedEvents = events.filter(e => multiSelectedIds.has(e.id));
       const groupIds = new Set(selectedEvents.map(e => e.group_event_id).filter(Boolean));
@@ -230,7 +230,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
       try {
         for (const event of events) {
           if (event.group_event_id && groupIds.has(event.group_event_id)) {
-            await storage.updateEvent(event.id, { group_event_id: null });
+            await updateEvent(event.id, { group_event_id: null });
           }
         }
         await reloadAndRefresh();
@@ -243,10 +243,10 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     handler: async () => {
       const event = getSelectedEvent();
       if (!event) return;
-      const suffix = state.get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+      const suffix = get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
       const { id, created_at, updated_at, deleted_at, ...rest } = event;
       try {
-        const dup = await storage.addEvent({ ...rest, title: event.title + suffix });
+        const dup = await addEvent({ ...rest, title: event.title + suffix });
         await reloadAndRefresh();
         selectEvent(dup.id);
       } catch (err) {
@@ -271,7 +271,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     description: 'Open the right-click menu for the focused event',
     defaults: ['ContextMenu'],
     handler: () => {
-      const selectedId = state.get('selectedEventId');
+      const selectedId = get('selectedEventId');
       if (!selectedId) return;
       const block = document.querySelector(`.event-block[data-event-id="${selectedId}"]`);
       if (!block) return;
@@ -289,7 +289,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     description: 'Open create dialog on the current navigated day',
     defaults: ['Space'],
     handler: () => {
-      const day = state.get('currentDate');
+      const day = get('currentDate');
       const now = new Date();
       const start = new Date(day);
       start.setHours(now.getHours(), Math.round(now.getMinutes() / 15) * 15, 0, 0);

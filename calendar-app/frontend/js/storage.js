@@ -110,37 +110,16 @@ function startWatching() {
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
-export const storage = {
-  // Lifecycle
-  init,
-  load,
-  // Settings
-  saveSettings,
-  // Keyboard shortcuts
-  loadKeyboardShortcuts,
-  saveKeyboardShortcuts,
-  // Events
-  createEvent,
-  addEvent,
-  updateEvent,
-  deleteEvent,
-  restoreEvent,
-  permanentlyDeleteEvent,
-  // Groups
-  createGroup,
-  addGroup,
-  updateGroup,
-  deleteGroup,
-  restoreGroup,
-  toggleGroupVisibility,
-  // Deleted
-  saveDeletedEvents: async (events) => writeJSON(DATA_FILES.deletedEvents, { events, version: DATA_VERSION }),
-  saveDeletedGroups: async (groups) => writeJSON(DATA_FILES.deletedGroups, { groups, version: DATA_VERSION }),
-  // Generic file I/O for extensions
-  readDataFile,
-  writeDataFile,
-  // External change detection
-  onExternalChange,
-  removeExternalChangeListener,
-  startWatching,
-};
+export { init, load, saveSettings, loadKeyboardShortcuts, saveKeyboardShortcuts };
+export { createEvent, addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent };
+export { createGroup, addGroup, updateGroup, deleteGroup, restoreGroup, toggleGroupVisibility };
+export { readDataFile, writeDataFile };
+export { onExternalChange, removeExternalChangeListener, startWatching };
+
+export async function saveDeletedEvents(events) {
+  return writeJSON(DATA_FILES.deletedEvents, { events, version: DATA_VERSION });
+}
+
+export async function saveDeletedGroups(groups) {
+  return writeJSON(DATA_FILES.deletedGroups, { groups, version: DATA_VERSION });
+}

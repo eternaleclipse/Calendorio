@@ -8,8 +8,8 @@ import { el } from '../util/dom.js';
 import { DEFAULT_COLOR } from '../util/color.js';
 import { openModal } from './modal.js';
 import { createColorPicker } from './color-picker.js';
-import { state } from '../state.js';
-import { storage } from '../storage.js';
+import { get } from '../state.js';
+import { updateGroup, deleteGroup } from '../storage.js';
 
 /**
  * Show the group edit dialog.
@@ -19,7 +19,7 @@ import { storage } from '../storage.js';
  */
 export function showGroupDialog(group, onDone) {
   let selectedColor = group.default_color || DEFAULT_COLOR;
-  const groups = state.get('groups');
+  const groups = get('groups');
 
   const { modal, body, close } = openModal({ title: 'Edit Calendar Group' });
 
@@ -91,7 +91,7 @@ export function showGroupDialog(group, onDone) {
       default_duration_minutes: durH * 60 + durM,
     };
     try {
-      await storage.updateGroup(group.id, changes);
+      await updateGroup(group.id, changes);
       close();
       onDone?.();
     } catch (err) {
@@ -101,7 +101,7 @@ export function showGroupDialog(group, onDone) {
 
   async function handleDelete() {
     try {
-      await storage.deleteGroup(group.id);
+      await deleteGroup(group.id);
       close();
       onDone?.();
     } catch (err) {

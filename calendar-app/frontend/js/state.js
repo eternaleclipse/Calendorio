@@ -23,7 +23,7 @@ const data = {
 
 const listeners = {};
 
-function subscribe(key, callback) {
+export function subscribe(key, callback) {
   if (!listeners[key]) listeners[key] = [];
   listeners[key].push(callback);
   // Return unsubscribe function
@@ -32,11 +32,11 @@ function subscribe(key, callback) {
   };
 }
 
-function get(key) {
+export function get(key) {
   return data[key];
 }
 
-function set(key, value) {
+export function set(key, value) {
   data[key] = value;
   if (listeners[key]) {
     for (const cb of listeners[key]) {
@@ -53,7 +53,7 @@ function set(key, value) {
  * Batch-set multiple keys, then notify. Avoids redundant re-renders
  * when loading all data at once.
  */
-function batchSet(updates) {
+export function batchSet(updates) {
   const changedKeys = [];
   for (const [key, value] of Object.entries(updates)) {
     if (data[key] !== value) {
@@ -78,7 +78,7 @@ function batchSet(updates) {
  * Resolve an event's effective color, walking up the group hierarchy.
  * event.color → group.default_color → parent.default_color → … → DEFAULT_COLOR
  */
-function resolveEventColor(event) {
+export function resolveEventColor(event) {
   if (event.color) return event.color;
   let groupId = event.group_id;
   while (groupId) {
@@ -93,7 +93,7 @@ function resolveEventColor(event) {
 /**
  * Resolve an event's effective reminders (event override or group default).
  */
-function resolveEventReminders(event) {
+export function resolveEventReminders(event) {
   if (event.reminders !== null) return event.reminders;
   if (event.group_id) {
     const group = data.groups.find(g => g.id === event.group_id);
@@ -105,7 +105,7 @@ function resolveEventReminders(event) {
 /**
  * Check if a group (and its ancestors) are all visible.
  */
-function isGroupVisible(groupId) {
+export function isGroupVisible(groupId) {
   if (!groupId) return true;
   const group = data.groups.find(g => g.id === groupId);
   if (!group) return true;
@@ -117,7 +117,7 @@ function isGroupVisible(groupId) {
 /**
  * Get visible events for a date range, expanding recurring events.
  */
-function getVisibleEvents(startDate, endDate) {
+export function getVisibleEvents(startDate, endDate) {
   const result = [];
   for (const event of data.events) {
     if (!isGroupVisible(event.group_id)) continue;
@@ -140,13 +140,3 @@ function getVisibleEvents(startDate, endDate) {
   return result;
 }
 
-export const state = {
-  subscribe,
-  get,
-  set,
-  batchSet,
-  resolveEventColor,
-  resolveEventReminders,
-  isGroupVisible,
-  getVisibleEvents,
-};

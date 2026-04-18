@@ -1,15 +1,14 @@
 import { el, clearChildren } from '../util/dom.js';
 import { openModal } from './modal.js';
-import { keyboard } from '../keyboard.js';
-import { storage } from '../storage.js';
-import { state } from '../state.js';
+import { disable, isCapturing, cancelCapture, enable, formatCombo, getActionsByCategory, removeShortcut, startCapture, addShortcut, resetAction, resetAll, getOverrides } from '../keyboard.js';
+import { saveKeyboardShortcuts } from '../storage.js';
 
 /**
  * Show the keyboard shortcuts customization dialog.
  * @param {Function} onClose - called when the dialog closes
  */
 export function showShortcutsDialog(onClose) {
-  keyboard.disable();
+  disable();
 
   let searchQuery = '';
 
@@ -24,7 +23,7 @@ export function showShortcutsDialog(onClose) {
       onFilter(q) { searchQuery = q; renderActions(listContainer); },
     },
     onKeyDown(e) {
-      if (keyboard.isCapturing()) return false;
+      if (isCapturing()) return false;
       e.stopPropagation();
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
@@ -34,8 +33,8 @@ export function showShortcutsDialog(onClose) {
       }
     },
     onClose() {
-      keyboard.cancelCapture();
-      keyboard.enable();
+      cancelCapture();
+      enable();
       onClose?.();
     },
   });
@@ -83,7 +82,7 @@ export function showShortcutsDialog(onClose) {
     if (action.description && action.description.toLowerCase().includes(q)) return true;
     if (category.toLowerCase().includes(q)) return true;
     for (const combo of action.shortcuts) {
-      if (keyboard.formatCombo(combo).toLowerCase().includes(q)) return true;
+      if (formatCombo(combo).toLowerCase().includes(q)) return true;
       if (combo.toLowerCase().includes(q)) return true;
     }
     return false;
@@ -91,7 +90,7 @@ export function showShortcutsDialog(onClose) {
 
   function renderActions(container) {
     clearChildren(container);
-    const grouped = keyboard.getActionsByCategory();
+    const grouped = getActionsByCategory();
     let totalVisible = 0;
 
     for (const [category, actionList] of grouped) {
@@ -122,13 +121,13 @@ export function showShortcutsDialog(onClose) {
         const badges = el('div', { class: 'shortcut-badges' });
         for (const combo of action.shortcuts) {
           const badge = el('span', { class: 'shortcut-badge' }, [
-            el('span', { textContent: keyboard.formatCombo(combo) }),
+            el('span', { textContent: formatCombo(combo) }),
             el('button', {
               class: 'shortcut-badge-remove',
               textContent: '\u00d7',
               title: 'Remove this shortcut',
               onClick: () => {
-                keyboard.removeShortcut(action.id, combo);
+                removeShortcut(action.id, combo);
                 save();
                 renderActions(container);
               },
@@ -145,8 +144,8 @@ export function showShortcutsDialog(onClose) {
         addBtn.addEventListener('click', () => {
           addBtn.textContent = 'Press a key...';
           addBtn.classList.add('capturing');
-          keyboard.startCapture((combo) => {
-            keyboard.addShortcut(action.id, combo);
+          startCapture((combo) => {
+            addShortcut(action.id, combo);
             save();
             renderActions(container);
           });
@@ -161,7 +160,7 @@ export function showShortcutsDialog(onClose) {
             textContent: 'Reset',
             title: 'Reset to default',
             onClick: () => {
-              keyboard.resetAction(action.id);
+              resetAction(action.id);
               save();
               renderActions(container);
             },
@@ -176,12 +175,12 @@ export function showShortcutsDialog(onClose) {
   }
 
   async function handleResetAll() {
-    keyboard.resetAll();
+    resetAll();
     await save();
     renderActions(listContainer);
   }
 
   async function save() {
-    await storage.saveKeyboardShortcuts(keyboard.getOverrides());
+    await saveKeyboardShortcuts(getOverrides());
   }
 }

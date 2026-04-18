@@ -355,7 +355,7 @@ function destroy() {
   document.removeEventListener('keydown', handleKeyDown, true);
 }
 
-export const keyboard = {
+export {
   registerAction,
   init,
   eventToCombo,

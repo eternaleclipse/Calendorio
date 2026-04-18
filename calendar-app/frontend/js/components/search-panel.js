@@ -1,5 +1,5 @@
 import { el, clearChildren } from '../util/dom.js';
-import { state } from '../state.js';
+import { get, resolveEventColor } from '../state.js';
 import { formatTime, toDateISO } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 
@@ -171,7 +171,7 @@ export function createSearchPanel(container, callbacks = {}) {
       fields.push(start.toLocaleDateString());
     }
     if (scopeCal) {
-      const groups = state.get('groups');
+      const groups = get('groups');
       const group = groups.find(g => g.id === event.group_id);
       if (group) fields.push(group.name, group.path || '');
     }
@@ -208,7 +208,7 @@ export function createSearchPanel(container, callbacks = {}) {
       return;
     }
 
-    const events = state.get('events');
+    const events = get('events');
     const matchingIds = new Set();
 
     for (const event of events) {
@@ -220,7 +220,7 @@ export function createSearchPanel(container, callbacks = {}) {
 
     // Include deleted events when trash scope is on
     if (scopeTrash) {
-      const deletedEvents = state.get('deletedEvents') || [];
+      const deletedEvents = get('deletedEvents') || [];
       for (const event of deletedEvents) {
         if (matchEvent(event)) {
           results.push({ ...event, _fromTrash: true });
@@ -251,7 +251,7 @@ export function createSearchPanel(container, callbacks = {}) {
 
     const shown = results.slice(0, 30);
     shown.forEach((event, i) => {
-      const color = state.resolveEventColor(event);
+      const color = resolveEventColor(event);
       const startDate = new Date(event.start);
       const dateStr = startDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       const timeStr = event.all_day ? 'all-day' : formatTime(startDate);

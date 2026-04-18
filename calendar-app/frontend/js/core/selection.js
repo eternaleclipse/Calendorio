@@ -5,7 +5,7 @@
  * visual highlighting, and event navigation (next/prev).
  */
 
-import { state } from '../state.js';
+import { get, set, getVisibleEvents } from '../state.js';
 import { bus } from '../util/event-bus.js';
 import { startOfWeek, addDays } from '../util/date.js';
 
@@ -22,9 +22,9 @@ function getOffsetFromContainer(el, container) {
 let multiSelectedIds = new Set();
 
 export function getSelectedEvent() {
-  const id = state.get('selectedEventId');
+  const id = get('selectedEventId');
   if (!id) return null;
-  return state.get('events').find(e => e.id === id) || null;
+  return get('events').find(e => e.id === id) || null;
 }
 
 export function getMultiSelectedIds() {
@@ -38,13 +38,13 @@ export function selectEvent(id, { addToMulti = false, recurrenceDate = null } = 
     } else {
       multiSelectedIds.add(id);
     }
-    state.set('selectedEventId', id);
+    set('selectedEventId', id);
   } else {
     multiSelectedIds.clear();
-    state.set('selectedEventId', id);
+    set('selectedEventId', id);
     if (id) multiSelectedIds.add(id);
   }
-  state.set('selectedRecurrenceDate', recurrenceDate);
+  set('selectedRecurrenceDate', recurrenceDate);
   updateSelectionVisuals();
   bus.emit('selection:changed', { selectedId: id, multiSelectedIds: new Set(multiSelectedIds) });
 }
@@ -69,13 +69,13 @@ export function updateSelectionVisuals() {
       if (multiSelectedIds.size > 1) el.classList.add('multi-selected');
     });
   }
-  const primaryId = state.get('selectedEventId');
+  const primaryId = get('selectedEventId');
   if (primaryId) {
-    const primaryEvent = state.get('events').find(e => e.id === primaryId);
+    const primaryEvent = get('events').find(e => e.id === primaryId);
     if (primaryEvent?.all_day) return; // skip auto-scroll for all-day events in sticky header
 
     // Find the specific block to scroll to (respecting recurrenceDate)
-    const recurrenceDate = state.get('selectedRecurrenceDate');
+    const recurrenceDate = get('selectedRecurrenceDate');
     let targetBlock = null;
     if (recurrenceDate) {
       targetBlock = document.querySelector(
@@ -109,9 +109,9 @@ export function updateSelectionVisuals() {
  * Compute the visible date range for the current view.
  */
 function getCurrentViewRange() {
-  const currentDate = state.get('currentDate') || new Date();
-  const currentView = state.get('currentView') || 'week';
-  const settings = state.get('settings') || {};
+  const currentDate = get('currentDate') || new Date();
+  const currentView = get('currentView') || 'week';
+  const settings = get('settings') || {};
 
   let rangeStart, rangeEnd;
   switch (currentView) {
@@ -129,7 +129,7 @@ function getCurrentViewRange() {
       break;
     }
     case 'nday': {
-      const numDays = state.get('ndayCount') || 3;
+      const numDays = get('ndayCount') || 3;
       rangeStart = new Date(currentDate);
       rangeStart.setHours(0, 0, 0, 0);
       rangeEnd = addDays(rangeStart, numDays - 1);
@@ -162,7 +162,7 @@ function getCurrentViewRange() {
  */
 export function getVisibleEventsSorted() {
   const { rangeStart, rangeEnd } = getCurrentViewRange();
-  const events = state.getVisibleEvents(rangeStart, rangeEnd);
+  const events = getVisibleEvents(rangeStart, rangeEnd);
 
   events.sort((a, b) => {
     const aDate = new Date(a.start);
@@ -182,8 +182,8 @@ export function selectNextEvent() {
   const sorted = getVisibleEventsSorted();
   if (sorted.length === 0) return;
 
-  const currentId = state.get('selectedEventId');
-  const currentRecDate = state.get('selectedRecurrenceDate');
+  const currentId = get('selectedEventId');
+  const currentRecDate = get('selectedRecurrenceDate');
 
   if (!currentId) {
     const first = sorted[0];
@@ -206,8 +206,8 @@ export function selectPrevEvent() {
   const sorted = getVisibleEventsSorted();
   if (sorted.length === 0) return;
 
-  const currentId = state.get('selectedEventId');
-  const currentRecDate = state.get('selectedRecurrenceDate');
+  const currentId = get('selectedEventId');
+  const currentRecDate = get('selectedRecurrenceDate');
 
   if (!currentId) {
     const last = sorted[sorted.length - 1];

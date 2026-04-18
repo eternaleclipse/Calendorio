@@ -65,6 +65,8 @@ In both cases, adding a "break" event (say, for half an hour, somewhere in the m
 
 ### Special event types:
 
+All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `Alt+U`, `Alt+T`) — both when an event is selected **and** inside the event edit dialog.
+
 **All-day events**
 
 - (technical note: internally they are stored as: start at 00:00 and end at 23:59)
@@ -283,6 +285,10 @@ Select, create, and modify events without the dialog.
 | `Ctrl+↓` | Extend event by *step_size* (extends end time) |
 | `Ctrl+Shift+↑` | Extend start time by *step_size* (moves start earlier) |
 | `Ctrl+Shift+↓` | Shrink start time by *step_size* (moves start later) |
+| `Alt+B` | Toggle break event |
+| `Alt+U` | Toggle uncertain / maybe |
+| `Alt+T` | Toggle background / theme |
+| `Alt+A` | Toggle all-day event |
 | `Ctrl+←` | Move event to previous day |
 | `Ctrl+→` | Move event to next day |
 

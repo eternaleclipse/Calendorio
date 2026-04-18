@@ -352,7 +352,7 @@ Good examples to learn from — here's what each demonstrates:
 | **undo** | Listening to all data events; `restoreEvent`; undo grouping; header widgets; state subscription; `beginUndoGroup`/`endUndoGroup` |
 | **command_palette** | Registering actions; reading all actions (`getActions`); emitting navigation events |
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
-| **event_modifiers** | Event block decorators; `extra_data` pattern; injecting SVG into `<body>` |
+| **event_modifiers** | Event block decorators; `extra_data` pattern; injecting SVG into `<body>`; toggle keyboard actions that work inside dialogs (capture-phase keydown) |
 | **reminders** | Event dialog hooks (`eventDialog:opened` / `eventDialog:saving`); periodic scheduler; platform notifications |
 | **templates** | Context menu (`contextMenu:opening`); `showEventDialog`; file storage (`readDataFile`/`writeDataFile`); undo groups; reading state |
 | **location_link** | Minimal dialog extension — two fields added via `eventDialog:opened`/`saving` |

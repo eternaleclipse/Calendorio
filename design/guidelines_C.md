@@ -386,7 +386,7 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 ## Search
 
-42. **Ctrl+K chord includes trash scope.** `Ctrl+K` then `R` toggles the "Trash" scope in the search panel, matching the pattern of T/S/D/C for other scopes.
+42. **Search scope toggles are individually customizable.** Each scope (Title, Description, Date, Calendar, Trash) is registered as its own keyboard action. A chord prefix (`Ctrl+B` by default) also provides quick access via `Ctrl+B` then `T/S/D/C/R`. Changed from `Ctrl+K` to avoid collision with scroll-up.
 
 43. **Search results highlight today.** Event dates matching today are rendered in accent color with bold weight (CSS class `.search-result-today`).
 

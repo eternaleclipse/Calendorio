@@ -88,11 +88,11 @@ export function createSearchPanel(container, callbacks = {}) {
     return wrap;
   }
 
-  scopeRow.appendChild(makeScope('title', '[T]itle', () => scopeTitle, v => { scopeTitle = v; }, 'Toggle title search (Ctrl+K, T)'));
-  scopeRow.appendChild(makeScope('desc', 'De[s]c', () => scopeDesc, v => { scopeDesc = v; }, 'Toggle description search (Ctrl+K, S)'));
-  scopeRow.appendChild(makeScope('date', '[D]ate', () => scopeDate, v => { scopeDate = v; }, 'Toggle date search (Ctrl+K, D)'));
-  scopeRow.appendChild(makeScope('cal', '[C]al', () => scopeCal, v => { scopeCal = v; }, 'Toggle calendar name search (Ctrl+K, C)'));
-  scopeRow.appendChild(makeScope('trash', 'T[r]ash', () => scopeTrash, v => { scopeTrash = v; }, 'Include deleted events in search (Ctrl+K, R)'));
+  scopeRow.appendChild(makeScope('title', '[T]itle', () => scopeTitle, v => { scopeTitle = v; }, 'Toggle title search (Ctrl+B, T)'));
+  scopeRow.appendChild(makeScope('desc', 'De[s]c', () => scopeDesc, v => { scopeDesc = v; }, 'Toggle description search (Ctrl+B, S)'));
+  scopeRow.appendChild(makeScope('date', '[D]ate', () => scopeDate, v => { scopeDate = v; }, 'Toggle date search (Ctrl+B, D)'));
+  scopeRow.appendChild(makeScope('cal', '[C]al', () => scopeCal, v => { scopeCal = v; }, 'Toggle calendar name search (Ctrl+B, C)'));
+  scopeRow.appendChild(makeScope('trash', 'T[r]ash', () => scopeTrash, v => { scopeTrash = v; }, 'Include deleted events in search (Ctrl+B, R)'));
   wrapper.appendChild(scopeRow);
 
   // ── Results list ──

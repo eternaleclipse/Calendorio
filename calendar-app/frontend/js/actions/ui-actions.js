@@ -78,10 +78,40 @@ export function register(keyboard, { reloadAndRefresh, renderView, getSearchPane
     handler: async () => { await reloadAndRefresh(); renderView(); },
   });
 
+  // ── Search scope toggles ──
+  // Each scope is its own customizable action. The chord prefix (Ctrl+B)
+  // provides a convenient way to access them via a two-key sequence.
+
+  keyboard.registerAction('search.scope-title', {
+    name: 'Toggle Title search scope', category: 'Search',
+    defaults: [],
+    handler: () => getSearchPanel()?.toggleScope('title'),
+  });
+  keyboard.registerAction('search.scope-desc', {
+    name: 'Toggle Description search scope', category: 'Search',
+    defaults: [],
+    handler: () => getSearchPanel()?.toggleScope('desc'),
+  });
+  keyboard.registerAction('search.scope-date', {
+    name: 'Toggle Date search scope', category: 'Search',
+    defaults: [],
+    handler: () => getSearchPanel()?.toggleScope('date'),
+  });
+  keyboard.registerAction('search.scope-cal', {
+    name: 'Toggle Calendar search scope', category: 'Search',
+    defaults: [],
+    handler: () => getSearchPanel()?.toggleScope('cal'),
+  });
+  keyboard.registerAction('search.scope-trash', {
+    name: 'Toggle Trash search scope', category: 'Search',
+    defaults: [],
+    handler: () => getSearchPanel()?.toggleScope('trash'),
+  });
+
   keyboard.registerAction('search.scope-chord', {
-    name: 'Toggle search scope', category: 'Search',
-    description: 'Then press T/S/D/C to toggle Title/Desc/Date/Calendar search scope',
-    defaults: ['Ctrl+k'],
+    name: 'Search scope chord prefix', category: 'Search',
+    description: 'Then press T/S/D/C/R to toggle a search scope',
+    defaults: ['Ctrl+b'],
     handler: () => {
       keyboard.startCapture((combo) => {
         const ch = combo.toLowerCase();

@@ -111,9 +111,9 @@ const SEED_FILES = {
       'templates',
       'refresh_watcher',
       'event_modifiers',
-      // 'location_link',
-      // 'recurring_split',
-      // 'reminders',
+      'location_link',
+      'recurring_split',
+      'reminders',
     ],
   }, null, 2),
 

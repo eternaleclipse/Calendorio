@@ -35,83 +35,6 @@ const NAMED = {
 };
 
 /**
- * Safe integer arithmetic evaluator.
- * Supports: integer literals, +, -, *, /, % (modulo), parentheses, unary -.
- * No eval, no Function constructor.
- *
- * @param {string} expr - expression string containing only [\d\s+\-*/%()]
- * @returns {number}
- * @throws {Error} if the expression is syntactically invalid
- */
-function evalArithmetic(expr) {
-  const tokens = [];
-  let i = 0;
-  while (i < expr.length) {
-    const ch = expr[i];
-    if (/\s/.test(ch)) { i++; continue; }
-    if (/\d/.test(ch)) {
-      let num = '';
-      while (i < expr.length && /\d/.test(expr[i])) num += expr[i++];
-      tokens.push({ t: 'n', v: parseInt(num, 10) });
-      continue;
-    }
-    if ('+-*/%()'.includes(ch)) { tokens.push({ t: 'o', v: ch }); i++; continue; }
-    throw new Error(`Invalid character: ${ch}`);
-  }
-
-  let pos = 0;
-  const peek = () => tokens[pos];
-  const consume = () => tokens[pos++];
-
-  function parseExpr() { return parseAddSub(); }
-
-  function parseAddSub() {
-    let left = parseMulDiv();
-    while (peek()?.v === '+' || peek()?.v === '-') {
-      const op = consume().v;
-      const right = parseMulDiv();
-      left = op === '+' ? left + right : left - right;
-    }
-    return left;
-  }
-
-  function parseMulDiv() {
-    let left = parseUnary();
-    while (peek()?.v === '*' || peek()?.v === '/' || peek()?.v === '%') {
-      const op = consume().v;
-      const right = parseUnary();
-      if (op === '*') { left = left * right; }
-      else if (op === '/') { left = right === 0 ? 0 : Math.trunc(left / right); }
-      else { left = right === 0 ? 0 : ((left % right) + right) % right; }
-    }
-    return left;
-  }
-
-  function parseUnary() {
-    if (peek()?.v === '-') { consume(); return -parsePrimary(); }
-    if (peek()?.v === '+') { consume(); return parsePrimary(); }
-    return parsePrimary();
-  }
-
-  function parsePrimary() {
-    const t = peek();
-    if (!t) throw new Error('Unexpected end of expression');
-    if (t.t === 'n') { consume(); return t.v; }
-    if (t.v === '(') {
-      consume();
-      const val = parseExpr();
-      if (consume()?.v !== ')') throw new Error('Expected closing parenthesis');
-      return val;
-    }
-    throw new Error(`Unexpected token: ${t.v}`);
-  }
-
-  const result = parseExpr();
-  if (pos !== tokens.length) throw new Error('Unexpected tokens after expression');
-  return result;
-}
-
-/**
  * Expand placeholders in a recurring event title.
  *
  * @param {string} title - raw title from event
@@ -139,10 +62,12 @@ export function expandPlaceholders(title, occurrenceIndex, startingIndex = 1, da
     // Arithmetic expression containing %d
     if (trimmed.includes('%d')) {
       const substituted = trimmed.replace(/%d/g, String(idx));
-      // Validate: only digits, arithmetic operators, parentheses, whitespace
-      if (/^[\d\s+\-*/%()]+$/.test(substituted)) {
+      // Allow only safe characters: digits, operators, spaces, parens
+      if (/^[\d\s+\-*/%().]+$/.test(substituted)) {
         try {
-          return String(Math.trunc(evalArithmetic(substituted)));
+          // eslint-disable-next-line no-new-func
+          const value = Function(`'use strict'; return (${substituted})`)();
+          return String(Math.trunc(value)); // integer only
         } catch {
           return original;
         }

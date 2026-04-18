@@ -108,6 +108,7 @@ function makeInstance(parentEvent, start, end, dateKey, occurrenceCount) {
     startingIndex,
     start,
   );
+
   return {
     ...parentEvent,
     id: parentEvent.id, // same ID so selection/edit works

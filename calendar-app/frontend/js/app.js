@@ -180,6 +180,14 @@ async function init() {
   // External data reload request (e.g. from undo extension)
   bus.on('data:reload', () => reloadAndRefresh());
 
+  // Automatically refresh when events/groups change (loads from disk to ensure consistency)
+  bus.on('event:created', () => reloadAndRefresh());
+  bus.on('event:updated', () => reloadAndRefresh());
+  bus.on('event:deleted', () => reloadAndRefresh());
+  bus.on('group:created', () => reloadAndRefresh());
+  bus.on('group:updated', () => reloadAndRefresh());
+  bus.on('group:deleted', () => reloadAndRefresh());
+
   // refresh_watcher extension emits this after user clicks Refresh
   bus.on('navigate:refresh', () => doRenderView());
 

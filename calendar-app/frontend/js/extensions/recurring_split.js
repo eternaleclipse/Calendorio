@@ -13,6 +13,9 @@ export function activate(calendar) {
     // Only show for event context with a specific recurrence instance
     if (context !== 'event' || !recurrenceDate || !event.recurrence) return;
 
+    // Use display index (recurrenceIndex) for split operations, so numbering continues naturally
+    const splitIndex = recurrenceIndex;
+
     items.push('separator');
 
     // ─── Delete this occurrence ───
@@ -57,7 +60,7 @@ export function activate(calendar) {
           const startingIndex = event.recurrence.starting_index ?? 1;
           const expandedTitle = expandPlaceholders(
             event.title,
-            recurrenceIndex,
+            splitIndex,
             startingIndex,
             occDate
           );
@@ -98,6 +101,8 @@ export function activate(calendar) {
             end_date: endDateISO,
             exceptions: filteredException,
           };
+          // Remove the old end constraint to avoid conflict with new end_date
+          delete truncatedRec.end_count;
           await calendar.updateEvent(event.id, { recurrence: truncatedRec });
 
           // 2. Create new recurrence starting from this occurrence
@@ -108,32 +113,39 @@ export function activate(calendar) {
           const duration = new Date(event.end).getTime() - new Date(event.start).getTime();
           const occEnd = new Date(occDate.getTime() + duration);
 
-          const startingIndex = event.recurrence.starting_index ?? 1;
-          const expandedTitle = expandPlaceholders(
-            event.title,
-            recurrenceIndex,
-            startingIndex,
-            occDate
-          );
-
           // Keep exceptions from recurrenceDate onward
           const laterExceptions = (event.recurrence.exceptions || [])
             .filter(d => d >= recurrenceDate);
 
           const newRec = {
             ...event.recurrence,
-            starting_index: recurrenceIndex,
+            starting_index: splitIndex,
             exceptions: laterExceptions,
           };
-          // Remove end_type constraints from the new series
-          delete newRec.end_date;
-          delete newRec.end_count;
-          newRec.end_type = 'never';
+
+          // Adjust end condition for the new series
+          if (event.recurrence.end_type === 'count' && event.recurrence.end_count) {
+            // Calculate remaining occurrences after split point
+            const originalCount = event.recurrence.end_count;
+            const remainingCount = Math.max(1, originalCount - recurrenceIndex + 1);
+            newRec.end_count = remainingCount;
+            newRec.end_type = 'count';
+            delete newRec.end_date;
+          } else if (event.recurrence.end_type === 'date') {
+            // Keep the original end_date (it's still valid for the new series)
+            newRec.end_type = 'date';
+          } else {
+            // If original was 'never', new series is also 'never'
+            newRec.end_type = 'never';
+            delete newRec.end_date;
+            delete newRec.end_count;
+          }
 
           const { recurrence, id, created_at, updated_at, deleted_at, ...rest } = event;
           await calendar.addEvent({
             ...rest,
-            title: expandedTitle,
+            // Keep original title (with %d if present) so recurrence expansion works correctly
+            title: event.title,
             start: toLocalISO(occDate),
             end: toLocalISO(occEnd),
             recurrence: newRec,

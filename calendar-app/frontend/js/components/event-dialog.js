@@ -115,12 +115,10 @@ export function showEventDialog(event, defaults = {}, onDone) {
     const groupSelect = el('div', { class: 'form-group' }, [
       el('label', { textContent: 'Calendar group' }),
       el('select', { id: 'evt-group' },
-        [el('option', { value: '', textContent: '(none)' })].concat(
-          groups.map(g => el('option', { value: g.id, textContent: g.path || g.name }))
-        ),
+        groups.map(g => el('option', { value: g.id, textContent: g.path || g.name }))
       ),
     ]);
-    groupSelect.querySelector('select').value = formData.group_id || '';
+    groupSelect.querySelector('select').value = formData.group_id || LOCAL_GROUP_ID;
     body.appendChild(groupSelect);
   }
 
@@ -522,7 +520,7 @@ function collectFormValues(modal, formData) {
     start,
     end,
     duration_minutes,
-    group_id: modal.querySelector('#evt-group')?.value || null,
+    group_id: modal.querySelector('#evt-group')?.value || LOCAL_GROUP_ID,
     color: formData.color,
     description: modal.querySelector('#evt-desc').value,
     recurrence: formData.recurrence,
@@ -577,7 +575,7 @@ function snapshotForm(modal, formData) {
     in_allday_row: modal.querySelector('#evt-in-allday-row')?.checked ?? false,
     color: formData.color,
     description: modal.querySelector('#evt-desc')?.value ?? '',
-    group_id: modal.querySelector('#evt-group')?.value || null,
+    group_id: modal.querySelector('#evt-group')?.value || LOCAL_GROUP_ID,
     location: formData.location ?? '',
     web_link: formData.web_link ?? '',
   });

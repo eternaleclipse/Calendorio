@@ -41,6 +41,14 @@ function getDefaultConfigPath() {
   return path.join(os.homedir(), '.config', 'calendorio', 'config.json');
 }
 
+// ── Well-known IDs ───────────────────────────────────────────────────────────
+
+/**
+ * ID of the default "Local" group created on first install.
+ * Must stay in sync with LOCAL_GROUP_ID in frontend/js/consts.js.
+ */
+const LOCAL_GROUP_ID = 'local-default';
+
 // ── Data directory ───────────────────────────────────────────────────────────
 
 /** Environment variable that overrides the data directory. */
@@ -61,81 +69,121 @@ function getDefaultInitialConfig() {
 
 // ── Seed files ───────────────────────────────────────────────────────────────
 
-/** Data files seeded on first run (relative to dataDir). */
-const SEED_FILES = {
-  'events.json': JSON.stringify({
-    events: [],
-    version: DATA_VERSION,
-  }, null, 2),
+/**
+ * Build the welcome event seeded on first install.
+ * Start time is now (rounded to the minute), duration 15 minutes.
+ */
+function createWelcomeEvent() {
+  const now = new Date();
+  now.setSeconds(0, 0);
+  const pad = n => String(n).padStart(2, '0');
+  const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+  const endDate = new Date(now.getTime() + 15 * 60000);
+  const nowFull = new Date().toISOString();
 
-  'groups.json': JSON.stringify({
-    groups: [{
-      id: 'local-default',
-      name: 'Local',
-      parent_id: null,
-      path: 'Local',
-      default_color: '#4a9eff',
-      default_reminders: null,
-      sort_order: 0,
-      visible: true,
-    }],
-    version: DATA_VERSION,
-  }, null, 2),
+  return {
+    id: 'welcome-install',
+    title: 'Install Calendorio',
+    group_id: LOCAL_GROUP_ID,
+    start: fmt(now),
+    end: fmt(endDate),
+    duration_minutes: 15,
+    defined_by: ['start', 'duration'],
+    start_tz: null,
+    end_tz: null,
+    all_day: false,
+    color: null,
+    description: 'Welcome! Calendorio is now installed.',
+    location: null,
+    web_link: null,
+    reminders: null,
+    recurrence: null,
+    group_event_id: null,
+    is_break: false,
+    multi_day_display: 'inline',
+    extra_data: {},
+    created_at: nowFull,
+    updated_at: nowFull,
+  };
+}
 
-  'settings.json': JSON.stringify({
-    week_start_day: 0,
-    default_view: 'week',
-    day_start_hour: 7,
-    time_format: '24h',
-    saved_colors: [],
-    recent_colors: [],
-    version: DATA_VERSION,
-  }, null, 2),
+/**
+ * Returns data files to seed on first run (relative paths → JSON content).
+ * Called at runtime so the welcome event gets the actual install timestamp.
+ */
+function getSeedFiles() {
+  return {
+    'events.json': JSON.stringify({
+      events: [createWelcomeEvent()],
+      version: DATA_VERSION,
+    }, null, 2),
 
-  'deleted/events.json': JSON.stringify({
-    events: [],
-    version: DATA_VERSION,
-  }, null, 2),
+    'groups.json': JSON.stringify({
+      groups: [{
+        id: LOCAL_GROUP_ID,
+        name: 'Local',
+        parent_id: null,
+        path: 'Local',
+        default_color: '#4a9eff',
+        default_reminders: null,
+        sort_order: 0,
+        visible: true,
+      }],
+      version: DATA_VERSION,
+    }, null, 2),
 
-  'deleted/groups.json': JSON.stringify({
-    groups: [],
-    version: DATA_VERSION,
-  }, null, 2),
+    'settings.json': JSON.stringify({
+      week_start_day: 0,
+      default_view: 'week',
+      day_start_hour: 7,
+      time_format: '24h',
+      saved_colors: [],
+      recent_colors: [],
+      version: DATA_VERSION,
+    }, null, 2),
 
-  'extensions.json': JSON.stringify({
-    version: DATA_VERSION,
-    extensions: [
-      'search_panel',
-      'undo',
-      'command_palette',
-      'templates',
-      'refresh_watcher',
-      'event_modifiers',
-      'location_link',
-      'recurring_split',
-      'reminders',
-    ],
-  }, null, 2),
+    'deleted/events.json': JSON.stringify({
+      events: [],
+      version: DATA_VERSION,
+    }, null, 2),
 
-  'keyboard_shortcuts.json': JSON.stringify({
-    shortcuts: {},
-    version: DATA_VERSION,
-  }, null, 2),
-};
+    'deleted/groups.json': JSON.stringify({
+      groups: [],
+      version: DATA_VERSION,
+    }, null, 2),
 
-/** Data files monitored for external changes (relative to dataDir). */
-const DATA_FILES_TO_WATCH = ['events.json', 'groups.json', 'settings.json'];
+    'extensions.json': JSON.stringify({
+      version: DATA_VERSION,
+      extensions: [
+        'search_panel',
+        'undo',
+        'command_palette',
+        'templates',
+        'refresh_watcher',
+        'event_modifiers',
+        'location_link',
+        'recurring_split',
+        'reminders',
+      ],
+    }, null, 2),
+
+    'keyboard_shortcuts.json': JSON.stringify({
+      shortcuts: {},
+      version: DATA_VERSION,
+    }, null, 2),
+  };
+}
 
 // ── Exports ──────────────────────────────────────────────────────────────────
 
 module.exports = {
   APP_VERSION,
   DATA_VERSION,
+  LOCAL_GROUP_ID,
   getConfigCandidates,
   getDefaultConfigPath,
   DATA_DIR_ENV_VAR,
   getDefaultDataDir,
   getDefaultInitialConfig,
-  SEED_FILES,
-  DATA_FILES_TO_WATCH,
+  getSeedFiles,
 };

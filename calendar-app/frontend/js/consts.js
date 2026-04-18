@@ -9,7 +9,10 @@ export const APP_VERSION = '0.1.0';
 /** Data format version — bumped when the on-disk schema changes. */
 export const DATA_VERSION = 1;
 
-/** ID of the default "Local" group created on first install. */
+/**
+ * ID of the default "Local" group created on first install.
+ * Must stay in sync with LOCAL_GROUP_ID in utils/consts.js (Node/CommonJS side).
+ */
 export const LOCAL_GROUP_ID = 'local-default';
 
 export const DATA_FILES = {
@@ -64,7 +67,7 @@ export const INITIAL_DATA = {
  */
 export const DEFAULT_EVENT = {
   title: '',
-  group_id: null,
+  group_id: LOCAL_GROUP_ID,
   start: null,
   end: null,
   duration_minutes: null,
@@ -94,5 +97,3 @@ export const DEFAULT_GROUP = {
   visible: true,
 };
 
-/** File names watched for external changes, exported for extensions. */
-export const WATCHED_FILES = ['events.json', 'groups.json', 'settings.json'];

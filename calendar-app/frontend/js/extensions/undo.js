@@ -17,6 +17,7 @@
  * Settings keys consumed (from state.get('settings')):
  *   undo_persist        boolean  — persist undo stack across restarts (future)
  *   undo_age_prompt_minutes  number  — minutes before prompting (default 2)
+ *   max_undo_stack           number  — maximum undo stack size (default 1000)
  */
 
 import { el } from '../util/dom.js';
@@ -24,9 +25,10 @@ import { el } from '../util/dom.js';
 // Sentinel to skip recording while undo/redo is performing its own operations
 let skipRecording = false;
 
-const MAX_UNDO = 100;
-
 export function activate(calendar) {
+  function getMaxUndo() {
+    return calendar.getState('settings')?.max_undo_stack ?? 1000;
+  }
   /** @type {Array<UndoEntry>} */
   const undoStack = [];
   /** @type {Array<UndoEntry>} */
@@ -159,7 +161,7 @@ export function activate(calendar) {
         calendar.emit('softUndo:navigate', { date: prevDate, view: prevView });
       },
     });
-    if (softStack.length > MAX_UNDO) softStack.shift();
+    if (softStack.length > getMaxUndo()) softStack.shift();
   });
 
   calendar.subscribe('currentView', (view) => {
@@ -174,7 +176,7 @@ export function activate(calendar) {
         calendar.emit('softUndo:navigate', { date: prevDate, view: prevView });
       },
     });
-    if (softStack.length > MAX_UNDO) softStack.shift();
+    if (softStack.length > getMaxUndo()) softStack.shift();
   });
 
   calendar.subscribe('selectedEventId', (id) => {
@@ -187,7 +189,7 @@ export function activate(calendar) {
       timestamp: Date.now(),
       undo: () => { calendar.emit('softUndo:select', { id: prevId }); },
     });
-    if (softStack.length > MAX_UNDO) softStack.shift();
+    if (softStack.length > getMaxUndo()) softStack.shift();
   });
 
   // ── Actions ──
@@ -239,7 +241,7 @@ export function activate(calendar) {
 
   function pushUndo(entry) {
     undoStack.push(entry);
-    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    if (undoStack.length > getMaxUndo()) undoStack.shift();
     updateButtons();
   }
 

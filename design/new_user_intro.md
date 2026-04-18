@@ -354,7 +354,7 @@ Supports formats: `:YYYY-MM-DD`, `:YYYY/MM/DD`, `:YYYY.MM.DD`, `:YYYYMMDD`, `:YY
 **Features:**
 - A notification after each undo/redo of what was undone/redone
 - A prompt for "are you sure you wish to undo [this] from [this long ago]?" for undoing actions older than a configurable threshold (default 2 minutes)
-- Max 100 entries
+- Max undo stack size configurable in Settings (default 1,000)
 - Optional setting: persistently store `undo_stack.json` across restarts.
 
 ---

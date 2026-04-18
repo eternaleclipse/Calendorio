@@ -234,6 +234,18 @@ export function showSettingsDialog(onDone) {
     dateSepSelect,
   ]));
 
+  // Max undo stack
+  const maxUndoInput = el('input', {
+    type: 'number', id: 'set-max-undo',
+    value: String(settings.max_undo_stack ?? 1000),
+    min: '10', max: '100000',
+    style: { width: '100px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Max undo stack size' }),
+    maxUndoInput,
+  ]));
+
   // ── Logging tab ──
 
   // Log level
@@ -314,6 +326,7 @@ export function showSettingsDialog(onDone) {
       break_display: breakDisplaySelect.value,
       date_format_order: dateOrderSelect.value,
       date_format_sep: dateSepSelect.value,
+      max_undo_stack: Math.max(10, parseInt(maxUndoInput.value) || 1000),
       log_level: logLevelSelect.value,
       log_dir: logDirInput.value.trim() || 'logs',
     };

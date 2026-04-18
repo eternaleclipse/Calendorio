@@ -106,7 +106,7 @@ calendar.subscribe('currentView', (view) => { ... });
 
 **Useful state keys**: `events`, `groups`, `settings`, `currentDate`, `currentView`, `selectedEventId`, `ndayCount`.
 
-Settings consumed by the core and built-in extensions include: `week_start_day`, `date_format_order`, `date_format_sep`, `undo_age_prompt_minutes`, `undo_persist`.
+Settings consumed by the core and built-in extensions include: `week_start_day`, `date_format_order`, `date_format_sep`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`.
 
 ---
 

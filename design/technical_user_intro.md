@@ -55,6 +55,7 @@ Configure how the app looks and behaves:
   - (boolean): Should show event title on every segment
 - **Undo**:
   - (minutes): select how old "undo actions" should be before a prompt is given for "are you sure you wish to undo?".
+  - (integer): max undo stack size (default 1,000)
   - (boolean): should save undo-stack across restarts
 - **Logging**: (see Logging section below)
   - Log level

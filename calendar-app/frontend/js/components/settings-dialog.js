@@ -155,7 +155,17 @@ export function showSettingsDialog(onDone) {
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       saveLastViewCheck,
-      el('span', { textContent: 'Restore last view and date on startup' }),
+      el('span', { textContent: 'Restore last view on startup' }),
+    ]),
+  ]));
+
+  // Save last date
+  const saveLastDateCheck = el('input', { type: 'checkbox', id: 'set-save-last-date' });
+  saveLastDateCheck.checked = settings.save_last_date || false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      saveLastDateCheck,
+      el('span', { textContent: 'Restore last selected day on startup' }),
     ]),
   ]));
 
@@ -297,6 +307,7 @@ export function showSettingsDialog(onDone) {
       free_scroll: freeScrollCheck.checked,
       rtl_day_order: rtlDayCheck.checked,
       save_last_view: saveLastViewCheck.checked,
+      save_last_date: saveLastDateCheck.checked,
       duplicate_suffix_copy: dupSuffixCheck.checked,
       confirm_delete: confirmDeleteCheck.checked,
       show_timezone_selector: tzSelectorCheck.checked,

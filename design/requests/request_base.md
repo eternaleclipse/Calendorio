@@ -7,4 +7,4 @@ We're here to make the entire code-base better. Not to solve one simple thing, a
 
 I have a few ideas for new features!
 Let's up our design!
-
+Let's squash some bugs!

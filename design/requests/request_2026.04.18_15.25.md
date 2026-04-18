@@ -25,3 +25,8 @@ Yep, it's working! Amazing!
 - make sure to update the extensions API, or the new_user_intro documents, if relevant.
 - I don't like the patch we added to `calendar-app/preload.js`. Note how clean and simple and pretty that file was before. Can't we move that patch to the log-ops.js file? Some "init log" function?
 - Is there a way to add a message to electron's "> calendorio@0.1.0 start", "> electron ." messages, a "now using log <full file path>"
+
+--------
+
+- It would be nice to add a separator between different runs. It may be a few empty lines, or a `log("-----------")`
+- the `npm` message doesn't appear. It doesn't show the "logging to ...".

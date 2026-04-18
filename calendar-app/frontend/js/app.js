@@ -3,6 +3,8 @@ import { batchSet, get, set, subscribe } from './state.js';
 import * as keyboard from './keyboard.js';
 import { bus } from './util/event-bus.js';
 import { showToast } from './util/toast.js';
+import { log, initLogger, setupBusLogging, captureGlobalErrors } from './util/logger.js';
+import { APP_VERSION } from './consts.js';
 import { createHeaderBar } from './components/header-bar.js';
 import { createGroupPanel } from './components/group-panel.js';
 import { renderView, refreshView, setHeaderBar } from './core/view-manager.js';
@@ -57,22 +59,26 @@ const viewCallbacks = createViewCallbacks({ reloadAndRefresh, renderView: doRend
 
 async function loadAllExtensions() {
   const extUrls = window.storageBackend?.getExtensionUrls?.() ?? [];
+  const loaded = [];
   const failed = [];
 
   for (const { entry, url } of extUrls) {
     try {
       const mod = await import(url);
       loadExtension(mod, entry);
+      loaded.push(entry);
     } catch (e) {
-      console.error(`[extensions] Failed to load "${entry}": ${e.message}`);
-      console.error(e.stack || e);
+      log.error(`Extension failed to load: "${entry}" — ${e.message}`);
+      if (e.stack) log.error(`Stack: ${e.stack}`);
       failed.push(entry);
     }
   }
 
+  log.info(`Loaded ${loaded.length} extension(s): ${loaded.join(', ') || '(none)'}`);
   if (failed.length > 0) {
+    log.warn(`Failed extension(s): ${failed.join(', ')}`);
     showToast(
-      `Failed to load extension(s): ${failed.join(', ')}. Check the console for details.`,
+      `Failed to load extension(s): ${failed.join(', ')}. Check the logs for details.`,
       { type: 'warn', duration: 10000 }
     );
   }
@@ -81,6 +87,9 @@ async function loadAllExtensions() {
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 async function init() {
+  // Capture global errors as early as possible
+  captureGlobalErrors();
+
   // Set platform class on <html> for platform-specific CSS
   const platform = window.storageBackend?.getPlatform?.() ?? 'unknown';
   document.documentElement.dataset.platform = platform;
@@ -89,6 +98,12 @@ async function init() {
 
   const data = await load();
   const s = data.settings;
+
+  // Initialize logger from settings (preload already started writing to the log file,
+  // this sets the correct level for the renderer side)
+  initLogger(s);
+  log.info(`Calendorio v${APP_VERSION} starting — platform: ${platform}`);
+  log.info(`Data loaded: ${data.events.length} events, ${data.groups.length} groups`);
 
   const restoredView = s.save_last_view && s.last_view ? s.last_view : (s.default_view || 'week');
   const restoredDate = s.save_last_date && s.last_date ? new Date(s.last_date) : new Date();
@@ -136,6 +151,9 @@ async function init() {
   // Start file watcher for external changes (e.g. Syncthing).
   // Extensions register callbacks via calendar.onExternalChange().
   startWatching();
+
+  // Auto-log bus events now that extensions are loaded
+  setupBusLogging(bus);
 
   // Header bar
   const headerBar = createHeaderBar(document.getElementById('header-bar'), {
@@ -228,7 +246,8 @@ async function init() {
 
 // Start the app
 init().catch(err => {
-  console.error('Failed to initialize calendar app:', err);
+  log.error(`Failed to initialize: ${err.message}`);
+  if (err.stack) log.error(`Stack: ${err.stack}`);
   document.body.innerHTML = `<div style="padding:40px;color:#ef4444;">
     <h1>Failed to start</h1>
     <pre>${err.message}\n${err.stack}</pre>

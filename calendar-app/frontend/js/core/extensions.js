@@ -45,13 +45,14 @@
  * ## Example extension
  *
  *   export function activate(calendar) {
+ *     const log = calendar.createLogger('myExt');
  *     calendar.registerAction('myExt.doThing', {
  *       name: 'Do Thing', category: 'My Extension',
  *       defaults: ['Ctrl+Shift+T'],
  *       handler: () => calendar.showToast('Did the thing!'),
  *     });
  *     const off = calendar.on('event:created', ({ event }) => {
- *       console.log('New event:', event.title);
+ *       log.info('New event:', event.title);
  *     });
  *     // off() to unsubscribe
  *     calendar.addEventBlockDecorator((el, event) => {
@@ -69,6 +70,7 @@ import { registerView } from './view-manager.js';
 import { addEventBlockDecorator } from '../components/event-block.js';
 import { selectEvent } from './selection.js';
 import { showEventDialog } from '../components/event-dialog.js';
+import { createLogger } from '../util/logger.js';
 
 const loadedExtensions = [];
 const headerWidgets = [];
@@ -179,6 +181,14 @@ export function createExtensionAPI() {
      * @param {function(HTMLElement, Object, {color: string}): void} fn
      */
     addEventBlockDecorator: (fn) => addEventBlockDecorator(fn),
+
+    // ── Logging ──
+    /**
+     * Create a logger scoped to an extension name.
+     * Returns { info, warn, error, debug } — each writes to the log file + console.
+     * @param {string} name - Extension/module name shown in log lines
+     */
+    createLogger: (name) => createLogger(name),
   };
 }
 

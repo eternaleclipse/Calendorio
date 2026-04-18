@@ -16,6 +16,7 @@ import { getSeedFiles } from './consts.js';
 export function initializeDataDir(dataDir) {
   fs.mkdirSync(dataDir, { recursive: true });
   fs.mkdirSync(path.join(dataDir, 'deleted'), { recursive: true });
+  fs.mkdirSync(path.join(dataDir, 'logs'), { recursive: true });
 
   for (const [file, content] of Object.entries(getSeedFiles())) {
     const filePath = path.join(dataDir, file);

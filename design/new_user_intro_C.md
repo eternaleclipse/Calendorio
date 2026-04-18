@@ -361,6 +361,7 @@ Configure how the app looks and behaves:
 - **Duplicates**: Add "(copy)" suffix on duplicate
 - **Breaks**: Display as title or time-only per segment
 - **Undo**: Stack age prompt threshold, persistence across restarts
+- **Logging**: Log level and log directory (see Logging section below)
 - **Extensions**: View all loaded extensions (name and status)
 
 ### Keyboard Shortcuts
@@ -411,7 +412,32 @@ Useful for:
 - **Base app**: Slim core with hooks
 - **Built-in extensions**: undo/redo, command palette, search panel, refresh watcher, event modifiers, location_link, recurring_split, reminders
 - **User extensions**: Can add custom extensions by editing `extensions.json` in data directory
-- Extension API: bus events, action registration, DOM manipulation, storage hooks
+- Extension API: bus events, action registration, DOM manipulation, storage hooks, logging
+
+### Logging
+
+Calendorio writes structured logs to daily files (`calendorio-YYYY-MM-DD.log`) in a configurable directory.
+
+**Log levels** (configurable in Settings > Logging):
+
+| Level | What gets logged |
+|-------|-----------------|
+| Off | Nothing |
+| Minimal | App startup, loaded extensions, shutdown |
+| Normal (default) | + Event create/edit/delete, navigation, undo/redo |
+| Verbose | + Event data details, file I/O, popup open/close |
+| Debug | + All bus events with full data |
+
+Errors and crashes are always logged regardless of level (unless Off).
+
+**Configuration:**
+- **Log level**: Settings > Logging > Log level
+- **Log directory**: Settings > Logging > Log directory (relative to data dir, or absolute path; default: `logs/`)
+- Level changes take effect immediately; directory changes apply on next restart
+
+**For extension authors:**
+- Use `calendar.createLogger('my-ext')` to get a scoped logger
+- Returns `{ info, warn, error, debug }` — each writes to the log file and console
 
 ---
 

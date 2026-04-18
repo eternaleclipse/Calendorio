@@ -357,6 +357,16 @@ All split operations are undo-able (wrapped in `beginUndoGroup / endUndoGroup`).
 - `eventDialog:saving` — fired in the save button handler, after `collectFormValues()`.
   Extensions receive `{ event, changes, modal, formData, isNew }` (mutable `changes` object) and can add fields to be saved.
 
+## Logging
+
+39. **Structured logging.** The app writes structured logs to daily files (`calendorio-YYYY-MM-DD.log`) in a configurable directory (default: `<data_dir>/logs/`).
+- Five levels: `off`, `minimal`, `normal` (default), `verbose`, `debug`. Errors always logged unless `off`.
+- Backend (`utils/log-ops.js`): append-only file I/O exposed via `storageBackend.appendLog()`.
+- Frontend (`util/logger.js`): `createLogger(module)` returns `{ info, warn, error, debug }`.
+- Bus events are auto-logged via `bus.onAny()` — no need to add log calls in every module.
+- Extensions use `calendar.createLogger(name)` for scoped logging.
+- Settings: `log_level` and `log_dir` in `settings.json`, editable in Settings > Logging tab.
+
 ## Not in Scope (Explicitly Deferred)
 
 - No accounts, no authentication, no multi-user

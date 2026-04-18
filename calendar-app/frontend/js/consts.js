@@ -44,6 +44,8 @@ export const INITIAL_DATA = {
     rtl_day_order: false,
     save_last_view: true,
     save_last_date: false,
+    log_level: 'normal',
+    log_dir: 'logs',
     version: DATA_VERSION,
   }),
   deletedEvents:      () => ({ events: [], version: DATA_VERSION }),

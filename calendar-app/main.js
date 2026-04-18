@@ -2,7 +2,8 @@ import { app, BrowserWindow, Menu } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { handleCli } from './utils/cli.js';
-import { initConfig } from './utils/config.js';
+import { initConfig, resolveDataDir } from './utils/config.js';
+import { resolveLogFilePath } from './utils/log-ops.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -10,6 +11,9 @@ handleCli();
 
 function createWindow() {
   const config = initConfig();
+
+  console.log(`Logging to ${resolveLogFilePath(resolveDataDir(config))}`);
+
   const win = new BrowserWindow({
     title: 'Calendorio',
     width: config.window_width || 1200,

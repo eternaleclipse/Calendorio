@@ -6,6 +6,7 @@ import { readFile, writeFileAtomic } from './utils/file-ops.js';
 import { startWatching, onFileChanged, removeFileChangedListener } from './utils/watcher.js';
 import { getExtensionUrls } from './utils/extensions-loader.js';
 import { notify } from './utils/platform-notify.js';
+import { initLog, appendLog } from './utils/log-ops.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -14,6 +15,7 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const config = initConfig();
 const dataDir = resolveDataDir(config);
 initializeDataDir(dataDir);
+initLog(dataDir);
 
 // ── contextBridge ─────────────────────────────────────────────────────────────
 
@@ -51,4 +53,7 @@ contextBridge.exposeInMainWorld('storageBackend', {
 
   // Notifications
   notify,
+
+  // Logging
+  appendLog,
 });

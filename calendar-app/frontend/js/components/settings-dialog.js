@@ -7,6 +7,7 @@ import { openModal } from './modal.js';
 import { get, set } from '../state.js';
 import { saveSettings } from '../storage.js';
 import { getLoadedExtensions } from '../core/extensions.js';
+import { setLevel } from '../util/logger.js';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -26,6 +27,7 @@ export function showSettingsDialog(onDone) {
   // ── Tab bar ──
   const tabBar = el('div', { class: 'modal-tabs' });
   const generalPanel = el('div', { class: 'modal-tab-panel active' });
+  const loggingPanel = el('div', { class: 'modal-tab-panel' });
   const extensionsPanel = el('div', { class: 'modal-tab-panel' });
 
   function makeTabBtn(label, panel) {
@@ -42,9 +44,11 @@ export function showSettingsDialog(onDone) {
   const generalTabBtn = makeTabBtn('General', generalPanel);
   generalTabBtn.classList.add('active');
   tabBar.appendChild(generalTabBtn);
+  tabBar.appendChild(makeTabBtn('Logging', loggingPanel));
   tabBar.appendChild(makeTabBtn('Extensions', extensionsPanel));
   body.appendChild(tabBar);
   body.appendChild(generalPanel);
+  body.appendChild(loggingPanel);
   body.appendChild(extensionsPanel);
 
   // ── General tab ──
@@ -220,6 +224,44 @@ export function showSettingsDialog(onDone) {
     dateSepSelect,
   ]));
 
+  // ── Logging tab ──
+
+  // Log level
+  const logLevelSelect = el('select', { id: 'set-log-level' }, [
+    el('option', { value: 'off', textContent: 'Off — no logging' }),
+    el('option', { value: 'minimal', textContent: 'Minimal — startup, extensions' }),
+    el('option', { value: 'normal', textContent: 'Normal — + event actions, navigation' }),
+    el('option', { value: 'verbose', textContent: 'Verbose — + details, file I/O' }),
+    el('option', { value: 'debug', textContent: 'Debug — everything' }),
+  ]);
+  logLevelSelect.value = settings.log_level || 'normal';
+  loggingPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Log level' }),
+    logLevelSelect,
+  ]));
+
+  // Log directory
+  const logDirInput = el('input', {
+    type: 'text', id: 'set-log-dir',
+    value: settings.log_dir || 'logs',
+    style: { width: '100%' },
+    placeholder: 'Relative to data dir, or absolute path',
+  });
+  loggingPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Log directory' }),
+    logDirInput,
+  ]));
+
+  // Help text
+  loggingPanel.appendChild(el('div', {
+    class: 'form-group',
+    style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)', lineHeight: '1.4' },
+  }, [
+    el('p', { textContent: 'Log files are named calendorio-YYYY-MM-DD.log (one per day).' }),
+    el('p', { textContent: 'Relative paths are resolved from the data directory. Use an absolute path to write logs elsewhere.' }),
+    el('p', { textContent: 'Changes to log directory take effect on next restart. Level changes take effect immediately.' }),
+  ]));
+
   // ── Extensions tab ──
 
   const loadedExts = getLoadedExtensions();
@@ -261,12 +303,15 @@ export function showSettingsDialog(onDone) {
       break_display: breakDisplaySelect.value,
       date_format_order: dateOrderSelect.value,
       date_format_sep: dateSepSelect.value,
+      log_level: logLevelSelect.value,
+      log_dir: logDirInput.value.trim() || 'logs',
     };
 
     try {
       await saveSettings(updated);
       set('settings', updated);
       set('ndayCount', updated.nday_count);
+      setLevel(updated.log_level);
       close();
       onDone?.();
     } catch (err) {

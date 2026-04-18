@@ -20,7 +20,6 @@ export function showSettingsDialog(onDone) {
   const { modal, body, close } = openModal({
     title: 'Settings',
     style: { width: '420px' },
-    enterSubmits: true,
     toggleAction: 'ui.settings',
   });
 

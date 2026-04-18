@@ -18,7 +18,6 @@ export function showTrashDialog(onDone) {
   const { modal, body, close } = openModal({
     title: 'Trash',
     style: { width: '500px', maxHeight: '85vh' },
-    enterSubmits: true,
     searchable: {
       placeholder: 'Filter trash… (Ctrl+F)',
       onFilter(q) { filterQuery = q; renderTrashItems(); },

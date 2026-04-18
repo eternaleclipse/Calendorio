@@ -26,7 +26,6 @@ export function showEventDialog(event, defaults = {}, onDone) {
 
   const { modal, body, close, tryClose } = openModal({
     title: isNew ? 'New Event' : 'Edit Event',
-    enterSubmits: true,
     onBeforeClose() {
       if (hasChanges()) {
         if (!confirm('Discard unsaved changes?')) return false;

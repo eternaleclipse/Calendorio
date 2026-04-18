@@ -20,7 +20,7 @@ import { eventToCombo, getShortcuts } from '../keyboard.js';
  * @param {function} [opts.onBeforeClose] - return false to prevent close (e.g. discard confirm)
  * @param {function} [opts.onClose] - called after the modal is closed
  * @param {function} [opts.onKeyDown] - extra keydown handler (called before Escape check)
- * @param {boolean} [opts.enterSubmits] - Enter clicks .btn-primary (skips textarea/select/button/search)
+ * @param {boolean} [opts.enterSubmits=true] - Enter clicks .btn-primary (skips textarea/select/button/search)
  * @param {Object} [opts.searchable] - adds a filter input at the top of body
  * @param {string} [opts.searchable.placeholder] - placeholder text for the search input
  * @param {function} [opts.searchable.onFilter] - called with the trimmed lowercase query
@@ -102,7 +102,7 @@ export function openModal(opts = {}) {
       return;
     }
     // Enter → submit (click .btn-primary)
-    if (opts.enterSubmits && e.key === 'Enter') {
+    if (opts.enterSubmits !== false && e.key === 'Enter') {
       const tag = e.target.tagName;
       if (tag !== 'TEXTAREA' && tag !== 'SELECT' && tag !== 'BUTTON' && e.target !== searchInput) {
         e.preventDefault();

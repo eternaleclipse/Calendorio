@@ -16,7 +16,6 @@ export function showShortcutsDialog(onClose) {
     title: 'Keyboard Shortcuts',
     className: 'shortcuts-modal',
     style: { maxHeight: '85vh' },
-    enterSubmits: true,
     toggleAction: 'ui.shortcuts',
     searchable: {
       placeholder: 'Filter shortcuts...',

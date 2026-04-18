@@ -43,7 +43,7 @@ function hashId(str) {
 
 // ── Dialog UI ──
 
-function buildReminderUI(formData) {
+function buildReminderUI(formData, isNew = false) {
   const container = el('div', { class: 'form-group', style: { borderTop: '1px solid var(--color-border)', paddingTop: '12px', marginTop: '8px' } });
   container.appendChild(el('label', { textContent: 'Reminders', style: { marginBottom: '8px', display: 'block' } }));
 
@@ -99,6 +99,7 @@ function buildReminderUI(formData) {
 
   // Inherit toggle
   inheritCheckbox.addEventListener('change', () => {
+    if (isNew) formData._touched?.add('reminders');
     if (inheritCheckbox.checked) {
       formData.reminders = null;
       listContainer.style.display = 'none';
@@ -267,14 +268,26 @@ function resolveEventReminders(event, groups) {
 export function activate(calendar) {
   // Dialog UI
   calendar.on('eventDialog:opened', ({ event, modal, formData, isNew }) => {
-    formData.reminders = event?.reminders ?? null;
+    // For existing events, use the event's reminders.
+    // For new events, formData.reminders is already set to null (inherit) by buildFormData.
+    if (event) formData.reminders = event.reminders ?? null;
 
     // Find the description group to insert after
     const descGroup = modal?.querySelector('#evt-desc')?.closest('.form-group');
     if (descGroup) {
-      const reminderUI = buildReminderUI(formData);
+      const reminderUI = buildReminderUI(formData, isNew);
       descGroup.insertAdjacentElement('afterend', reminderUI);
     }
+  });
+
+  // When the group changes and reminders aren't touched, reset the UI to "inherit"
+  calendar.on('eventDialog:groupChanged', ({ modal, formData }) => {
+    // formData.reminders is already reset to null by the dialog's group-change handler.
+    // Just update the UI: check the inherit checkbox and hide the list.
+    const inheritCb = modal?.querySelector('#evt-reminders-inherit');
+    const listContainer = modal?.querySelector('#evt-reminders-list');
+    if (inheritCb) inheritCb.checked = true;
+    if (listContainer) listContainer.style.display = 'none';
   });
 
   // Save reminders

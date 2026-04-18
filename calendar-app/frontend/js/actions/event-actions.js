@@ -167,8 +167,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     handler: () => {
       const start = new Date();
       start.setMinutes(Math.round(start.getMinutes() / 15) * 15, 0, 0);
-      const end = new Date(start.getTime() + 60 * 60000);
-      showEventDialog(null, { start, end }, () => reloadAndRefresh());
+      showEventDialog(null, { start }, () => reloadAndRefresh());
     },
   });
   keyboard.registerAction('event.edit', {
@@ -293,8 +292,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
       const now = new Date();
       const start = new Date(day);
       start.setHours(now.getHours(), Math.round(now.getMinutes() / 15) * 15, 0, 0);
-      const end = new Date(start.getTime() + 60 * 60000);
-      showEventDialog(null, { start, end }, () => reloadAndRefresh());
+      showEventDialog(null, { start }, () => reloadAndRefresh());
     },
   });
 

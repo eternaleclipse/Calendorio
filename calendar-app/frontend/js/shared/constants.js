@@ -13,6 +13,9 @@ export const DATA_VERSION = 1;
 /** ID of the default "Local" group created on first install. */
 export const LOCAL_GROUP_ID = 'local-default';
 
+/** Display name / path of the default "Local" group. */
+export const LOCAL_GROUP_NAME = 'Local';
+
 /**
  * Named constants for the event defined_by field
  * (which two of start / end / duration are authoritative).

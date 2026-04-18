@@ -64,6 +64,7 @@ A power-user's local calendar app with full keyboard control and extensible arch
   - **Right-click on empty space** (in time grid):
     - New event here
     - New all-day event
+  - New events inherit duration, color, and reminders from the selected calendar group's defaults. Changing the calendar group in the dialog updates these automatically — unless you've already manually edited them.
 - **Event Editing**:
   - With an event selected, **press `Enter` or `e`**.
   - **Left click on an event**.
@@ -151,6 +152,7 @@ Currently supported views:
 - Create multiple calendars (e.g., "Personal", "Work", "Health")
 - Each calendar has its own default values
   - color
+  - event duration
   - reminder settings
 - Calendars behave in a folder-like structure.
   - For example, you can have a parent calendar "Health", and child calendars "Health/Sport", "Health/Cooking", etc.

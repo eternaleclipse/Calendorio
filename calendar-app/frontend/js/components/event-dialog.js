@@ -7,7 +7,7 @@ import { createColorPicker } from './color-picker.js';
 import { createTimePicker } from './time-picker.js';
 import { buildRecurrenceUI } from './recurrence-ui.js';
 import { LOCAL_GROUP_ID, DEFINED_BY } from '../consts.js';
-import { get } from '../state.js';
+import { get, resolveGroupDuration } from '../state.js';
 import { deleteEvent, addEvent, updateEvent } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { selectEvent } from '../core/selection.js';
@@ -88,14 +88,15 @@ export function showEventDialog(event, defaults = {}, onDone) {
 
   // ── Time inputs ──
   const timeRow = el('div', { class: 'form-row', id: 'evt-time-row' });
-  buildTimeFields(timeRow, formData.defined_by, formData);
+  buildTimeFields(timeRow, formData.defined_by, formData, isNew ? formData._touched : null);
   body.appendChild(timeRow);
 
-  // Wire radio changes
+  // Wire radio changes — also mark time as touched
   for (const radio of modal.querySelectorAll('input[name="defined-by"]')) {
     radio.addEventListener('change', () => {
+      if (isNew) formData._touched?.add('time');
       syncFormDataFromInputs(modal, formData);
-      buildTimeFields(timeRow, getDefinedBy(modal), formData);
+      buildTimeFields(timeRow, getDefinedBy(modal), formData, isNew ? formData._touched : null);
     });
   }
 
@@ -123,17 +124,61 @@ export function showEventDialog(event, defaults = {}, onDone) {
   }
 
   // ── Color picker ──
-  const currentGroup = groups.find(g => g.id === formData.group_id);
+  let currentGroup = groups.find(g => g.id === formData.group_id);
   const colorGroup = el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Color' }),
   ]);
-  colorGroup.appendChild(createColorPicker({
-    currentColor: formData.color,
-    allowInherit: true,
-    groupColor: currentGroup?.default_color || null,
-    onChange: (c) => { formData.color = c; },
-  }));
+  function rebuildColorPicker() {
+    // Remove old picker, keep the <label>
+    const oldPicker = colorGroup.querySelector('.color-picker');
+    if (oldPicker) oldPicker.remove();
+    colorGroup.appendChild(createColorPicker({
+      currentColor: formData.color,
+      allowInherit: true,
+      groupColor: currentGroup?.default_color || null,
+      onChange: (c) => {
+        formData.color = c;
+        if (isNew) formData._touched?.add('color');
+      },
+    }));
+  }
+  rebuildColorPicker();
   body.appendChild(colorGroup);
+
+  // ── Group change → update inheritable defaults ──
+  if (isNew) {
+    const groupSelectEl = modal.querySelector('#evt-group');
+    groupSelectEl?.addEventListener('change', () => {
+      const newGroupId = groupSelectEl.value;
+      formData.group_id = newGroupId;
+      currentGroup = groups.find(g => g.id === newGroupId);
+
+      // Color: reset to inherit unless user explicitly chose one
+      if (!formData._touched?.has('color')) {
+        formData.color = null;
+        rebuildColorPicker();
+      }
+
+      // Duration: update unless user manually edited time fields
+      if (!formData._touched?.has('time') && !formData._touched?.has('duration')) {
+        const newDur = resolveGroupDuration(newGroupId);
+        formData.duration_minutes = newDur;
+        // Recompute end from start + new duration
+        if (formData.start) {
+          formData.end = toLocalISO(new Date(new Date(formData.start).getTime() + newDur * 60000));
+        }
+        // Rebuild time fields to reflect new values
+        syncFormDataFromInputs(modal, formData);
+        buildTimeFields(timeRow, getDefinedBy(modal), formData);
+      }
+
+      // Reminders: reset to inherit unless user explicitly set them
+      if (!formData._touched?.has('reminders')) {
+        formData.reminders = null;
+        bus.emit('eventDialog:groupChanged', { modal, formData, groupId: newGroupId });
+      }
+    });
+  }
 
   // ── Description ──
   body.appendChild(el('div', { class: 'form-group' }, [
@@ -168,7 +213,11 @@ export function showEventDialog(event, defaults = {}, onDone) {
 
 function buildFormData(event, defaults, groups) {
   if (!event) {
-    let startDate, endDate, definedBy;
+    const groupId = defaults.group_id !== undefined
+      ? defaults.group_id
+      : (groups.find(g => g.id === LOCAL_GROUP_ID)?.id ?? groups[0]?.id ?? null);
+
+    let startDate, endDate, definedBy, durationMinutes;
     if (defaults.all_day) {
       // All-day event defaults: start=00:00, end=23:59, defined by start+end
       startDate = defaults.start ? new Date(defaults.start) : new Date();
@@ -176,22 +225,37 @@ function buildFormData(event, defaults, groups) {
       endDate = defaults.end ? new Date(defaults.end) : new Date(startDate);
       endDate.setHours(23, 59, 59, 999);
       definedBy = defaults.defined_by || DEFINED_BY.START_END;
+      durationMinutes = defaults.duration_minutes || Math.round((endDate - startDate) / 60000);
     } else {
       startDate = defaults.start ? new Date(defaults.start) : new Date();
-      endDate = defaults.end ? new Date(defaults.end) : new Date(startDate.getTime() + 60 * 60000);
+      // Resolve duration from explicit default → group default → 60
+      durationMinutes = defaults.duration_minutes || resolveGroupDuration(groupId);
       definedBy = defaults.defined_by || DEFINED_BY.START_DURATION;
+      endDate = defaults.end ? new Date(defaults.end) : new Date(startDate.getTime() + durationMinutes * 60000);
     }
+
+    // Track which inheritable fields the caller explicitly set (vs. resolved
+    // from the group).  The dialog uses this to decide whether a group change
+    // should overwrite the value.
+    const _touched = new Set();
+    if (defaults.duration_minutes != null) _touched.add('duration');
+    if (defaults.color !== undefined)      _touched.add('color');
+    if (defaults.reminders !== undefined)  _touched.add('reminders');
+    if (defaults.defined_by != null)       _touched.add('time');
+    if (defaults.end != null && !defaults.all_day) _touched.add('time');
+
     return {
       title: defaults.title || '',
-      group_id: defaults.group_id !== undefined ? defaults.group_id : (groups.find(g => g.id === LOCAL_GROUP_ID)?.id ?? groups[0]?.id ?? null),
+      group_id: groupId,
       start: toLocalISO(startDate),
       end: toLocalISO(endDate),
-      duration_minutes: defaults.duration_minutes || 60,
+      duration_minutes: durationMinutes,
       defined_by: definedBy,
       all_day: defaults.all_day || false,
       is_break: defaults.is_break || false,
       color: defaults.color !== undefined ? defaults.color : null,
       description: defaults.description || '',
+      reminders: defaults.reminders !== undefined ? defaults.reminders : null,
       recurrence: defaults.recurrence ? { ...defaults.recurrence } : null,
       uncertain: defaults.uncertain || false,
       background: defaults.background || false,
@@ -200,6 +264,7 @@ function buildFormData(event, defaults, groups) {
       in_allday_row: defaults.in_allday_row || false,
       location: defaults.location || '',
       web_link: defaults.web_link || '',
+      _touched,
     };
   }
   const resolved = resolveTime(event);
@@ -255,14 +320,14 @@ function buildTimezoneSelect(id, currentValue) {
   return select;
 }
 
-function buildTimeFields(container, db, formData) {
+function buildTimeFields(container, db, formData, touched) {
   clearChildren(container);
   const showTz = get('settings')?.show_timezone_selector || false;
   if (db.includes('start')) {
     const startPicker = createTimePicker({
       value: formData.start,
       id: 'evt-start',
-      onChange: (val) => { formData.start = val; },
+      onChange: (val) => { formData.start = val; touched?.add('time'); },
     });
     const group = el('div', { class: 'form-group' }, [el('label', { textContent: 'Start' })]);
     group.appendChild(startPicker);
@@ -273,7 +338,7 @@ function buildTimeFields(container, db, formData) {
     const endPicker = createTimePicker({
       value: formData.end,
       id: 'evt-end',
-      onChange: (val) => { formData.end = val; },
+      onChange: (val) => { formData.end = val; touched?.add('time'); },
     });
     const group = el('div', { class: 'form-group' }, [el('label', { textContent: 'End' })]);
     group.appendChild(endPicker);
@@ -286,9 +351,13 @@ function buildTimeFields(container, db, formData) {
     const mins = totalMin % 60;
     const durH = el('input', { type: 'number', id: 'evt-dur-h', value: String(hrs), min: '0', style: { width: '60px' } });
     const durM = el('input', { type: 'number', id: 'evt-dur-m', value: String(mins), min: '0', style: { width: '60px' } });
+    const markDurationTouched = () => { touched?.add('duration'); };
+    durH.addEventListener('input', markDurationTouched);
+    durM.addEventListener('input', markDurationTouched);
     durM.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowUp') {
         e.preventDefault();
+        touched?.add('duration');
         const cur = parseInt(durM.value) || 0;
         if (cur >= 59) {
           durM.value = '0';
@@ -298,6 +367,7 @@ function buildTimeFields(container, db, formData) {
         }
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
+        touched?.add('duration');
         const cur = parseInt(durM.value) || 0;
         if (cur <= 0) {
           const h = parseInt(durH.value) || 0;
@@ -516,6 +586,7 @@ function collectFormValues(modal, formData) {
     color: formData.color,
     description: modal.querySelector('#evt-desc').value,
     recurrence: formData.recurrence,
+    reminders: formData.reminders !== undefined ? formData.reminders : null,
     uncertain: modal.querySelector('#evt-uncertain')?.checked || false,
     background: modal.querySelector('#evt-background')?.checked || false,
     start_tz: formData.start_tz || null,

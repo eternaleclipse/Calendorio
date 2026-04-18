@@ -103,6 +103,21 @@ export function resolveEventReminders(event) {
 }
 
 /**
+ * Resolve a group's effective default duration (in minutes), walking up the
+ * group hierarchy.  Returns the fallback (default 60) if no group defines one.
+ */
+export function resolveGroupDuration(groupId, fallback = 60) {
+  let id = groupId;
+  while (id) {
+    const group = data.groups.find(g => g.id === id);
+    if (!group) break;
+    if (group.default_duration_minutes != null) return group.default_duration_minutes;
+    id = group.parent_id;
+  }
+  return fallback;
+}
+
+/**
  * Check if a group (and its ancestors) are all visible.
  */
 export function isGroupVisible(groupId) {

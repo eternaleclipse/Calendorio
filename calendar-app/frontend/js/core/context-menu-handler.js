@@ -158,11 +158,10 @@ function handleSlotContextMenu(e) {
     const start = new Date(day);
     start.setHours(0, 0, 0, 0);
     start.setMinutes(minutes);
-    const end = new Date(start.getTime() + 60 * 60000);
 
     const menuItems = [
       { label: 'New event here', action: () => {
-        showEventDialog(null, { start, end }, () => reloadAndRefresh());
+        showEventDialog(null, { start }, () => reloadAndRefresh());
       }},
       { label: 'New all-day event', action: () => {
         const adStart = new Date(day);
@@ -172,7 +171,7 @@ function handleSlotContextMenu(e) {
         showEventDialog(null, { start: adStart, end: adEnd, all_day: true }, () => reloadAndRefresh());
       }},
     ];
-    appendSlotExtensionItems(menuItems, { day, start, end });
+    appendSlotExtensionItems(menuItems, { day, start });
     showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
   }
 }

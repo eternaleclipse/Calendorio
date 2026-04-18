@@ -5,10 +5,10 @@
 
 import path from 'path';
 import os from 'os';
-import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, DEFINED_BY } from '../frontend/js/shared/constants.js';
+import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY } from '../frontend/js/shared/constants.js';
 import { createEvent } from '../frontend/js/shared/event-factory.js';
 
-export { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, DEFINED_BY, createEvent };
+export { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, createEvent };
 
 // ── Config ───────────────────────────────────────────────────────────────────
 
@@ -55,12 +55,13 @@ export function getDefaultInitialConfig() {
 
 /**
  * Build the welcome event seeded on first install.
- * Start time is now (rounded to the minute), duration 15 minutes.
+ * Defined by start + duration (15 min). Start is now() rounded down to the
+ * nearest 15-minute boundary so the event aligns with the grid.
  * Passes a stable id so re-seeding (e.g. after a data-dir wipe) is idempotent.
  */
 function createWelcomeEvent() {
   const now = new Date();
-  now.setSeconds(0, 0);
+  now.setMinutes(Math.floor(now.getMinutes() / 15) * 15, 0, 0);
   const pad = n => String(n).padStart(2, '0');
   const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
   return createEvent({
@@ -68,8 +69,8 @@ function createWelcomeEvent() {
     title: 'Install Calendorio',
     description: 'Welcome! Calendorio is now installed.',
     start: fmt(now),
-    end: fmt(new Date(now.getTime() + 15 * 60000)),
     duration_minutes: 15,
+    defined_by: DEFINED_BY.START_DURATION,
   });
 }
 
@@ -87,9 +88,9 @@ export function getSeedFiles() {
     'groups.json': JSON.stringify({
       groups: [{
         id: LOCAL_GROUP_ID,
-        name: 'Local',
+        name: LOCAL_GROUP_NAME,
         parent_id: null,
-        path: 'Local',
+        path: LOCAL_GROUP_NAME,
         default_color: '#4a9eff',
         default_reminders: null,
         sort_order: 0,

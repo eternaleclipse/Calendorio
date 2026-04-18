@@ -44,8 +44,7 @@ export function createViewCallbacks({ reloadAndRefresh, renderView }) {
       const start = new Date(day);
       start.setHours(0, 0, 0, 0);
       start.setMinutes(minutes);
-      const end = new Date(start.getTime() + 60 * 60000);
-      showEventDialog(null, { start, end }, () => reloadAndRefresh());
+      showEventDialog(null, { start }, () => reloadAndRefresh());
     },
 
     onAllDayClick: (day) => {

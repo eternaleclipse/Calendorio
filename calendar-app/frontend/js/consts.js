@@ -5,8 +5,8 @@
 
 // APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, DEFINED_BY live in the shared
 // file so the Node.js backend can import them too without duplication.
-import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, DEFINED_BY, DEFAULT_EVENT } from './shared/constants.js';
-export { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, DEFINED_BY, DEFAULT_EVENT };
+import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, DEFAULT_EVENT } from './shared/constants.js';
+export { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, DEFAULT_EVENT };
 
 export const DATA_FILES = {
   events:             'events.json',
@@ -22,9 +22,9 @@ export const INITIAL_DATA = {
   events:        () => ({ events: [], version: DATA_VERSION }),
   groups:        () => ({ groups: [{
     id: LOCAL_GROUP_ID,
-    name: 'Local',
+    name: LOCAL_GROUP_NAME,
     parent_id: null,
-    path: 'Local',
+    path: LOCAL_GROUP_NAME,
     default_color: '#4a9eff',
     default_reminders: null,
     sort_order: 0,

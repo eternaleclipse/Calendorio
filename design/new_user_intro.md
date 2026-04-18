@@ -15,7 +15,7 @@ A power-user's local calendar app with full keyboard control and extensible arch
 
 ### Keyboard Shortcuts
 
-**Show all shortcut:** `Shift+?`
+**Show all shortcut:** `Shift+?` / `Ctrl+/`
 
 - Every action can be mapped to a keyboard shortcut.
 - Multiple different keyboard shortcuts can be mapped to the same action. Add as many different shortcuts as you want!
@@ -200,7 +200,7 @@ Currently supported views:
 
 - right-clicking on a week (in week view) brings a similar menu with options like "Copy week to next week", etc.
 
-- technical note: there is some primitive implementation of "collision detection", if trying to copy a day/week to a target date that already has events. A warning toast appears, allowing the user to either "proceed anyway" (thus merging the copied events with the existing ones), or "cancel" (thus aborting the copy operation).
+- technical note: there is some primitive implementation of "collision detection", if trying to copy a day/week to a target date that already has events with the same title: a dialog appears with three choices: **Keep new** (overwrite existing), **Keep old** (skip the copy), or **Keep both** (add alongside existing). An optional "remember for this copy" checkbox applies the same choice to all remaining conflicts in the same operation.
   - however, it's not perfect. Don't count on it.
 
 ---
@@ -275,11 +275,16 @@ Select, create, and modify events without the dialog.
 | `Ctrl+D` | Duplicate event |
 | `Ctrl+Shift+D` | Copy event to another date (opens date picker, then edit dialog) |
 | `Delete` / `Backspace` | Delete event (moves to trash; next event auto-selected) |
+| `c` / `n` | Create event (at current real time) |
 | `Space` | Create event on current day, on current time |
 | `Shift+↑` | Move event *step_size* earlier |
 | `Shift+↓` | Move event *step_size* later |
 | `Ctrl+↑` | Shrink event by *step_size* (shrinks end time) |
 | `Ctrl+↓` | Extend event by *step_size* (extends end time) |
+| `Ctrl+Shift+↑` | Extend start time by *step_size* (moves start earlier) |
+| `Ctrl+Shift+↓` | Shrink start time by *step_size* (moves start later) |
+| `Ctrl+←` | Move event to previous day |
+| `Ctrl+→` | Move event to next day |
 
 *Step size*: Configurable in Settings (default 15 minutes)
 
@@ -338,7 +343,7 @@ Supports formats: `:YYYY-MM-DD`, `:YYYY/MM/DD`, `:YYYY.MM.DD`, `:YYYYMMDD`, `:YY
 | `Ctrl+Z` | Undo (hard) |
 | `Ctrl+Y` / `Ctrl+Shift+Z` | Redo |
 | `Ctrl+U` | Soft undo (includes navigation & selection) |
-| `Ctrl+Shift+U` | Soft redo |
+| `Ctrl+Shift+U` | Soft redo **!not implemented yet!** |
 
 *Hard undo*: only acts on creation, deletion, editing, moving, and resizing of events.
 *Soft undo*: also includes navigation actions and event selection/deselection.
@@ -358,8 +363,8 @@ Supports formats: `:YYYY-MM-DD`, `:YYYY/MM/DD`, `:YYYY.MM.DD`, `:YYYYMMDD`, `:YY
 Select multiple events and group them for bulk operations.
 
 **Multi-Select:**
-- Hold `Ctrl` + use arrow keys + press Space to add to selection
-- Or `Ctrl+Click` individual events
+- `Ctrl+Click` individual events
+- Hold `Ctrl` + use arrow keys + press `Space` to add to selection **!not implemented yet!**
 - Right-click → "Group" (on PC) or "Group Items" button (on mobile)
 
 **Group Operations:**
@@ -369,7 +374,7 @@ Select multiple events and group them for bulk operations.
 
 | Shortcut | Action |
 |----------|--------|
-| `Ctrl+G` | Group selected events |
+| — | Group selected events **!not implemented yet!** |
 | `Ctrl+Shift+G` | Ungroup selected events |
 
 ---
@@ -384,7 +389,7 @@ A fuzzy-searchable list of all available actions. Useful for discovering actions
 ### Dialog Management
 All popups are:
 - **Movable**: Click and drag title bar to move
-- **Resizable**: Drag edges/corners to resize
+- **Resizable**: Drag edges/corners to resize **!not implemented yet!**
 - **Resettable**: 🔄 button resets to default position **!not implemented yet!**
 - **Searchable**: Any dialog with a list has `Ctrl+F` search with real-time filtering **!not implemented yet!**
 
@@ -407,6 +412,6 @@ Save and restore view state (view type, visible calendars, scroll position). Swi
 ---
 
 
-## RTL (Right-to-Left) Support
+## RTL (Right-to-Left) Support **!not implemented yet!**
 - Auto-detects language based on first character
 - Per-element RTL/LTR (Hebrew title, English description each render correctly)

@@ -1,9 +1,8 @@
 /**
  * CLI mode handler for the Electron main process.
  *
- * When invoked with --list-files, prints the config file path, the data
- * directory, and the path of each data file, then exits.  Returns false if no
- * CLI flag was found (normal app startup should continue).
+ * Add new flags to CLI_COMMANDS; each maps to a named handler function.
+ * If any flag was handled, the process exits after all handlers run.
  *
  * CommonJS — used by main.js.
  */
@@ -14,24 +13,40 @@ const path = require('path');
 const { findConfigPath, loadConfig, resolveDataDir } = require('./config');
 const { getSeedFiles } = require('./consts');
 
-/**
- * Handle CLI flags.  Call before app.whenReady().
- * @returns {boolean} true if a CLI command was handled (app should not start)
- */
-function handleCli() {
-  if (!process.argv.includes('--list-files')) return false;
+// ── Command handlers ──────────────────────────────────────────────────────────
 
+function listFiles() {
   const configPath = findConfigPath();
   const config = loadConfig();
   const dataDir = resolveDataDir(config);
-
   console.log(`Config file:    ${configPath ?? '(none — using defaults)'}`);
   console.log(`Data directory: ${dataDir}`);
   for (const file of Object.keys(getSeedFiles())) {
     console.log(`  ${file}: ${path.join(dataDir, file)}`);
   }
-  process.exit(0);
-  return true; // unreachable, satisfies the return type contract
+}
+
+// ── Dispatch table ────────────────────────────────────────────────────────────
+
+const CLI_COMMANDS = {
+  '--list-files': listFiles,
+};
+
+// ── Entry point ───────────────────────────────────────────────────────────────
+
+/**
+ * Handle CLI flags.  Call before app.whenReady().
+ * Runs every matching handler, then exits if anything was handled.
+ */
+function handleCli() {
+  let handled = false;
+  for (const [flag, fn] of Object.entries(CLI_COMMANDS)) {
+    if (process.argv.includes(flag)) {
+      fn();
+      handled = true;
+    }
+  }
+  if (handled) process.exit(0);
 }
 
 module.exports = { handleCli };

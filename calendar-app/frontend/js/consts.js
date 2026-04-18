@@ -15,6 +15,16 @@ export const DATA_VERSION = 1;
  */
 export const LOCAL_GROUP_ID = 'local-default';
 
+/**
+ * Named constants for the event defined_by field (which two of start/end/duration are stored).
+ * Must stay in sync with DEFINED_BY in utils/consts.js (Node/CommonJS side).
+ */
+export const DEFINED_BY = Object.freeze({
+  START_DURATION: ['start', 'duration'],
+  START_END:      ['start', 'end'],
+  END_DURATION:   ['end', 'duration'],
+});
+
 export const DATA_FILES = {
   events:             'events.json',
   groups:             'groups.json',
@@ -71,7 +81,7 @@ export const DEFAULT_EVENT = {
   start: null,
   end: null,
   duration_minutes: null,
-  defined_by: ['start', 'duration'],
+  defined_by: DEFINED_BY.START_DURATION,
   start_tz: null,
   end_tz: null,
   all_day: false,

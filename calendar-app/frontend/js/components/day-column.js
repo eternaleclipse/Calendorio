@@ -1,4 +1,5 @@
 import { el, clearChildren } from '../util/dom.js';
+import { DEFINED_BY } from '../consts.js';
 import { isSameDay, minutesSinceMidnight, toLocalISO } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { layoutOverlapping } from '../util/overlap.js';
@@ -55,7 +56,7 @@ function splitEventByBreaks(event, breakEvents) {
     start: seg.segStart,
     end: seg.segEnd,
     duration_minutes: (seg.segEnd - seg.segStart) / 60000,
-    defined_by: ['start', 'end'],
+    defined_by: DEFINED_BY.START_END,
     _isSegment: true,
     _segmentIndex: i,
     _totalSegments: rawSegments.length,

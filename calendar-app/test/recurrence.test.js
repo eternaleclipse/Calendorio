@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { expandRecurrence } from '../frontend/js/util/recurrence.js';
+import { DEFINED_BY } from '../frontend/js/consts.js';
 
 function makeEvent(overrides = {}) {
   return {
@@ -8,7 +9,7 @@ function makeEvent(overrides = {}) {
     start: '2026-04-13T09:00',
     end: '2026-04-13T10:00',
     duration_minutes: 60,
-    defined_by: ['start', 'duration'],
+    defined_by: DEFINED_BY.START_DURATION,
     all_day: false,
     color: null,
     recurrence: null,

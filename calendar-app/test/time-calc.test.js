@@ -6,6 +6,7 @@ import {
   applyResizeStart,
   applyResizeEnd,
 } from '../frontend/js/util/time-calc.js';
+import { DEFINED_BY } from '../frontend/js/consts.js';
 
 describe('resolveTime', () => {
   it('computes duration from start + end', () => {
@@ -13,7 +14,7 @@ describe('resolveTime', () => {
       start: '2026-04-12T09:00:00',
       end: '2026-04-12T11:30:00',
       duration_minutes: null,
-      defined_by: ['start', 'end'],
+      defined_by: DEFINED_BY.START_END,
     });
     expect(result.duration_minutes).toBe(150);
     expect(result.start.getHours()).toBe(9);
@@ -26,7 +27,7 @@ describe('resolveTime', () => {
       start: '2026-04-12T09:00:00',
       end: null,
       duration_minutes: 240,
-      defined_by: ['start', 'duration'],
+      defined_by: DEFINED_BY.START_DURATION,
     });
     expect(result.end.getHours()).toBe(13);
     expect(result.end.getMinutes()).toBe(0);
@@ -38,7 +39,7 @@ describe('resolveTime', () => {
       start: null,
       end: '2026-04-12T13:00:00',
       duration_minutes: 240,
-      defined_by: ['end', 'duration'],
+      defined_by: DEFINED_BY.END_DURATION,
     });
     expect(result.start.getHours()).toBe(9);
     expect(result.start.getMinutes()).toBe(0);
@@ -50,7 +51,7 @@ describe('resolveTime', () => {
       start: '2026-04-12T10:00:00',
       end: '2026-04-12T10:00:00',
       duration_minutes: null,
-      defined_by: ['start', 'end'],
+      defined_by: DEFINED_BY.START_END,
     });
     expect(result.duration_minutes).toBe(0);
   });
@@ -60,7 +61,7 @@ describe('resolveTime', () => {
       start: '2026-04-12T22:00:00',
       end: '2026-04-13T02:00:00',
       duration_minutes: null,
-      defined_by: ['start', 'end'],
+      defined_by: DEFINED_BY.START_END,
     });
     expect(result.duration_minutes).toBe(240);
   });
@@ -70,7 +71,7 @@ describe('resolveTime', () => {
       start: '2026-04-12T23:00:00',
       end: null,
       duration_minutes: 120,
-      defined_by: ['start', 'duration'],
+      defined_by: DEFINED_BY.START_DURATION,
     });
     expect(result.end.getDate()).toBe(13);
     expect(result.end.getHours()).toBe(1);
@@ -81,7 +82,7 @@ describe('resolveTime', () => {
       start: null,
       end: '2026-04-13T01:00:00',
       duration_minutes: 180,
-      defined_by: ['end', 'duration'],
+      defined_by: DEFINED_BY.END_DURATION,
     });
     expect(result.start.getDate()).toBe(12);
     expect(result.start.getHours()).toBe(22);
@@ -101,7 +102,7 @@ describe('resolveTime', () => {
       start: '2026-04-12T09:00:00',
       end: null,
       duration_minutes: 1,
-      defined_by: ['start', 'duration'],
+      defined_by: DEFINED_BY.START_DURATION,
     });
     expect(result.end.getMinutes()).toBe(1);
     expect(result.duration_minutes).toBe(1);
@@ -112,7 +113,7 @@ describe('resolveTime', () => {
       start: '2026-04-12T09:00:00',
       end: null,
       duration_minutes: 2880, // 48 hours
-      defined_by: ['start', 'duration'],
+      defined_by: DEFINED_BY.START_DURATION,
     });
     expect(result.end.getDate()).toBe(14);
     expect(result.end.getHours()).toBe(9);

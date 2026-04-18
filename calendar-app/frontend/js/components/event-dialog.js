@@ -6,7 +6,7 @@ import { showContextMenu } from './context-menu.js';
 import { createColorPicker } from './color-picker.js';
 import { createTimePicker } from './time-picker.js';
 import { buildRecurrenceUI } from './recurrence-ui.js';
-import { LOCAL_GROUP_ID } from '../consts.js';
+import { LOCAL_GROUP_ID, DEFINED_BY } from '../consts.js';
 import { state } from '../state.js';
 import { storage } from '../storage.js';
 import { bus } from '../util/event-bus.js';
@@ -183,11 +183,11 @@ function buildFormData(event, defaults, groups) {
       startDate.setHours(0, 0, 0, 0);
       endDate = defaults.end ? new Date(defaults.end) : new Date(startDate);
       endDate.setHours(23, 59, 59, 999);
-      definedBy = defaults.defined_by || ['start', 'end'];
+      definedBy = defaults.defined_by || DEFINED_BY.START_END;
     } else {
       startDate = defaults.start ? new Date(defaults.start) : new Date();
       endDate = defaults.end ? new Date(defaults.end) : new Date(startDate.getTime() + 60 * 60000);
-      definedBy = defaults.defined_by || ['start', 'duration'];
+      definedBy = defaults.defined_by || DEFINED_BY.START_DURATION;
     }
     return {
       title: defaults.title || '',

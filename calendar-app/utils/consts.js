@@ -67,6 +67,64 @@ function getDefaultInitialConfig() {
   };
 }
 
+// ── Event defined_by values ───────────────────────────────────────────────────
+
+/**
+ * Named constants for the event defined_by field.
+ * Must stay in sync with DEFINED_BY in frontend/js/consts.js.
+ */
+const DEFINED_BY = Object.freeze({
+  START_DURATION: ['start', 'duration'],
+  START_END:      ['start', 'end'],
+  END_DURATION:   ['end', 'duration'],
+});
+
+// ── Event defaults and factory ────────────────────────────────────────────────
+
+/**
+ * Default field values for a new event on the Node side.
+ * Must stay in sync with DEFAULT_EVENT in frontend/js/consts.js.
+ */
+const NODE_DEFAULT_EVENT = Object.freeze({
+  group_id:         LOCAL_GROUP_ID,
+  start:            null,
+  end:              null,
+  duration_minutes: null,
+  defined_by:       DEFINED_BY.START_DURATION,
+  start_tz:         null,
+  end_tz:           null,
+  all_day:          false,
+  color:            null,
+  description:      '',
+  location:         null,
+  web_link:         null,
+  reminders:        null,
+  recurrence:       null,
+  group_event_id:   null,
+  is_break:         false,
+  multi_day_display: 'inline',
+  extra_data:       {},
+});
+
+/**
+ * Create a fully-formed event object for writing to disk.
+ * Mirrors the frontend's createEvent(); use when the renderer is not available.
+ * @param {string} id
+ * @param {Object} overrides — only the fields that differ from NODE_DEFAULT_EVENT
+ * @returns {Object}
+ */
+function nodeCreateEvent(id, overrides = {}) {
+  const now = new Date().toISOString();
+  return {
+    ...NODE_DEFAULT_EVENT,
+    id,
+    created_at: now,
+    updated_at: now,
+    ...overrides,
+    extra_data: { ...NODE_DEFAULT_EVENT.extra_data, ...(overrides.extra_data ?? {}) },
+  };
+}
+
 // ── Seed files ───────────────────────────────────────────────────────────────
 
 /**
@@ -78,33 +136,13 @@ function createWelcomeEvent() {
   now.setSeconds(0, 0);
   const pad = n => String(n).padStart(2, '0');
   const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
-  const endDate = new Date(now.getTime() + 15 * 60000);
-  const nowFull = new Date().toISOString();
-
-  return {
-    id: 'welcome-install',
+  return nodeCreateEvent('welcome-install', {
     title: 'Install Calendorio',
-    group_id: LOCAL_GROUP_ID,
-    start: fmt(now),
-    end: fmt(endDate),
-    duration_minutes: 15,
-    defined_by: ['start', 'duration'],
-    start_tz: null,
-    end_tz: null,
-    all_day: false,
-    color: null,
     description: 'Welcome! Calendorio is now installed.',
-    location: null,
-    web_link: null,
-    reminders: null,
-    recurrence: null,
-    group_event_id: null,
-    is_break: false,
-    multi_day_display: 'inline',
-    extra_data: {},
-    created_at: nowFull,
-    updated_at: nowFull,
-  };
+    start: fmt(now),
+    end: fmt(new Date(now.getTime() + 15 * 60000)),
+    duration_minutes: 15,
+  });
 }
 
 /**
@@ -180,10 +218,12 @@ module.exports = {
   APP_VERSION,
   DATA_VERSION,
   LOCAL_GROUP_ID,
+  DEFINED_BY,
   getConfigCandidates,
   getDefaultConfigPath,
   DATA_DIR_ENV_VAR,
   getDefaultDataDir,
   getDefaultInitialConfig,
+  nodeCreateEvent,
   getSeedFiles,
 };

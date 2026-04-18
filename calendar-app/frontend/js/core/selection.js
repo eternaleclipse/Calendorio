@@ -62,6 +62,7 @@ export function selectEventBlockElement(blockElement, { addToMulti = false } = {
 export function updateSelectionVisuals() {
   document.querySelectorAll('.event-block.selected').forEach(el => el.classList.remove('selected'));
   document.querySelectorAll('.event-block.multi-selected').forEach(el => el.classList.remove('multi-selected'));
+  document.querySelectorAll('.event-block.selected-primary').forEach(el => el.classList.remove('selected-primary'));
   for (const selId of multiSelectedIds) {
     const blocks = document.querySelectorAll(`.event-block[data-event-id="${selId}"]`);
     blocks.forEach(el => {
@@ -69,13 +70,23 @@ export function updateSelectionVisuals() {
       if (multiSelectedIds.size > 1) el.classList.add('multi-selected');
     });
   }
+
   const primaryId = get('selectedEventId');
+  const recurrenceDate = get('selectedRecurrenceDate');
+
+  // Mark the specific occurrence as primary (for recurring events)
+  if (primaryId && recurrenceDate) {
+    const primaryBlock = document.querySelector(
+      `.event-block[data-event-id="${primaryId}"][data-recurrence-date="${recurrenceDate}"]`
+    );
+    if (primaryBlock) primaryBlock.classList.add('selected-primary');
+  }
+
   if (primaryId) {
     const primaryEvent = get('events').find(e => e.id === primaryId);
     if (primaryEvent?.all_day) return; // skip auto-scroll for all-day events in sticky header
 
     // Find the specific block to scroll to (respecting recurrenceDate)
-    const recurrenceDate = get('selectedRecurrenceDate');
     let targetBlock = null;
     if (recurrenceDate) {
       targetBlock = document.querySelector(

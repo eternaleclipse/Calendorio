@@ -26,6 +26,13 @@
   pointer-events: none;
 }
 
+/* ── Primary occurrence of recurring event ── */
+
+.event-block.selected-primary {
+  outline-width: 3px;
+  box-shadow: 0 0 0 5px rgba(74, 158, 255, 0.5);
+}
+
 .event-block.group-hover {
   outline: 2px dashed rgba(255, 255, 255, 0.5);
   outline-offset: 1px;

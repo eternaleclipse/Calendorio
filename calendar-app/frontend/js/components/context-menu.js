@@ -87,8 +87,9 @@ export function showContextMenu(x, y, items, opts = {}) {
       e.preventDefault();
       e.stopPropagation();
       if (focusedIdx >= 0 && focusedIdx < menuItems.length) {
+        const action = menuItems[focusedIdx].action;
         closeContextMenu();
-        menuItems[focusedIdx].action();
+        action();
       }
     }
   }

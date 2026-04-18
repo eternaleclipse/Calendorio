@@ -92,6 +92,7 @@ export function getSeedFiles() {
         parent_id: null,
         path: LOCAL_GROUP_NAME,
         default_color: '#4a9eff',
+        default_duration_minutes: 60,
         default_reminders: null,
         sort_order: 0,
         visible: true,

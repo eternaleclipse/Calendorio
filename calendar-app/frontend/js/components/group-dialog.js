@@ -8,7 +8,7 @@ import { el } from '../util/dom.js';
 import { DEFAULT_COLOR } from '../util/color.js';
 import { openModal } from './modal.js';
 import { createColorPicker } from './color-picker.js';
-import { get } from '../state.js';
+import { get, resolveGroupDuration } from '../state.js';
 import { updateGroup, deleteGroup } from '../storage.js';
 
 /**
@@ -56,8 +56,8 @@ export function showGroupDialog(group, onDone) {
   }));
   body.appendChild(colorGroup);
 
-  // Default duration
-  const defDur = group.default_duration_minutes || 60;
+  // Default duration (resolve from parent hierarchy if not set on this group)
+  const defDur = group.default_duration_minutes ?? resolveGroupDuration(group.parent_id);
   const defH = Math.floor(defDur / 60);
   const defM = defDur % 60;
   body.appendChild(el('div', { class: 'form-group' }, [

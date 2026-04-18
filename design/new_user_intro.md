@@ -210,9 +210,9 @@ Currently supported views:
 **Local calendars**
 
 - Create multiple calendars (e.g., "Personal", "Work", "Health")
-- Each calendar has its own default values
+- Each calendar has its own default values (inherited from parent calendars if not set)
   - color
-  - event duration
+  - event duration (default: 60 min, set on the root "Local" calendar)
   - reminder settings
 - Calendars behave in a folder-like structure.
   - For example, you can have a parent calendar "Health", and child calendars "Health/Sport", "Health/Cooking", etc.

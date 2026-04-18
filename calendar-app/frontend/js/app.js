@@ -1,4 +1,4 @@
-import { init as storageInit, load, loadKeyboardShortcuts, saveSettings } from './storage.js';
+import { init as storageInit, load, loadKeyboardShortcuts, saveSettings, startWatching } from './storage.js';
 import { batchSet, get, set, subscribe } from './state.js';
 import * as keyboard from './keyboard.js';
 import { bus } from './util/event-bus.js';
@@ -132,6 +132,10 @@ async function init() {
   // Load extensions (must run before header bar so extensions can register widgets)
   setReloadFunction(reloadAndRefresh);
   await loadAllExtensions();
+
+  // Start file watcher for external changes (e.g. Syncthing).
+  // Extensions register callbacks via calendar.onExternalChange().
+  startWatching();
 
   // Header bar
   const headerBar = createHeaderBar(document.getElementById('header-bar'), {

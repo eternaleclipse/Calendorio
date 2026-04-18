@@ -2,7 +2,7 @@
  * Context menu handler.
  *
  * Builds and shows context menus for right-click on events and time slots.
- * Extensions can add items via bus.on('contextMenu:opening').
+ * Extensions add items dynamically via bus.on('contextMenu:opening').
  */
 
 import { get } from '../state.js';
@@ -13,15 +13,6 @@ import { showEventDialog } from '../components/event-dialog.js';
 import { selectEvent, getMultiSelectedIds } from './selection.js';
 
 let reloadAndRefresh = null;
-
-// Extra items registered by extensions, keyed by context
-const extraItems = { event: [], slot: [], day: [], week: [] };
-
-export function addContextMenuItem(context, item) {
-  if (extraItems[context]) {
-    extraItems[context].push(item);
-  }
-}
 
 export function initContextMenu(container, reloadFn) {
   reloadAndRefresh = reloadFn;
@@ -138,9 +129,6 @@ function appendExtensionItems(menuItems, context, data) {
     menuItems.push('separator');
     menuItems.push(...extensionItems);
   }
-  for (const item of extraItems[context] || []) {
-    menuItems.push(typeof item === 'function' ? item(data) : item);
-  }
 }
 
 function handleSlotContextMenu(e) {
@@ -191,12 +179,7 @@ function handleSlotContextMenu(e) {
 
 function handleDayContextMenu(e, day) {
   const menuItems = [];
-  const extensionItems = [];
-  bus.emit('contextMenu:opening', { context: 'day', day, items: extensionItems });
-  menuItems.push(...extensionItems);
-  for (const item of extraItems.day) {
-    menuItems.push(typeof item === 'function' ? item(day) : item);
-  }
+  bus.emit('contextMenu:opening', { context: 'day', day, items: menuItems });
   if (menuItems.length > 0) {
     showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
   }
@@ -204,12 +187,7 @@ function handleDayContextMenu(e, day) {
 
 function handleWeekContextMenu(e, weekStart) {
   const menuItems = [];
-  const extensionItems = [];
-  bus.emit('contextMenu:opening', { context: 'week', weekStart, items: extensionItems });
-  menuItems.push(...extensionItems);
-  for (const item of extraItems.week) {
-    menuItems.push(typeof item === 'function' ? item(weekStart) : item);
-  }
+  bus.emit('contextMenu:opening', { context: 'week', weekStart, items: menuItems });
   if (menuItems.length > 0) {
     showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
   }
@@ -221,8 +199,5 @@ function appendSlotExtensionItems(menuItems, slotInfo) {
   if (extensionItems.length > 0) {
     menuItems.push('separator');
     menuItems.push(...extensionItems);
-  }
-  for (const item of extraItems.slot) {
-    menuItems.push(typeof item === 'function' ? item(slotInfo) : item);
   }
 }

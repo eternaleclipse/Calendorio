@@ -42,9 +42,7 @@ export function activate(calendar) {
     // The Refresh button handler already hides it explicitly.
   });
 
-  // ── Start watching and register change callback ─────────────────────────────
-
-  calendar.startWatching();
+  // ── Register change callback (watching is started by the core) ──────────────
 
   calendar.onExternalChange(() => {
     banner.classList.remove('hidden');

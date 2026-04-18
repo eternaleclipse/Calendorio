@@ -24,8 +24,10 @@ Extensions are loaded once at startup. There is no hot-reload. The `calendar` AP
 The heart of the extension system is an event bus. The core emits events when things happen; extensions listen.
 
 ```js
-calendar.on('event:created', ({ event }) => { ... });
-calendar.off('event:created', myHandler);
+const off = calendar.on('event:created', ({ event }) => { ... });
+off();  // unsubscribe
+
+calendar.off('event:created', myHandler);  // alternative: pass the handler directly
 calendar.emit('myExt:something', { data });
 ```
 
@@ -119,17 +121,8 @@ const byCategory = calendar.getActions(); // Map<category, actions[]>
 
 ### 4. Add context menu items
 
-The context menu is the right-click menu. You can add items statically (during activate) or dynamically via the bus event.
+The context menu is the right-click menu. Extensions add items dynamically via the `contextMenu:opening` bus event, which fires right before a menu is shown. Mutate the `items` array to add entries.
 
-**Static registration** — item always appears in this context:
-```js
-calendar.addContextMenuItem('event', {
-  label: 'My Action',
-  action: (event) => { ... },
-});
-```
-
-**Dynamic registration** — more flexible, lets you inspect the target and conditionally add:
 ```js
 calendar.on('contextMenu:opening', ({ context, event, day, weekStart, recurrenceDate, recurrenceIndex, items }) => {
   if (context === 'event') {
@@ -154,7 +147,8 @@ All data operations go through the API — not direct file access.
 // Events
 await calendar.addEvent({ title: 'New event', start: '...', ... });
 await calendar.updateEvent(id, { title: 'Updated' });
-await calendar.deleteEvent(id);  // moves to trash
+await calendar.deleteEvent(id);   // moves to trash
+await calendar.restoreEvent(id);  // restores from trash
 
 // Groups (calendars)
 await calendar.addGroup({ name: 'My Calendar', ... });
@@ -166,6 +160,16 @@ await calendar.reloadData();
 ```
 
 These operations fire all the corresponding bus events (`event:created`, `event:updated`, etc.), so the undo extension — and any other listener — picks them up automatically.
+
+**Selection and dialogs:**
+
+```js
+calendar.selectEvent(id);                                  // select an event
+calendar.selectEvent(id, { recurrenceDate: '2026-04-18' }); // select a specific occurrence
+calendar.showEventDialog(event, overrides, onSave);        // open the event edit dialog
+```
+
+These are first-class API methods — extensions should use them rather than importing from core modules directly.
 
 ---
 
@@ -203,11 +207,9 @@ Paths are relative to the app's data folder. Use a subdirectory named after your
 
 ### 8. Watch for external file changes
 
-For extensions that care about sync (e.g. Syncthing updating files):
+The core starts file watching automatically. Extensions register callbacks to react when external changes are detected (e.g. Syncthing updating files):
 
 ```js
-calendar.startWatching();
-
 const handler = () => console.log('files changed externally');
 calendar.onExternalChange(handler);
 
@@ -315,19 +317,17 @@ There are no required exports beyond `activate`. Extensions declare their depend
 
 ## The `extra_data` Convention
 
-Extensions that add persistent data to events should store it under `event.extra_data.<ext_name>`:
+Extensions that add persistent data to events should store it under `event.extra_data.<ext_name>`. Use the `updateEventExtData` helper for safe merging:
 
 ```js
-// Storing
-await calendar.updateEvent(id, {
-  extra_data: { ...event.extra_data, my_ext: { urgent: true } },
-});
+// Storing — safe merge, won't clobber other extensions' data
+await calendar.updateEventExtData(id, 'my_ext', { urgent: true });
 
 // Reading
 const mods = event.extra_data?.my_ext ?? {};
 ```
 
-This avoids top-level field collisions between extensions.
+This avoids top-level field collisions between extensions and handles the `null`/`undefined` spreading edge cases automatically.
 
 ---
 
@@ -335,15 +335,15 @@ This avoids top-level field collisions between extensions.
 
 | Extension | What it shows |
 |---|---|
-| **undo** | Listening to all data events; undo grouping; header widgets; state subscription; `beginUndoGroup`/`endUndoGroup` |
+| **undo** | Listening to all data events; `restoreEvent`; undo grouping; header widgets; state subscription; `beginUndoGroup`/`endUndoGroup` |
 | **command_palette** | Registering actions; reading all actions (`getActions`); emitting navigation events |
-| **refresh_watcher** | File watching; `reloadData`; injecting DOM outside the sidebar |
+| **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
 | **event_modifiers** | Event block decorators; `extra_data` pattern; injecting SVG into `<body>` |
 | **reminders** | Event dialog hooks (`eventDialog:opened` / `eventDialog:saving`); periodic scheduler; platform notifications |
-| **templates** | Context menu (`contextMenu:opening`); file storage (`readDataFile`/`writeDataFile`); undo groups; reading state |
+| **templates** | Context menu (`contextMenu:opening`); `showEventDialog`; file storage (`readDataFile`/`writeDataFile`); undo groups; reading state |
 | **location_link** | Minimal dialog extension — two fields added via `eventDialog:opened`/`saving` |
 | **recurring_split** | Context menu with recurrence-specific payload (`recurrenceDate`, `recurrenceIndex`); undo groups |
-| **search_panel** | `registerSidebarPanel`; state subscription (`events`); emitting custom events |
+| **search_panel** | `registerSidebarPanel`; `selectEvent`; `showEventDialog`; state subscription (`events`); emitting custom events |
 
 ---
 

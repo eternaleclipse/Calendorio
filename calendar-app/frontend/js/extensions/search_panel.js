@@ -10,16 +10,14 @@
  */
 
 import { createSearchPanel } from '../components/search-panel.js';
-import { showEventDialog } from '../components/event-dialog.js';
-import { selectEvent } from '../core/selection.js';
 
 export function activate(calendar) {
   const wrapper = document.createElement('div');
   const panel = createSearchPanel(wrapper, {
     onEventClick: (event) => {
-      selectEvent(event.id);
+      calendar.selectEvent(event.id);
       calendar.emit('navigate', { date: new Date(event.start) });
-      showEventDialog(event, {}, () => calendar.reloadData());
+      calendar.showEventDialog(event, {}, () => calendar.reloadData());
     },
   });
 

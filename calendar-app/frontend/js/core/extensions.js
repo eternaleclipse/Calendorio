@@ -50,9 +50,10 @@
  *       defaults: ['Ctrl+Shift+T'],
  *       handler: () => calendar.showToast('Did the thing!'),
  *     });
- *     calendar.on('event:created', ({ event }) => {
+ *     const off = calendar.on('event:created', ({ event }) => {
  *       console.log('New event:', event.title);
  *     });
+ *     // off() to unsubscribe
  *     calendar.addEventBlockDecorator((el, event) => {
  *       if (event.extra_data?.my_ext?.highlight) el.classList.add('my-highlight');
  *     });
@@ -62,11 +63,12 @@
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, subscribe as stateSubscribe } from '../state.js';
 import { registerAction, getActionsByCategory } from '../keyboard.js';
-import { addEvent, updateEvent, deleteEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, startWatching, onExternalChange, removeExternalChangeListener } from '../storage.js';
+import { addEvent, updateEvent, deleteEvent, restoreEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener } from '../storage.js';
 import { showToast } from '../util/toast.js';
-import { addContextMenuItem } from './context-menu-handler.js';
 import { registerView } from './view-manager.js';
 import { addEventBlockDecorator } from '../components/event-block.js';
+import { selectEvent } from './selection.js';
+import { showEventDialog } from '../components/event-dialog.js';
 
 const loadedExtensions = [];
 const headerWidgets = [];
@@ -80,6 +82,7 @@ export function setReloadFunction(fn) {
 export function createExtensionAPI() {
   return {
     // ── Event bus ──
+    /** Subscribe. Returns an unsubscribe function. */
     on:   (event, cb) => bus.on(event, cb),
     off:  (event, cb) => bus.off(event, cb),
     emit: (event, data) => bus.emit(event, data),
@@ -95,24 +98,45 @@ export function createExtensionAPI() {
     // ── Views ──
     registerView: (id, factory) => registerView(id, factory),
 
-    // ── Context menu ──
-    addContextMenuItem: (context, item) => addContextMenuItem(context, item),
+    // ── Selection ──
+    selectEvent: (id, opts) => selectEvent(id, opts),
+
+    // ── Event dialog ──
+    showEventDialog: (event, overrides, onSave) => showEventDialog(event, overrides, onSave),
 
     // ── Data mutations ──
     reloadData: () => reloadFn?.(),
-    addEvent:   (overrides) => addEvent(overrides),
+    addEvent:    (overrides) => addEvent(overrides),
     updateEvent: (id, changes) => updateEvent(id, changes),
     deleteEvent: (id) => deleteEvent(id),
-    addGroup:   (overrides) => addGroup(overrides),
+    restoreEvent: (id) => restoreEvent(id),
+    addGroup:    (overrides) => addGroup(overrides),
     updateGroup: (id, changes) => updateGroup(id, changes),
     deleteGroup: (id) => deleteGroup(id),
+
+    /**
+     * Safely merge data into event.extra_data under a namespace.
+     * Avoids the spread-and-clobber footgun.
+     *
+     *   calendar.updateEventExtData(id, 'my_ext', { urgent: true });
+     *   // equivalent to: updateEvent(id, { extra_data: { ...existing, my_ext: { ...existing.my_ext, ...data } } })
+     */
+    updateEventExtData: async (id, namespace, data) => {
+      const events = stateGet('events') || [];
+      const event = events.find(e => e.id === id);
+      const existing = event?.extra_data ?? {};
+      const merged = {
+        ...existing,
+        [namespace]: { ...(existing[namespace] ?? {}), ...data },
+      };
+      return updateEvent(id, { extra_data: merged });
+    },
 
     // ── Extension file storage ──
     readDataFile:  (relativePath) => readDataFile(relativePath),
     writeDataFile: (relativePath, data) => writeDataFile(relativePath, data),
 
-    // ── External change / file watching (#1 refresh_watcher) ──
-    startWatching: () => startWatching(),
+    // ── External change / file watching ──
     onExternalChange: (cb) => onExternalChange(cb),
     removeExternalChangeListener: (cb) => removeExternalChangeListener(cb),
 

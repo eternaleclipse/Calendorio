@@ -91,6 +91,8 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
 
 - These are simply events that start and end on different days.
 - They can either be displayed inline in the time grid, or show in the all-day row (configurable per event).
+- Optional day index suffix: when enabled in Settings, multi-day events show "(day X/Y)" after the title (e.g., "Conference (day 2/3)").
+  - Separate toggles for the all-day section and the regular time-grid section.
 
 ### Event Creation, Editing & Actions
 

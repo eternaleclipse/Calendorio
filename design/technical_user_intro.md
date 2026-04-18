@@ -49,6 +49,9 @@ Configure how the app looks and behaves:
   - (hour:minute): Quick-edit step size
   - (boolean): confirm before delete
   - (boolean): show timezone selector in event dialog
+- **Multi-day events**:
+  - (boolean): Show day index suffix in all-day section
+  - (boolean): Show day index suffix in regular section
 - **Duplicates**:
   - (boolean): Add "(copy)" suffix on duplicate
 - **Breaks**:

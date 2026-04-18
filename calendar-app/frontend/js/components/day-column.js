@@ -232,7 +232,7 @@ export function createDayColumn(day, callbacks = {}, { totalHours = 24 } = {}) {
     for (const event of allDayEvents) {
       allDayCell.appendChild(renderAllDayBlock(event, {
         onClick: callbacks.onEventClick,
-      }));
+      }, day));
     }
 
     renderNowLine(column, day);

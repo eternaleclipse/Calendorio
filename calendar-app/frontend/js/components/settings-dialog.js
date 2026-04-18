@@ -234,6 +234,26 @@ export function showSettingsDialog(onDone) {
     dateSepSelect,
   ]));
 
+  // Multi-day event suffix: all-day section
+  const alldaySuffixCheck = el('input', { type: 'checkbox', id: 'set-allday-suffix' });
+  alldaySuffixCheck.checked = settings.allday_section_day_suffix || false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      alldaySuffixCheck,
+      el('span', { textContent: 'Show day index suffix on multi-day events (all-day section)' }),
+    ]),
+  ]));
+
+  // Multi-day event suffix: regular section
+  const regularSuffixCheck = el('input', { type: 'checkbox', id: 'set-regular-suffix' });
+  regularSuffixCheck.checked = settings.regular_section_day_suffix || false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      regularSuffixCheck,
+      el('span', { textContent: 'Show day index suffix on multi-day events (regular section)' }),
+    ]),
+  ]));
+
   // Max undo stack
   const maxUndoInput = el('input', {
     type: 'number', id: 'set-max-undo',
@@ -326,6 +346,8 @@ export function showSettingsDialog(onDone) {
       break_display: breakDisplaySelect.value,
       date_format_order: dateOrderSelect.value,
       date_format_sep: dateSepSelect.value,
+      allday_section_day_suffix: alldaySuffixCheck.checked,
+      regular_section_day_suffix: regularSuffixCheck.checked,
       max_undo_stack: Math.max(10, parseInt(maxUndoInput.value) || 1000),
       log_level: logLevelSelect.value,
       log_dir: logDirInput.value.trim() || 'logs',

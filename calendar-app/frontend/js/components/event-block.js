@@ -77,7 +77,7 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   });
 
   applyBlockClasses(block, event);
-  buildBlockContent(block, event, resolved, durationMinutes);
+  buildBlockContent(block, event, resolved, durationMinutes, dayDate);
 
   if (callbacks.onClick) {
     block.addEventListener('click', (e) => {
@@ -130,7 +130,7 @@ function applyBlockClasses(block, event) {
   }
 }
 
-function buildBlockContent(block, event, resolved, durationMinutes) {
+function buildBlockContent(block, event, resolved, durationMinutes, dayDate) {
   const handleSize = durationMinutes <= 30 ? 5 : 12;
   const showTopHandle = !event._isSegment || event._segmentIndex === 0;
   const showBottomHandle = !event._isSegment || event._segmentIndex === event._totalSegments - 1;
@@ -140,7 +140,8 @@ function buildBlockContent(block, event, resolved, durationMinutes) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));
   }
   if (!event._isSegment || breakDisplay === 'title' || event._segmentIndex === 0) {
-    block.appendChild(el('div', { class: 'event-block-title', textContent: event.title || '(no title)', dir: getTextDir(event.title) }));
+    const titleText = (event.title || '(no title)') + multiDaySuffix(event, dayDate, 'regular_section_day_suffix');
+    block.appendChild(el('div', { class: 'event-block-title', textContent: titleText, dir: getTextDir(event.title) }));
   }
   block.appendChild(el('div', {
     class: 'event-block-time',
@@ -165,10 +166,40 @@ function applyGroupHoverBehavior(block, event) {
   });
 }
 
+// ── Multi-day suffix ─────────────────────────────────────────────────────────
+
+/**
+ * Compute a "(day X/Y)" suffix for multi-day events.
+ * Returns empty string if the event is single-day or the setting is off.
+ */
+function multiDaySuffix(event, dayDate, settingKey) {
+  if (!dayDate || !event.start || !event.end) return '';
+  const settings = get('settings');
+  if (!(settings?.[settingKey] ?? false)) return '';
+
+  const eventStart = new Date(event.start);
+  const eventEnd = new Date(event.end);
+  eventStart.setHours(0, 0, 0, 0);
+  eventEnd.setHours(0, 0, 0, 0);
+  const totalDays = Math.round((eventEnd - eventStart) / 86400000) + 1;
+  if (totalDays <= 1) return '';
+
+  const dayStart = new Date(dayDate);
+  dayStart.setHours(0, 0, 0, 0);
+  const dayIndex = Math.round((dayStart - eventStart) / 86400000) + 1;
+  if (dayIndex < 1 || dayIndex > totalDays) return '';
+
+  return ` (day ${dayIndex}/${totalDays})`;
+}
+
 /**
  * Render an all-day event block.
+ *
+ * @param {Object} event
+ * @param {Object} [callbacks]
+ * @param {Date} [dayDate] - the day this block represents (for multi-day suffix)
  */
-export function renderAllDayBlock(event, callbacks = {}) {
+export function renderAllDayBlock(event, callbacks = {}, dayDate) {
   const color = resolveEventColor(event);
   const textColor = getContrastColor(color);
 
@@ -178,9 +209,11 @@ export function renderAllDayBlock(event, callbacks = {}) {
     dataset.recurrenceIndex = String(event._recurrenceOccurrenceIndex);
   }
 
+  const displayTitle = (event.title || '(no title)') + multiDaySuffix(event, dayDate, 'allday_section_day_suffix');
+
   const block = el('div', {
     class: ['event-block', 'all-day'],
-    title: event.title || '',
+    title: displayTitle,
     dataset,
     style: {
       backgroundColor: color,
@@ -188,7 +221,7 @@ export function renderAllDayBlock(event, callbacks = {}) {
       borderLeftColor: darken(color, 0.2),
     },
   }, [
-    el('div', { class: 'event-block-title', textContent: event.title || '(no title)', dir: getTextDir(event.title) }),
+    el('div', { class: 'event-block-title', textContent: displayTitle, dir: getTextDir(event.title) }),
   ]);
 
   if (event.group_event_id) {

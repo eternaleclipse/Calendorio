@@ -1,6 +1,6 @@
 import { el, clearChildren } from '../util/dom.js';
 import { get, resolveEventColor } from '../state.js';
-import { formatTime, toDateISO } from '../util/date.js';
+import { formatTime, toDateISO, isToday } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { getTextDir } from '../util/rtl.js';
 
@@ -271,7 +271,7 @@ export function createSearchPanel(container, callbacks = {}) {
         el('div', { class: 'search-result-info' }, [
           el('div', { class: 'search-result-title', innerHTML: titleHtml, dir: getTextDir(event.title) }),
           el('div', {
-            class: 'search-result-date',
+            class: ['search-result-date', isToday(startDate) ? 'search-result-today' : ''].filter(Boolean).join(' '),
             textContent: event._fromTrash ? `${dateStr} ${timeStr} \u2014 deleted` : `${dateStr} ${timeStr}`,
           }),
         ]),

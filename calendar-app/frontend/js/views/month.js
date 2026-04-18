@@ -2,6 +2,7 @@ import { el, clearChildren } from '../util/dom.js';
 import { startOfWeek, addDays, weekdayShort, isToday, isSameDay, formatMonthYear } from '../util/date.js';
 import { getContrastColor } from '../util/color.js';
 import { get, set, getVisibleEvents, resolveEventColor } from '../state.js';
+import { getTextDir } from '../util/rtl.js';
 
 const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -152,6 +153,7 @@ export function createMonthView(container, callbacks = {}) {
       if (event.all_day) {
         indicator.classList.add('all-day');
         indicator.textContent = event.title || '(no title)';
+        indicator.dir = getTextDir(event.title);
         indicator.style.backgroundColor = color;
         indicator.style.color = getContrastColor(color);
       } else {
@@ -162,6 +164,7 @@ export function createMonthView(container, callbacks = {}) {
         const label = el('span', {
           class: 'month-event-label',
           textContent: formatShortTime(eventStart) + ' ' + (event.title || ''),
+          dir: getTextDir(event.title),
         });
         indicator.appendChild(dot);
         indicator.appendChild(label);

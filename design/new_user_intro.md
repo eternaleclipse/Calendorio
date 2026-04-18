@@ -412,6 +412,6 @@ Save and restore view state (view type, visible calendars, scroll position). Swi
 ---
 
 
-## RTL (Right-to-Left) Support **!not implemented yet!**
+## RTL (Right-to-Left) Support
 - Auto-detects language based on first character
 - Per-element RTL/LTR (Hebrew title, English description each render correctly)

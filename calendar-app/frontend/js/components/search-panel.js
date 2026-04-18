@@ -2,6 +2,7 @@ import { el, clearChildren } from '../util/dom.js';
 import { get, resolveEventColor } from '../state.js';
 import { formatTime, toDateISO } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
+import { getTextDir } from '../util/rtl.js';
 
 /**
  * Create the search panel for the sidebar.
@@ -268,7 +269,7 @@ export function createSearchPanel(container, callbacks = {}) {
       }, [
         el('span', { class: 'search-result-dot', style: { backgroundColor: color } }),
         el('div', { class: 'search-result-info' }, [
-          el('div', { class: 'search-result-title', innerHTML: titleHtml }),
+          el('div', { class: 'search-result-title', innerHTML: titleHtml, dir: getTextDir(event.title) }),
           el('div', {
             class: 'search-result-date',
             textContent: event._fromTrash ? `${dateStr} ${timeStr} \u2014 deleted` : `${dateStr} ${timeStr}`,

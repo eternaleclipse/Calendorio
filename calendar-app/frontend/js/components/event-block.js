@@ -4,6 +4,7 @@ import { resolveTime } from '../util/time-calc.js';
 import { getContrastColor, darken } from '../util/color.js';
 import { minutesToPx } from './time-grid.js';
 import { resolveEventColor, get } from '../state.js';
+import { getTextDir } from '../util/rtl.js';
 
 // ── Decorator registry ────────────────────────────────────────────────────────
 
@@ -139,7 +140,7 @@ function buildBlockContent(block, event, resolved, durationMinutes) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));
   }
   if (!event._isSegment || breakDisplay === 'title' || event._segmentIndex === 0) {
-    block.appendChild(el('div', { class: 'event-block-title', textContent: event.title || '(no title)' }));
+    block.appendChild(el('div', { class: 'event-block-title', textContent: event.title || '(no title)', dir: getTextDir(event.title) }));
   }
   block.appendChild(el('div', {
     class: 'event-block-time',
@@ -187,7 +188,7 @@ export function renderAllDayBlock(event, callbacks = {}) {
       borderLeftColor: darken(color, 0.2),
     },
   }, [
-    el('div', { class: 'event-block-title', textContent: event.title || '(no title)' }),
+    el('div', { class: 'event-block-title', textContent: event.title || '(no title)', dir: getTextDir(event.title) }),
   ]);
 
   if (event.group_event_id) {

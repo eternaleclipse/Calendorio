@@ -54,7 +54,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
   // ── Title input ──
   body.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Title' }),
-    el('input', { type: 'text', id: 'evt-title', value: formData.title, placeholder: 'Event title' }),
+    el('input', { type: 'text', id: 'evt-title', value: formData.title, placeholder: 'Event title', dir: 'auto' }),
   ]));
 
   // ── All-day toggle ──
@@ -183,7 +183,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
   // ── Description ──
   body.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Description' }),
-    el('textarea', { id: 'evt-desc', placeholder: 'Notes...', textContent: formData.description }),
+    el('textarea', { id: 'evt-desc', placeholder: 'Notes...', textContent: formData.description, dir: 'auto' }),
   ]));
 
   // ── Modifiers ──

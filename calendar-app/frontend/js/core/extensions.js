@@ -21,21 +21,33 @@
  *   group:deleted    { groupId, group }
  *   group:restored   { group }
  *
- * UI events (from modal.js):
- *   popup:created    { element, title }
- *   popup:closed     { element, title }
+ * UI events:
+ *   popup:created    { element, title }          — from modal.js
+ *   popup:closed     { element, title }          — from modal.js
+ *   selection:changed { selectedId, multiSelectedIds }
+ *   view:rendered    { viewType, container }
  *
- * App lifecycle:
+ * Event dialog hooks:
+ *   eventDialog:opened    { event, modal, formData, isNew }
+ *   eventDialog:saving    { event, changes, modal, formData, isNew }
+ *   eventDialog:hamburger { event, items }       — push items to add menu entries
+ *
+ * Context menu:
+ *   contextMenu:opening  { context, items, ... }
+ *     context='event': { event, recurrenceDate, recurrenceIndex, items }
+ *     context='slot':  { slotInfo, items }
+ *     context='day':   { day, items }
+ *     context='week':  { weekStart, items }
+ *
+ * Commands (emit these to trigger app actions):
  *   data:reload      — request a data reload (triggers reloadAndRefresh)
- *   data:reloaded    — fired after reloadAndRefresh completes
  *   navigate         { date }  — navigate the calendar to a date
+ *   softUndo:navigate { date, view }
+ *   softUndo:select   { id }
+ *   palette:navigate  { date }
  *
- * Internal:
- *   selection:restore
- *   contextMenu:opening  { context, event|slotInfo, items }
- *   softUndo:navigate    { date, view }
- *   softUndo:select      { id }
- *   palette:navigate     { date }
+ * App lifecycle (fired by the app):
+ *   data:reloaded    — fired after reloadAndRefresh completes
  *
  * ## Event block decorators
  *   Register via calendar.addEventBlockDecorator(fn).

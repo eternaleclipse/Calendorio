@@ -23,44 +23,48 @@ export function register(keyboard, { renderView }) {
   keyboard.registerAction('nav.prev', {
     name: 'Previous (view unit)', category: 'Navigation',
     description: 'Go back by one unit in the current view',
-    defaults: ['Shift+ArrowLeft', 'h'],
+    defaults: ['Shift+ArrowLeft', 'Shift+H'],
     handler: () => {
       const view = get('currentView');
       const current = get('currentDate');
+      let day;
       if (view === 'month') {
-        const d = new Date(current);
-        d.setMonth(d.getMonth() - 1);
-        set('currentDate', d);
+        day = new Date(current);
+        day.setMonth(day.getMonth() - 1);
       } else {
         const delta = view === 'week' ? -7 : view === 'nday' ? -(get('ndayCount') || 3) : -1;
-        set('currentDate', addDays(current, delta));
+        day = addDays(current, delta);
       }
+      set('currentDate', day);
       renderView();
+      selectFirstEventOnDay(day);
     },
   });
 
   keyboard.registerAction('nav.next', {
     name: 'Next (view unit)', category: 'Navigation',
     description: 'Go forward by one unit in the current view',
-    defaults: ['Shift+ArrowRight', 'l'],
+    defaults: ['Shift+ArrowRight', 'Shift+L'],
     handler: () => {
       const view = get('currentView');
       const current = get('currentDate');
+      let day;
       if (view === 'month') {
-        const d = new Date(current);
-        d.setMonth(d.getMonth() + 1);
-        set('currentDate', d);
+        day = new Date(current);
+        day.setMonth(day.getMonth() + 1);
       } else {
         const delta = view === 'week' ? 7 : view === 'nday' ? (get('ndayCount') || 3) : 1;
-        set('currentDate', addDays(current, delta));
+        day = addDays(current, delta);
       }
+      set('currentDate', day);
       renderView();
+      selectFirstEventOnDay(day);
     },
   });
 
   keyboard.registerAction('nav.prev-day', {
     name: 'Previous day', category: 'Navigation',
-    defaults: ['ArrowLeft', 'Shift+H'],
+    defaults: ['ArrowLeft', 'h'],
     handler: () => {
       const day = addDays(get('currentDate'), -1);
       set('currentDate', day);
@@ -71,7 +75,7 @@ export function register(keyboard, { renderView }) {
 
   keyboard.registerAction('nav.next-day', {
     name: 'Next day', category: 'Navigation',
-    defaults: ['ArrowRight', 'Shift+L'],
+    defaults: ['ArrowRight', 'l'],
     handler: () => {
       const day = addDays(get('currentDate'), 1);
       set('currentDate', day);

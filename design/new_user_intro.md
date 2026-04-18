@@ -256,10 +256,10 @@ These shortcuts also auto-select the first event of the new day/week/month, if a
 
 | Shortcut | Action |
 |----------|--------|
-| `Shift+←` / `h` | Previous (view unit — day/N-days/week/month) |
-| `Shift+→` / `l` | Next (view unit — day/N-days/week/month) |
-| `←` / `Shift+H` | Previous day (also selects first event) |
-| `→` / `Shift+L` | Next day (also selects first event) |
+| `Shift+←` / `Shift+H` | Previous (view unit — day/N-days/week/month; also selects first event) |
+| `Shift+→` / `Shift+L` | Next (view unit — day/N-days/week/month; also selects first event) |
+| `←` / `h` | Previous day (also selects first event) |
+| `→` / `l` | Next day (also selects first event) |
 
 ### Event Selection & Editing
 Select, create, and modify events without the dialog.

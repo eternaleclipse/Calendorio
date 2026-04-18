@@ -8,6 +8,18 @@
 import { toLocalISO, toDateISO, addDays } from '../util/date.js';
 import { expandPlaceholders } from '../util/placeholders.js';
 
+/**
+ * Compute the start and end times for a specific occurrence of a recurring event.
+ */
+function computeOccurrenceTimes(event, recurrenceDate) {
+  const occStart = new Date(recurrenceDate);
+  const baseStart = new Date(event.start);
+  occStart.setHours(baseStart.getHours(), baseStart.getMinutes(),
+    baseStart.getSeconds(), baseStart.getMilliseconds());
+  const durationMs = new Date(event.end).getTime() - new Date(event.start).getTime();
+  return { occStart, occEnd: new Date(occStart.getTime() + durationMs) };
+}
+
 export function activate(calendar) {
   calendar.on('contextMenu:opening', ({ context, event, recurrenceDate, recurrenceIndex, items }) => {
     // Only show for event context with a specific recurrence instance
@@ -15,6 +27,11 @@ export function activate(calendar) {
 
     // Use display index (recurrenceIndex) for split operations, so numbering continues naturally
     const splitIndex = recurrenceIndex;
+
+    if (!Number.isFinite(splitIndex) || splitIndex < 1) {
+      console.error('[recurring_split] Invalid splitIndex:', splitIndex, 'from recurrenceIndex:', recurrenceIndex);
+      return;
+    }
 
     items.push('separator');
 
@@ -50,26 +67,21 @@ export function activate(calendar) {
           await calendar.updateEvent(event.id, { recurrence: newRec });
 
           // 2. Create standalone copy of this occurrence
-          const occDate = new Date(recurrenceDate);
-          const baseStart = new Date(event.start);
-          occDate.setHours(baseStart.getHours(), baseStart.getMinutes(), baseStart.getSeconds(), baseStart.getMilliseconds());
-
-          const duration = new Date(event.end).getTime() - new Date(event.start).getTime();
-          const occEnd = new Date(occDate.getTime() + duration);
+          const { occStart, occEnd } = computeOccurrenceTimes(event, recurrenceDate);
 
           const startingIndex = event.recurrence.starting_index ?? 1;
           const expandedTitle = expandPlaceholders(
             event.title,
             splitIndex,
             startingIndex,
-            occDate
+            occStart
           );
 
           const { recurrence, id, created_at, updated_at, deleted_at, ...rest } = event;
           await calendar.addEvent({
             ...rest,
             title: expandedTitle,
-            start: toLocalISO(occDate),
+            start: toLocalISO(occStart),
             end: toLocalISO(occEnd),
             recurrence: null,
           });
@@ -106,12 +118,7 @@ export function activate(calendar) {
           await calendar.updateEvent(event.id, { recurrence: truncatedRec });
 
           // 2. Create new recurrence starting from this occurrence
-          const occDate = new Date(recurrenceDate);
-          const baseStart = new Date(event.start);
-          occDate.setHours(baseStart.getHours(), baseStart.getMinutes(), baseStart.getSeconds(), baseStart.getMilliseconds());
-
-          const duration = new Date(event.end).getTime() - new Date(event.start).getTime();
-          const occEnd = new Date(occDate.getTime() + duration);
+          const { occStart, occEnd } = computeOccurrenceTimes(event, recurrenceDate);
 
           // Keep exceptions from recurrenceDate onward
           const laterExceptions = (event.recurrence.exceptions || [])
@@ -146,7 +153,7 @@ export function activate(calendar) {
             ...rest,
             // Keep original title (with %d if present) so recurrence expansion works correctly
             title: event.title,
-            start: toLocalISO(occDate),
+            start: toLocalISO(occStart),
             end: toLocalISO(occEnd),
             recurrence: newRec,
           });

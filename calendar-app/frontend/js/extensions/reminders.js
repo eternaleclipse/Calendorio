@@ -265,48 +265,32 @@ function resolveEventReminders(event, groups) {
 // ── Extension activation ──
 
 export function activate(calendar) {
-  try {
-    // Dialog UI
-    calendar.on('eventDialog:opened', ({ event, modal, formData, isNew }) => {
-      try {
-        formData.reminders = event?.reminders ?? null;
+  // Dialog UI
+  calendar.on('eventDialog:opened', ({ event, modal, formData, isNew }) => {
+    formData.reminders = event?.reminders ?? null;
 
-        // Find the description group to insert after
-        const descGroup = modal?.querySelector('#evt-desc')?.closest('.form-group');
-        if (descGroup) {
-          try {
-            const reminderUI = buildReminderUI(formData);
-            descGroup.insertAdjacentElement('afterend', reminderUI);
-          } catch (err) {
-            console.warn('Failed to build reminder UI:', err);
-          }
-        }
-      } catch (err) {
-        console.warn('Error in eventDialog:opened handler:', err);
-      }
-    });
+    // Find the description group to insert after
+    const descGroup = modal?.querySelector('#evt-desc')?.closest('.form-group');
+    if (descGroup) {
+      const reminderUI = buildReminderUI(formData);
+      descGroup.insertAdjacentElement('afterend', reminderUI);
+    }
+  });
 
-    // Save reminders
-    calendar.on('eventDialog:saving', ({ event, changes, modal, formData, isNew }) => {
-      try {
-        changes.reminders = formData.reminders;
-      } catch (err) {
-        console.warn('Error in eventDialog:saving handler:', err);
-      }
-    });
+  // Save reminders
+  calendar.on('eventDialog:saving', ({ event, changes, modal, formData, isNew }) => {
+    changes.reminders = formData.reminders;
+  });
 
-    // Start scheduler
-    setInterval(() => {
-      try {
-        checkReminders(calendar);
-      } catch (err) {
-        console.warn('Error in reminders scheduler:', err);
-      }
-    }, 30_000);
+  // Start scheduler
+  setInterval(() => {
+    try {
+      checkReminders(calendar);
+    } catch (err) {
+      console.error('[reminders] Scheduler error:', err);
+    }
+  }, 30_000);
 
-    // Also run immediately on activation
-    checkReminders(calendar);
-  } catch (err) {
-    console.warn('Failed to activate reminders extension:', err);
-  }
+  // Also run immediately on activation
+  checkReminders(calendar);
 }

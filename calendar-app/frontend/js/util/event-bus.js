@@ -13,6 +13,7 @@
 
 export function createEventBus() {
   const listeners = new Map();
+  let _debug = false;
 
   function on(event, callback) {
     if (!listeners.has(event)) listeners.set(event, []);
@@ -27,10 +28,15 @@ export function createEventBus() {
   }
 
   function emit(event, data) {
+    if (_debug) console.log(`[bus] emit "${event}"`, data ? Object.keys(data) : '(no data)');
     const list = listeners.get(event);
     if (!list) return;
     for (const cb of [...list]) {
-      cb(data);
+      try {
+        cb(data);
+      } catch (err) {
+        console.error(`[bus] Listener threw on "${event}":`, err);
+      }
     }
   }
 
@@ -46,7 +52,9 @@ export function createEventBus() {
     }
   }
 
-  return { on, emit, off };
+  function setDebug(enabled) { _debug = enabled; }
+
+  return { on, emit, off, setDebug };
 }
 
 export const bus = createEventBus();

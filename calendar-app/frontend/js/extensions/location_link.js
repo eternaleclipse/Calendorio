@@ -22,25 +22,29 @@ export function activate(calendar) {
     }
 
     // Create location field
+    const locationInput = el('input', {
+      type: 'text',
+      id: 'evt-location',
+      placeholder: 'e.g., Meeting Room A',
+      value: formData.location,
+    });
+    locationInput.addEventListener('input', () => { formData.location = locationInput.value; });
     const locationGroup = el('div', { class: 'form-group' }, [
       el('label', { textContent: 'Location' }),
-      el('input', {
-        type: 'text',
-        id: 'evt-location',
-        placeholder: 'e.g., Meeting Room A',
-        value: formData.location,
-      }),
+      locationInput,
     ]);
 
     // Create web_link field
+    const webLinkInput = el('input', {
+      type: 'url',
+      id: 'evt-web-link',
+      placeholder: 'https://example.com',
+      value: formData.web_link,
+    });
+    webLinkInput.addEventListener('input', () => { formData.web_link = webLinkInput.value; });
     const webLinkGroup = el('div', { class: 'form-group' }, [
       el('label', { textContent: 'Web Link' }),
-      el('input', {
-        type: 'url',
-        id: 'evt-web-link',
-        placeholder: 'https://example.com',
-        value: formData.web_link,
-      }),
+      webLinkInput,
     ]);
 
     // Insert after description
@@ -50,8 +54,7 @@ export function activate(calendar) {
 
   // Listen for saving
   calendar.on('eventDialog:saving', ({ event, changes, modal, formData, isNew }) => {
-    // Read from DOM and add to changes
-    changes.location = modal.querySelector('#evt-location')?.value || null;
-    changes.web_link = modal.querySelector('#evt-web-link')?.value || null;
+    changes.location = formData.location || null;
+    changes.web_link = formData.web_link || null;
   });
 }

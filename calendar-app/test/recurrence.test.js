@@ -157,4 +157,63 @@ describe('expandRecurrence', () => {
     expect(result[1].start).toBe('2026-04-14T14:00');
     expect(result[1].end).toBe('2026-04-14T15:30');
   });
+
+  it('applies starting_index for placeholder expansion', () => {
+    const event = makeEvent({
+      title: 'Lesson %d',
+      recurrence: {
+        type: 'daily', interval: 1, end_type: 'count', end_count: 3,
+        starting_index: 5,
+      },
+    });
+    const result = expandRecurrence(event, ...range('2026-04-13', '2026-04-20'));
+    expect(result).toHaveLength(3);
+    // nthOccurrence=1,2,3 with startingIndex=5 → display: 5,6,7
+    expect(result[0].title).toBe('Lesson 5');
+    expect(result[1].title).toBe('Lesson 6');
+    expect(result[2].title).toBe('Lesson 7');
+  });
+
+  it('exceptions increment count but produce no instance', () => {
+    const event = makeEvent({
+      title: 'Item %d',
+      recurrence: {
+        type: 'daily', interval: 1, end_type: 'count', end_count: 5,
+        exceptions: ['2026-04-14', '2026-04-16'],
+      },
+    });
+    const result = expandRecurrence(event, ...range('2026-04-13', '2026-04-20'));
+    // 5 total slots, 2 exceptions → 3 instances
+    expect(result).toHaveLength(3);
+    // Occurrence indices should skip the exception slots:
+    // slot 1 (Apr 13) → Item 1, slot 3 (Apr 15) → Item 3, slot 5 (Apr 17) → Item 5
+    expect(result[0].title).toBe('Item 1');
+    expect(result[1].title).toBe('Item 3');
+    expect(result[2].title).toBe('Item 5');
+  });
+
+  it('carries parent event fields (location, web_link, reminders) to instances', () => {
+    const event = makeEvent({
+      location: 'Room 101',
+      web_link: 'https://example.com',
+      reminders: [{ type: 'minutes_before', value: 15 }],
+      recurrence: { type: 'daily', interval: 1, end_type: 'count', end_count: 2 },
+    });
+    const result = expandRecurrence(event, ...range('2026-04-13', '2026-04-20'));
+    for (const inst of result) {
+      expect(inst.location).toBe('Room 101');
+      expect(inst.web_link).toBe('https://example.com');
+      expect(inst.reminders).toEqual([{ type: 'minutes_before', value: 15 }]);
+    }
+  });
+
+  it('sets _recurrenceOccurrenceIndex starting at 1', () => {
+    const event = makeEvent({
+      recurrence: { type: 'daily', interval: 1, end_type: 'count', end_count: 3 },
+    });
+    const result = expandRecurrence(event, ...range('2026-04-13', '2026-04-20'));
+    expect(result[0]._recurrenceOccurrenceIndex).toBe(1);
+    expect(result[1]._recurrenceOccurrenceIndex).toBe(2);
+    expect(result[2]._recurrenceOccurrenceIndex).toBe(3);
+  });
 });

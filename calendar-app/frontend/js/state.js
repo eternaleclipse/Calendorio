@@ -40,7 +40,11 @@ function set(key, value) {
   data[key] = value;
   if (listeners[key]) {
     for (const cb of listeners[key]) {
-      cb(value);
+      try {
+        cb(value);
+      } catch (err) {
+        console.error(`[state] Subscriber error for "${key}":`, err);
+      }
     }
   }
 }
@@ -60,7 +64,11 @@ function batchSet(updates) {
   for (const key of changedKeys) {
     if (listeners[key]) {
       for (const cb of listeners[key]) {
-        cb(data[key]);
+        try {
+          cb(data[key]);
+        } catch (err) {
+          console.error(`[state] Subscriber error for "${key}":`, err);
+        }
       }
     }
   }

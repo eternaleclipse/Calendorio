@@ -30,9 +30,12 @@ export function initContextMenu(container, reloadFn) {
     e.preventDefault();
     closeContextMenu();
 
+    // Synthetic events (from keyboard Menu key) have isTrusted === false
+    const fromKeyboard = !e.isTrusted;
+
     const block = e.target.closest('.event-block');
     if (block) {
-      handleEventContextMenu(e, block);
+      handleEventContextMenu(e, block, fromKeyboard);
       return;
     }
 
@@ -57,7 +60,7 @@ export function initContextMenu(container, reloadFn) {
   });
 }
 
-function handleEventContextMenu(e, block) {
+function handleEventContextMenu(e, block, fromKeyboard = false) {
   const eventId = block.dataset.eventId;
   const recurrenceDate = block.dataset.recurrenceDate || null;
   const recurrenceIndex = recurrenceDate ? (parseInt(block.dataset.recurrenceIndex) || 1) : null;
@@ -93,7 +96,7 @@ function handleEventContextMenu(e, block) {
     } catch (err) { console.error('Delete failed:', err); }
   }});
 
-  showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
+  showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean), { fromKeyboard });
 }
 
 function appendGroupingItems(menuItems, event, multiSelectedIds) {

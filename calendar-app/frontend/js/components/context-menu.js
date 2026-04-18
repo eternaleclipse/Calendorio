@@ -18,8 +18,10 @@ keyboard.setContextMenuOpenFn(() => activeMenu !== null);
  * @param {number} x - clientX
  * @param {number} y - clientY
  * @param {Array<{label: string, action: Function, danger?: boolean} | 'separator'>} items
+ * @param {Object} [opts]
+ * @param {boolean} [opts.fromKeyboard] - if true, auto-focus the first item
  */
-export function showContextMenu(x, y, items) {
+export function showContextMenu(x, y, items, opts = {}) {
   closeContextMenu();
 
   const menu = el('div', { class: 'context-menu' });
@@ -71,32 +73,42 @@ export function showContextMenu(x, y, items) {
   function onKeyDown(e) {
     if (e.key === 'Escape') {
       e.preventDefault();
+      e.stopPropagation();
       closeContextMenu();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
+      e.stopPropagation();
       setFocus(Math.min(focusedIdx + 1, menuItems.length - 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
+      e.stopPropagation();
       setFocus(Math.max(focusedIdx - 1, 0));
     } else if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
       if (focusedIdx >= 0 && focusedIdx < menuItems.length) {
-        e.preventDefault();
         closeContextMenu();
         menuItems[focusedIdx].action();
       }
     }
   }
-  // Defer to avoid the same click closing it
+  // Defer click listeners to avoid the same click closing the menu.
+  // Keydown uses capture phase so it fires before keyboard.js can interfere.
   requestAnimationFrame(() => {
     document.addEventListener('click', onDocClick);
     document.addEventListener('contextmenu', onDocClick);
-    document.addEventListener('keydown', onKeyDown);
   });
+  document.addEventListener('keydown', onKeyDown, true);
+
+  // Auto-focus first item when opened via keyboard
+  if (opts.fromKeyboard && menuItems.length > 0) {
+    setFocus(0);
+  }
 
   menu._cleanup = () => {
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('contextmenu', onDocClick);
-    document.removeEventListener('keydown', onKeyDown);
+    document.removeEventListener('keydown', onKeyDown, true);
   };
 }
 

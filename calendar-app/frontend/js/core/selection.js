@@ -7,6 +7,7 @@
 
 import { state } from '../state.js';
 import { bus } from '../util/event-bus.js';
+import { startOfWeek, addDays } from '../util/date.js';
 
 function getOffsetFromContainer(el, container) {
   let top = 0;
@@ -72,14 +73,26 @@ export function updateSelectionVisuals() {
   if (primaryId) {
     const primaryEvent = state.get('events').find(e => e.id === primaryId);
     if (primaryEvent?.all_day) return; // skip auto-scroll for all-day events in sticky header
-    const blocks = document.querySelectorAll(`.event-block[data-event-id="${primaryId}"]`);
-    if (blocks.length > 0) {
+
+    // Find the specific block to scroll to (respecting recurrenceDate)
+    const recurrenceDate = state.get('selectedRecurrenceDate');
+    let targetBlock = null;
+    if (recurrenceDate) {
+      targetBlock = document.querySelector(
+        `.event-block[data-event-id="${primaryId}"][data-recurrence-date="${recurrenceDate}"]`
+      );
+    }
+    if (!targetBlock) {
+      targetBlock = document.querySelector(`.event-block[data-event-id="${primaryId}"]`);
+    }
+
+    if (targetBlock) {
       const calContainer = document.getElementById('calendar-container');
       if (calContainer) {
         const stickyHeader = calContainer.querySelector('.sticky-header-group');
         const stickyHeight = stickyHeader ? stickyHeader.offsetHeight : 0;
-        const blockTop = getOffsetFromContainer(blocks[0], calContainer);
-        const blockBottom = blockTop + blocks[0].offsetHeight;
+        const blockTop = getOffsetFromContainer(targetBlock, calContainer);
+        const blockBottom = blockTop + targetBlock.offsetHeight;
         const visibleTop = calContainer.scrollTop + stickyHeight;
         const visibleBottom = calContainer.scrollTop + calContainer.clientHeight;
         if (blockTop < visibleTop) {
@@ -92,8 +105,65 @@ export function updateSelectionVisuals() {
   }
 }
 
+/**
+ * Compute the visible date range for the current view.
+ */
+function getCurrentViewRange() {
+  const currentDate = state.get('currentDate') || new Date();
+  const currentView = state.get('currentView') || 'week';
+  const settings = state.get('settings') || {};
+
+  let rangeStart, rangeEnd;
+  switch (currentView) {
+    case 'day': {
+      rangeStart = new Date(currentDate);
+      rangeStart.setHours(0, 0, 0, 0);
+      rangeEnd = new Date(rangeStart);
+      rangeEnd.setHours(23, 59, 59, 999);
+      break;
+    }
+    case 'week': {
+      rangeStart = startOfWeek(currentDate, settings.week_start_day ?? 0);
+      rangeEnd = addDays(rangeStart, 6);
+      rangeEnd.setHours(23, 59, 59, 999);
+      break;
+    }
+    case 'nday': {
+      const numDays = state.get('ndayCount') || 3;
+      rangeStart = new Date(currentDate);
+      rangeStart.setHours(0, 0, 0, 0);
+      rangeEnd = addDays(rangeStart, numDays - 1);
+      rangeEnd.setHours(23, 59, 59, 999);
+      break;
+    }
+    case 'month': {
+      // Month view shows full weeks spanning the month
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const firstOfMonth = new Date(year, month, 1);
+      rangeStart = startOfWeek(firstOfMonth, settings.week_start_day ?? 0);
+      const lastOfMonth = new Date(year, month + 1, 0);
+      rangeEnd = addDays(startOfWeek(lastOfMonth, settings.week_start_day ?? 0), 6);
+      rangeEnd.setHours(23, 59, 59, 999);
+      break;
+    }
+    default: {
+      rangeStart = new Date(currentDate);
+      rangeStart.setHours(0, 0, 0, 0);
+      rangeEnd = new Date(rangeStart);
+      rangeEnd.setHours(23, 59, 59, 999);
+    }
+  }
+  return { rangeStart, rangeEnd };
+}
+
+/**
+ * Get visible events sorted by day then start time, with recurring events expanded.
+ */
 export function getVisibleEventsSorted() {
-  const events = state.get('events').filter(e => state.isGroupVisible(e.group_id) && e.start);
+  const { rangeStart, rangeEnd } = getCurrentViewRange();
+  const events = state.getVisibleEvents(rangeStart, rangeEnd);
+
   events.sort((a, b) => {
     const aDate = new Date(a.start);
     const bDate = new Date(b.start);
@@ -111,25 +181,47 @@ export function getVisibleEventsSorted() {
 export function selectNextEvent() {
   const sorted = getVisibleEventsSorted();
   if (sorted.length === 0) return;
+
   const currentId = state.get('selectedEventId');
+  const currentRecDate = state.get('selectedRecurrenceDate');
+
   if (!currentId) {
-    selectEvent(sorted[0].id);
+    const first = sorted[0];
+    selectEvent(first.id, { recurrenceDate: first._recurrenceDate || null });
     return;
   }
-  const idx = sorted.findIndex(e => e.id === currentId);
-  const next = sorted[Math.min(idx + 1, sorted.length - 1)];
-  selectEvent(next.id);
+
+  // Find current position in the sorted list (matching both id and recurrence date)
+  const idx = sorted.findIndex(e =>
+    e.id === currentId &&
+    (e._recurrenceDate || null) === (currentRecDate || null)
+  );
+
+  const nextIdx = idx === -1 ? 0 : Math.min(idx + 1, sorted.length - 1);
+  const next = sorted[nextIdx];
+  selectEvent(next.id, { recurrenceDate: next._recurrenceDate || null });
 }
 
 export function selectPrevEvent() {
   const sorted = getVisibleEventsSorted();
   if (sorted.length === 0) return;
+
   const currentId = state.get('selectedEventId');
+  const currentRecDate = state.get('selectedRecurrenceDate');
+
   if (!currentId) {
-    selectEvent(sorted[sorted.length - 1].id);
+    const last = sorted[sorted.length - 1];
+    selectEvent(last.id, { recurrenceDate: last._recurrenceDate || null });
     return;
   }
-  const idx = sorted.findIndex(e => e.id === currentId);
-  const prev = sorted[Math.max(idx - 1, 0)];
-  selectEvent(prev.id);
+
+  // Find current position in the sorted list (matching both id and recurrence date)
+  const idx = sorted.findIndex(e =>
+    e.id === currentId &&
+    (e._recurrenceDate || null) === (currentRecDate || null)
+  );
+
+  const prevIdx = idx === -1 ? sorted.length - 1 : Math.max(idx - 1, 0);
+  const prev = sorted[prevIdx];
+  selectEvent(prev.id, { recurrenceDate: prev._recurrenceDate || null });
 }

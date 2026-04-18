@@ -38,17 +38,20 @@ const NAMED = {
  * Expand placeholders in a recurring event title.
  *
  * @param {string} title - raw title from event
- * @param {number} occurrenceIndex - 1-based occurrence count (before starting_index offset)
- * @param {number} startingIndex - starting_index from recurrence rule (default 1)
+ * @param {number} nthOccurrence - 1-based position within this series (1 = first occurrence)
+ * @param {number} startingIndex - base display number from recurrence rule (default 1, higher after splits)
  * @param {Date} date - the occurrence date
  * @returns {string} expanded title
+ *
+ * Display formula: displayIndex = (nthOccurrence - 1) + startingIndex
+ *   e.g. 3rd occurrence with startingIndex=5 → displayIndex=7
  */
-export function expandPlaceholders(title, occurrenceIndex, startingIndex = 1, date) {
+export function expandPlaceholders(title, nthOccurrence, startingIndex = 1, date) {
   if (!title) return title;
   if (!title.includes('%d') && !title.includes('{{')) return title;
 
   const d = date instanceof Date ? date : new Date(date);
-  const idx = occurrenceIndex + startingIndex - 1;
+  const displayIndex = (nthOccurrence - 1) + startingIndex;
 
   // Replace {{...}} blocks first (handles both named and arithmetic)
   let result = title.replace(/\{\{([^}]+)\}\}/g, (original, expr) => {
@@ -61,7 +64,7 @@ export function expandPlaceholders(title, occurrenceIndex, startingIndex = 1, da
 
     // Arithmetic expression containing %d
     if (trimmed.includes('%d')) {
-      const substituted = trimmed.replace(/%d/g, String(idx));
+      const substituted = trimmed.replace(/%d/g, String(displayIndex));
       // Allow only safe characters: digits, operators, spaces, parens
       if (/^[\d\s+\-*/%().]+$/.test(substituted)) {
         try {
@@ -78,7 +81,7 @@ export function expandPlaceholders(title, occurrenceIndex, startingIndex = 1, da
   });
 
   // Replace bare %d (not inside {{ }})
-  result = result.replace(/%d/g, String(idx));
+  result = result.replace(/%d/g, String(displayIndex));
 
   return result;
 }

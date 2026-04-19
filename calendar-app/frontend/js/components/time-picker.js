@@ -139,7 +139,7 @@ export function createTimePicker({ value, id, onChange }) {
     digitBuffer = '';
 
     switch (seg) {
-      case 'year': date.setFullYear(Math.max(2000, Math.min(2099, num))); break;
+      case 'year': date.setFullYear(Math.max(getSettings('time_picker_year_min', 2000), Math.min(getSettings('time_picker_year_max', 2099), num))); break;
       case 'month': date.setMonth(Math.max(0, Math.min(11, num - 1))); break;
       case 'day': date.setDate(Math.max(1, Math.min(daysInMonth(date), num))); break;
       case 'hour': date.setHours(Math.max(0, Math.min(23, num))); break;

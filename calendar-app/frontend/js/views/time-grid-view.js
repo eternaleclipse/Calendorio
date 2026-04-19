@@ -88,7 +88,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
     gridWrapper.style.gridTemplateColumns = `var(--time-gutter-width) repeat(${numDays}, 1fr)`;
 
     const freeScroll = settings.free_scroll ?? false;
-    const totalHours = freeScroll ? (settings.free_scroll_hours ?? 30) : 24;
+    const totalHours = freeScroll ? getSettings('free_scroll_hours', 30) : 24;
 
     const gutter = renderTimeGutter(settings.time_format, totalHours);
     gridWrapper.appendChild(gutter);

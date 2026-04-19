@@ -81,7 +81,7 @@ Configure how the app looks and behaves:
   - Recurrence max expanded instances (default 500)
   - Drag movement threshold in px (default 4)
   - Time picker digit entry timeout in ms (default 800)
-  - Time picker year range min / max (default 2000 / 2099) **!not implemented yet!**
+  - Time picker year range min / max (default 2000 / 2099)
 - **Logging**: (see Logging section below)
   - Log level: off / minimal / normal / verbose / debug (default normal)
   - Log directory (default logs/)

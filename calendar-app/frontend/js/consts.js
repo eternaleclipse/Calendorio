@@ -65,6 +65,8 @@ export const INITIAL_DATA = {
     recurrence_max_instances: 500,
     drag_threshold_px: 4,
     time_picker_digit_timeout_ms: 800,
+    time_picker_year_min: 2000,
+    time_picker_year_max: 2099,
     validation_error_timeout_ms: 4000,
     undo_age_prompt_minutes: 2,
     saved_colors: [],

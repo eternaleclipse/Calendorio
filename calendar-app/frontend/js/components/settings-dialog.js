@@ -481,6 +481,28 @@ export function showSettingsDialog(onDone) {
     ]),
   ]));
 
+  // Time picker year range
+  const yearMinInput = el('input', {
+    type: 'number', id: 'set-year-min',
+    value: String(settings.time_picker_year_min ?? 2000),
+    min: '1900', max: '2200',
+    style: { width: '80px' },
+  });
+  const yearMaxInput = el('input', {
+    type: 'number', id: 'set-year-max',
+    value: String(settings.time_picker_year_max ?? 2099),
+    min: '1900', max: '2200',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Time picker year range' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      yearMinInput,
+      el('span', { textContent: '–', style: { color: 'var(--color-text-muted)' } }),
+      yearMaxInput,
+    ]),
+  ]));
+
   // ── Logging tab ──
 
   // Log level
@@ -580,6 +602,8 @@ export function showSettingsDialog(onDone) {
       drag_threshold_px: Math.max(1, Math.min(20, parseInt(dragThresholdInput.value) || 4)),
       time_picker_digit_timeout_ms: Math.max(200, Math.min(3000, parseInt(digitTimeoutInput.value) || 800)),
       validation_error_timeout_ms: Math.max(1000, Math.min(30000, parseInt(validationTimeoutInput.value) || 4000)),
+      time_picker_year_min: Math.max(1900, Math.min(2200, parseInt(yearMinInput.value) || 2000)),
+      time_picker_year_max: Math.max(1900, Math.min(2200, parseInt(yearMaxInput.value) || 2099)),
       log_level: logLevelSelect.value,
       log_dir: logDirInput.value.trim() || 'logs',
     };

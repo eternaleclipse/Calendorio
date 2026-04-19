@@ -80,6 +80,77 @@ async function loadAllExtensions() {
   }
 }
 
+// ── Bus event handlers ───────────────────────────────────────────────────────
+
+function initBusHandlers() {
+  bus.on('selection:restore', () => {
+    const selId = get('selectedEventId');
+    if (selId) selectEvent(selId, { recurrenceDate: get('selectedRecurrenceDate') });
+  });
+
+  bus.on('softUndo:navigate', ({ date, view }) => {
+    set('currentDate', date);
+    set('currentView', view);
+    doRenderView();
+  });
+
+  bus.on('softUndo:select', ({ id }) => {
+    selectEvent(id);
+  });
+
+  bus.on('navigate', ({ date }) => {
+    set('currentDate', date);
+    doRenderView();
+  });
+
+  bus.on('viewChange', ({ view }) => {
+    set('currentView', view);
+    doRenderView();
+  });
+
+  // External data reload request (e.g. from undo extension)
+  bus.on('data:reload', () => reloadAndRefresh());
+
+  // Automatically refresh when events/groups change (loads from disk to ensure consistency)
+  bus.on('event:created', () => reloadAndRefresh());
+  bus.on('event:updated', () => reloadAndRefresh());
+  bus.on('event:deleted', () => reloadAndRefresh());
+  bus.on('group:created', () => reloadAndRefresh());
+  bus.on('group:updated', () => reloadAndRefresh());
+  bus.on('group:deleted', () => reloadAndRefresh());
+
+  // refresh_watcher extension emits this after user clicks Refresh
+  bus.on('navigate:refresh', () => doRenderView());
+}
+
+// ── Reactive subscriptions ───────────────────────────────────────────────────
+
+function initSubscriptions() {
+  subscribe('events', () => refreshView());
+  subscribe('groups', () => {
+    // group panel re-renders itself via its own subscription; just refresh calendar
+    refreshView();
+  });
+
+  // Persist last view when save_last_view is enabled
+  subscribe('currentView', () => {
+    const settings = getSettings();
+    if (!settings?.save_last_view) return;
+    const updated = { ...settings, last_view: get('currentView') };
+    set('settings', updated);
+    saveSettings(updated);
+  });
+
+  // Persist last date when save_last_date is enabled
+  subscribe('currentDate', () => {
+    const settings = getSettings();
+    if (!settings?.save_last_date) return;
+    const updated = { ...settings, last_date: get('currentDate')?.toISOString() };
+    set('settings', updated);
+    saveSettings(updated);
+  });
+}
+
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 async function init() {
@@ -147,76 +218,13 @@ async function init() {
   const sidebarEl = document.getElementById('group-panel');
   createGroupPanel(sidebarEl, () => refreshView());
 
-  // ── Bus event handlers ────────────────────────────────────────────────────
-
-  bus.on('selection:restore', () => {
-    const selId = get('selectedEventId');
-    if (selId) selectEvent(selId, { recurrenceDate: get('selectedRecurrenceDate') });
-  });
-
-  bus.on('softUndo:navigate', ({ date, view }) => {
-    set('currentDate', date);
-    set('currentView', view);
-    doRenderView();
-  });
-
-  bus.on('softUndo:select', ({ id }) => {
-    selectEvent(id);
-  });
-
-  bus.on('navigate', ({ date }) => {
-    set('currentDate', date);
-    doRenderView();
-  });
-
-  bus.on('viewChange', ({ view }) => {
-    set('currentView', view);
-    doRenderView();
-  });
-
-  // External data reload request (e.g. from undo extension)
-  bus.on('data:reload', () => reloadAndRefresh());
-
-  // Automatically refresh when events/groups change (loads from disk to ensure consistency)
-  bus.on('event:created', () => reloadAndRefresh());
-  bus.on('event:updated', () => reloadAndRefresh());
-  bus.on('event:deleted', () => reloadAndRefresh());
-  bus.on('group:created', () => reloadAndRefresh());
-  bus.on('group:updated', () => reloadAndRefresh());
-  bus.on('group:deleted', () => reloadAndRefresh());
-
-  // refresh_watcher extension emits this after user clicks Refresh
-  bus.on('navigate:refresh', () => doRenderView());
+  initBusHandlers();
 
   // ── Initial render ────────────────────────────────────────────────────────
 
   doRenderView();
 
-  // ── Reactive subscriptions ────────────────────────────────────────────────
-
-  subscribe('events', () => refreshView());
-  subscribe('groups', () => {
-    // group panel re-renders itself via its own subscription; just refresh calendar
-    refreshView();
-  });
-
-  // Persist last view when save_last_view is enabled
-  subscribe('currentView', () => {
-    const settings = getSettings();
-    if (!settings?.save_last_view) return;
-    const updated = { ...settings, last_view: get('currentView') };
-    set('settings', updated);
-    saveSettings(updated);
-  });
-
-  // Persist last date when save_last_date is enabled
-  subscribe('currentDate', () => {
-    const settings = getSettings();
-    if (!settings?.save_last_date) return;
-    const updated = { ...settings, last_date: get('currentDate')?.toISOString() };
-    set('settings', updated);
-    saveSettings(updated);
-  });
+  initSubscriptions();
 }
 
 // Start the app

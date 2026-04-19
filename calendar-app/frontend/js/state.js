@@ -149,7 +149,9 @@ export function getVisibleEvents(startDate, endDate) {
 
     if (event.recurrence && event.recurrence.type) {
       // Expand recurring event into instances within range
-      const instances = expandRecurrence(event, startDate, endDate);
+      const instances = expandRecurrence(event, startDate, endDate, {
+        maxInstances: getSettings('recurrence_max_instances', 500),
+      });
       result.push(...instances);
     } else {
       try {

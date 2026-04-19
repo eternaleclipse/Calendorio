@@ -74,11 +74,11 @@ Configure how the app looks and behaves:
 - **Display**:
   - Toast notification duration in ms (default 3,000)
   - Search max results shown (default 50)
-  - Event block minimum height in px (default 18) **!not implemented yet!**
+  - Event block minimum height in px (default 18)
   - Validation error dismiss timeout in ms (default 4,000) **!not implemented yet!**
 - **Advanced**:
-  - Free-scroll total hours (default 30) **!not implemented yet!**
-  - Recurrence max expanded instances (default 500) **!not implemented yet!**
+  - Free-scroll total hours (default 30)
+  - Recurrence max expanded instances (default 500)
   - Drag movement threshold in px (default 4) **!not implemented yet!**
   - Time picker digit entry timeout in ms (default 800) **!not implemented yet!**
   - Time picker year range min / max (default 2000 / 2099) **!not implemented yet!**

@@ -147,12 +147,12 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
       const endMin = minutesSinceMidnight(resolved.end);
       const clampedStart = Math.max(0, Math.min(newStartMin, endMin));
       block.style.top = `${minutesToPx(clampedStart)}px`;
-      block.style.height = `${Math.max(minutesToPx(endMin - clampedStart), 18)}px`;
+      block.style.height = `${Math.max(minutesToPx(endMin - clampedStart), stateGet('settings')?.event_block_min_height_px ?? 18)}px`;
     } else if (mode === 'resize-end') {
       const startMin = minutesSinceMidnight(resolved.start);
       const newEndMin = startMin + resolved.duration_minutes + snappedDelta;
       const clampedEnd = Math.max(startMin, Math.min(newEndMin, 24 * 60));
-      block.style.height = `${Math.max(minutesToPx(clampedEnd - startMin), 18)}px`;
+      block.style.height = `${Math.max(minutesToPx(clampedEnd - startMin), stateGet('settings')?.event_block_min_height_px ?? 18)}px`;
     }
   }
 

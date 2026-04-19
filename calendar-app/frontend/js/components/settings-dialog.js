@@ -394,6 +394,48 @@ export function showSettingsDialog(onDone) {
     ]),
   ]));
 
+  // Free-scroll hours
+  const freeScrollHoursInput = el('input', {
+    type: 'number', id: 'set-free-scroll-hours',
+    value: String(settings.free_scroll_hours ?? 30),
+    min: '24', max: '72',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Free-scroll total hours' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      freeScrollHoursInput,
+      el('span', { textContent: 'h', style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' } }),
+    ]),
+  ]));
+
+  // Event block min height
+  const minHeightInput = el('input', {
+    type: 'number', id: 'set-min-height',
+    value: String(settings.event_block_min_height_px ?? 18),
+    min: '8', max: '60',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Event block minimum height' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      minHeightInput,
+      el('span', { textContent: 'px', style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' } }),
+    ]),
+  ]));
+
+  // Recurrence max instances
+  const maxRecurrenceInput = el('input', {
+    type: 'number', id: 'set-max-recurrence',
+    value: String(settings.recurrence_max_instances ?? 500),
+    min: '50', max: '10000',
+    style: { width: '100px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Recurrence max expanded instances' }),
+    maxRecurrenceInput,
+  ]));
+
   // ── Logging tab ──
 
   // Log level
@@ -487,6 +529,9 @@ export function showSettingsDialog(onDone) {
       scroll_step_px: Math.max(50, Math.min(1000, parseInt(scrollStepInput.value) || 200)),
       max_undo_stack: Math.max(10, parseInt(maxUndoInput.value) || 1000),
       undo_age_prompt_minutes: Math.max(0, Math.min(1440, parseInt(undoAgeInput.value) || 2)),
+      free_scroll_hours: Math.max(24, Math.min(72, parseInt(freeScrollHoursInput.value) || 30)),
+      event_block_min_height_px: Math.max(8, Math.min(60, parseInt(minHeightInput.value) || 18)),
+      recurrence_max_instances: Math.max(50, Math.min(10000, parseInt(maxRecurrenceInput.value) || 500)),
       log_level: logLevelSelect.value,
       log_dir: logDirInput.value.trim() || 'logs',
     };

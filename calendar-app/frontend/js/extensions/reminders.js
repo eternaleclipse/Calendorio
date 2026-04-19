@@ -220,7 +220,9 @@ function checkReminders(calendar) {
       const maxMinutes = Math.max(...reminders.map(toMinutesBefore), 0);
       const rangeStart = new Date(now.getTime() - 5 * 60_000);
       const rangeEnd = new Date(now.getTime() + (maxMinutes + 5) * 60_000);
-      instances = expandRecurrence(event, rangeStart, rangeEnd);
+      instances = expandRecurrence(event, rangeStart, rangeEnd, {
+        maxInstances: calendar.getState('settings')?.recurrence_max_instances ?? 500,
+      });
     } else {
       instances = [event];
     }

@@ -28,7 +28,7 @@ import { expandPlaceholders } from './placeholders.js';
  * @param {Date} rangeEnd - end of the visible range
  * @returns {Array} array of virtual event instances
  */
-export function expandRecurrence(event, rangeStart, rangeEnd) {
+export function expandRecurrence(event, rangeStart, rangeEnd, { maxInstances = 500 } = {}) {
   const rule = event.recurrence;
   if (!rule || !rule.type) return [event];
 
@@ -38,7 +38,6 @@ export function expandRecurrence(event, rangeStart, rangeEnd) {
 
   const exceptions = new Set(rule.exceptions || []);
   const instances = [];
-  const maxInstances = 500; // safety limit
 
   let count = 0;
   let cursor = new Date(eventStart);

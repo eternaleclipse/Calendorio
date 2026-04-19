@@ -293,6 +293,14 @@ All colors configurable in settings.
 | Undo: age prompt threshold (minutes) | 2 |
 | Undo: max stack size | 1,000 |
 | Undo: persist across restarts | OFF |
+| Free-scroll total hours | 30 |
+| Event block minimum height (px) | 18 |
+| Recurrence max expanded instances | 500 |
+| Drag movement threshold (px) | 4 |
+| Time picker digit entry timeout (ms) | 800 |
+| Validation error dismiss timeout (ms) | 4000 |
+| Time picker year range minimum | 2000 |
+| Time picker year range maximum | 2099 |
 | Log level (off / minimal / normal / verbose / debug) | normal |
 | Log directory | logs/ |
 

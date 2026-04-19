@@ -677,6 +677,5 @@ function showValidationError(modal, message) {
   // Insert before the actions bar
   const actions = modal.querySelector('.modal-actions');
   modal.insertBefore(errorEl, actions);
-  // Auto-dismiss after 4 seconds
-  setTimeout(() => errorEl.remove(), 4000);
+  setTimeout(() => errorEl.remove(), getSettings('validation_error_timeout_ms', 4000));
 }

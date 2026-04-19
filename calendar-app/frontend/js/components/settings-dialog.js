@@ -436,6 +436,51 @@ export function showSettingsDialog(onDone) {
     maxRecurrenceInput,
   ]));
 
+  // Drag threshold
+  const dragThresholdInput = el('input', {
+    type: 'number', id: 'set-drag-threshold',
+    value: String(settings.drag_threshold_px ?? 4),
+    min: '1', max: '20',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Drag movement threshold' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      dragThresholdInput,
+      el('span', { textContent: 'px', style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' } }),
+    ]),
+  ]));
+
+  // Time picker digit timeout
+  const digitTimeoutInput = el('input', {
+    type: 'number', id: 'set-digit-timeout',
+    value: String(settings.time_picker_digit_timeout_ms ?? 800),
+    min: '200', max: '3000',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Time picker digit entry timeout' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      digitTimeoutInput,
+      el('span', { textContent: 'ms', style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' } }),
+    ]),
+  ]));
+
+  // Validation error timeout
+  const validationTimeoutInput = el('input', {
+    type: 'number', id: 'set-validation-timeout',
+    value: String(settings.validation_error_timeout_ms ?? 4000),
+    min: '1000', max: '30000',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Validation error dismiss timeout' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      validationTimeoutInput,
+      el('span', { textContent: 'ms', style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' } }),
+    ]),
+  ]));
+
   // ── Logging tab ──
 
   // Log level
@@ -532,6 +577,9 @@ export function showSettingsDialog(onDone) {
       free_scroll_hours: Math.max(24, Math.min(72, parseInt(freeScrollHoursInput.value) || 30)),
       event_block_min_height_px: Math.max(8, Math.min(60, parseInt(minHeightInput.value) || 18)),
       recurrence_max_instances: Math.max(50, Math.min(10000, parseInt(maxRecurrenceInput.value) || 500)),
+      drag_threshold_px: Math.max(1, Math.min(20, parseInt(dragThresholdInput.value) || 4)),
+      time_picker_digit_timeout_ms: Math.max(200, Math.min(3000, parseInt(digitTimeoutInput.value) || 800)),
+      validation_error_timeout_ms: Math.max(1000, Math.min(30000, parseInt(validationTimeoutInput.value) || 4000)),
       log_level: logLevelSelect.value,
       log_dir: logDirInput.value.trim() || 'logs',
     };

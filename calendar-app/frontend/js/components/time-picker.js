@@ -1,4 +1,5 @@
 import { el } from '../util/dom.js';
+import { getSettings } from '../state.js';
 
 /**
  * Custom time picker with keyboard navigation.
@@ -127,7 +128,7 @@ export function createTimePicker({ value, id, onChange }) {
       applyDigitBuffer(seg);
     } else {
       // Auto-apply after a short delay
-      digitTimeout = setTimeout(() => applyDigitBuffer(seg), 800);
+      digitTimeout = setTimeout(() => applyDigitBuffer(seg), getSettings('time_picker_digit_timeout_ms', 800));
       // Show partial entry
       segEls[seg].textContent = digitBuffer.padStart(maxLen, '_');
     }

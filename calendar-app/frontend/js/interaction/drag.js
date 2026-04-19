@@ -1,11 +1,11 @@
 import { snapToGrid, resolveTime, applyMove, applyResizeStart, applyResizeEnd } from '../util/time-calc.js';
 import { minutesSinceMidnight, addDays, toLocalISO } from '../util/date.js';
 import { minutesToPx, pxToMinutes } from '../components/time-grid.js';
-import { get as stateGet } from '../state.js';
+import { get as stateGet, getSettings } from '../state.js';
 import { updateEvent } from '../storage.js';
 import { setExclusiveKeyHandler } from '../keyboard.js';
 
-const MOVE_THRESHOLD = 4; // px of movement before we consider it a drag
+function getMoveThreshold() { return getSettings('drag_threshold_px', 4); }
 
 /** Eat the next click on an element so drag-then-return doesn't open edit dialog */
 function suppressNextClick(el) {
@@ -104,7 +104,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     const dx = e.clientX - dragState.startX;
 
     // Only start visual drag after crossing the movement threshold
-    if (!dragState.hasMoved && (Math.abs(dy) >= MOVE_THRESHOLD || Math.abs(dx) >= MOVE_THRESHOLD)) {
+    if (!dragState.hasMoved && (Math.abs(dy) >= getMoveThreshold() || Math.abs(dx) >= getMoveThreshold())) {
       dragState.hasMoved = true;
       dragState.block.classList.add('dragging');
     }

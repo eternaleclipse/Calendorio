@@ -74,7 +74,7 @@
  */
 
 import { bus } from '../util/event-bus.js';
-import { get as stateGet, subscribe as stateSubscribe } from '../state.js';
+import { get as stateGet, getSettings as stateGetSettings, subscribe as stateSubscribe } from '../state.js';
 import { registerAction, getActionsByCategory, getShortcuts, setExclusiveKeyHandler, startCapture } from '../keyboard.js';
 import { addEvent, updateEvent, deleteEvent, restoreEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener } from '../storage.js';
 import { showToast } from '../util/toast.js';
@@ -104,6 +104,7 @@ export function createExtensionAPI() {
 
     // ── State ──
     getState:  (key) => stateGet(key),
+    getSettings: (key, defaultValue) => stateGetSettings(key, defaultValue),
     subscribe: (key, cb) => stateSubscribe(key, cb),
 
     // ── Keyboard ──

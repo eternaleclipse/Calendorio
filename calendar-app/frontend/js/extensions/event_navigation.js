@@ -41,8 +41,14 @@ export function activate(calendar) {
       if (sameDayEvents.length <= 1) { calendar.selectNextEvent(); return; }
 
       const idx = sameDayEvents.findIndex(e => e.id === currentId);
-      const nextIdx = (idx + 1) % sameDayEvents.length;
-      calendar.selectEvent(sameDayEvents[nextIdx].id);
+      const nextIdx = idx + 1;
+      const wraps = calendar.getSettings('tab_wraps_in_day', true) !== false;
+      if (nextIdx >= sameDayEvents.length) {
+        if (!wraps) return;
+        calendar.selectEvent(sameDayEvents[0].id);
+      } else {
+        calendar.selectEvent(sameDayEvents[nextIdx].id);
+      }
     },
   });
 
@@ -63,8 +69,13 @@ export function activate(calendar) {
       if (sameDayEvents.length <= 1) { calendar.selectPrevEvent(); return; }
 
       const idx = sameDayEvents.findIndex(e => e.id === currentId);
-      const prevIdx = (idx - 1 + sameDayEvents.length) % sameDayEvents.length;
-      calendar.selectEvent(sameDayEvents[prevIdx].id);
+      const wraps = calendar.getSettings('tab_wraps_in_day', true) !== false;
+      if (idx <= 0) {
+        if (!wraps) return;
+        calendar.selectEvent(sameDayEvents[sameDayEvents.length - 1].id);
+      } else {
+        calendar.selectEvent(sameDayEvents[idx - 1].id);
+      }
     },
   });
 }

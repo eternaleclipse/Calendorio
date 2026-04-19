@@ -7,16 +7,27 @@
 import { addDays } from '../util/date.js';
 
 function selectFirstEventOnDay(calendar, day) {
-  if ((calendar.getState('settings')?.auto_select_event_on_nav ?? true) === false) return;
+  if (calendar.getSettings('auto_select_event_on_nav', true) === false) return;
   const dayStr = day.toDateString();
   const sorted = calendar.getVisibleEventsSorted();
   const first = sorted.find(e => e.start && new Date(e.start).toDateString() === dayStr);
   calendar.selectEvent(first ? first.id : null);
 }
 
-function navigate(calendar, day) {
+function selectFirstEventInView(calendar) {
+  if (calendar.getSettings('auto_select_event_on_nav', true) === false) return;
+  const sorted = calendar.getVisibleEventsSorted();
+  const first = sorted[0];
+  calendar.selectEvent(first ? first.id : null);
+}
+
+function navigate(calendar, day, { viewLevel = false } = {}) {
   calendar.emit('navigate', { date: day });
-  selectFirstEventOnDay(calendar, day);
+  if (viewLevel) {
+    selectFirstEventInView(calendar);
+  } else {
+    selectFirstEventOnDay(calendar, day);
+  }
 }
 
 export function activate(calendar) {
@@ -41,7 +52,7 @@ export function activate(calendar) {
         const delta = view === 'week' ? -7 : view === 'nday' ? -(calendar.getState('ndayCount') || 3) : -1;
         day = addDays(current, delta);
       }
-      navigate(calendar, day);
+      navigate(calendar, day, { viewLevel: true });
     },
   });
 
@@ -60,7 +71,7 @@ export function activate(calendar) {
         const delta = view === 'week' ? 7 : view === 'nday' ? (calendar.getState('ndayCount') || 3) : 1;
         day = addDays(current, delta);
       }
-      navigate(calendar, day);
+      navigate(calendar, day, { viewLevel: true });
     },
   });
 

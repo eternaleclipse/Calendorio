@@ -58,6 +58,7 @@ Configure how the app looks and behaves:
   - (boolean): Confirm before delete (default OFF)
   - (boolean): Event navigation jumps across views (default ON)
   - (boolean): Auto-select first event on day/week navigation (default ON)
+  - (boolean): Tab wraps around events in the same day (default ON)
   - (boolean): Show timezone selector in event dialog (default OFF)
 - **Multi-day events**:
   - (boolean): Show day index suffix in all-day section (default OFF)

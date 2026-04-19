@@ -202,15 +202,25 @@ export function selectNextEvent() {
     return;
   }
 
-  const idx = sorted.findIndex(e =>
+  let idx = sorted.findIndex(e =>
     e.id === currentId &&
     (e._recurrenceDate || null) === (currentRecDate || null)
   );
+
+  // If not found (e.g. after cross-view jump with stale recurrence date),
+  // try matching by id only so we don't get stuck
+  if (idx === -1) {
+    idx = sorted.findIndex(e => e.id === currentId);
+  }
 
   if (idx !== -1 && idx < sorted.length - 1) {
     // Normal case: move to next event in current view
     const next = sorted[idx + 1];
     selectEvent(next.id, { recurrenceDate: next._recurrenceDate || null });
+  } else if (idx === -1) {
+    // Still not found — select the first event in view as fallback
+    const first = sorted[0];
+    selectEvent(first.id, { recurrenceDate: first._recurrenceDate || null });
   } else if (getSettings('event_nav_cross_view', true) !== false) {
     // At boundary: jump to the next event beyond the current view
     jumpToAdjacentEvent('next');
@@ -230,15 +240,25 @@ export function selectPrevEvent() {
     return;
   }
 
-  const idx = sorted.findIndex(e =>
+  let idx = sorted.findIndex(e =>
     e.id === currentId &&
     (e._recurrenceDate || null) === (currentRecDate || null)
   );
+
+  // If not found (e.g. after cross-view jump with stale recurrence date),
+  // try matching by id only so we don't get stuck
+  if (idx === -1) {
+    idx = sorted.findIndex(e => e.id === currentId);
+  }
 
   if (idx > 0) {
     // Normal case: move to previous event in current view
     const prev = sorted[idx - 1];
     selectEvent(prev.id, { recurrenceDate: prev._recurrenceDate || null });
+  } else if (idx === -1) {
+    // Still not found — select the last event in view as fallback
+    const last = sorted[sorted.length - 1];
+    selectEvent(last.id, { recurrenceDate: last._recurrenceDate || null });
   } else if (getSettings('event_nav_cross_view', true) !== false) {
     // At boundary: jump to the previous event before the current view
     jumpToAdjacentEvent('prev');
@@ -272,5 +292,12 @@ function jumpToAdjacentEvent(direction) {
 
   const target = candidates[0].event;
   bus.emit('navigate', { date: new Date(target.start) });
-  selectEvent(target.id);
+
+  // After navigation, select the boundary event in the new view:
+  // first event for 'next' (continuing forward), last for 'prev' (continuing backward).
+  // This handles recurring events correctly since getVisibleEventsSorted() expands them.
+  const sorted = getVisibleEventsSorted();
+  if (sorted.length === 0) return;
+  const pick = direction === 'next' ? sorted[0] : sorted[sorted.length - 1];
+  selectEvent(pick.id, { recurrenceDate: pick._recurrenceDate || null });
 }

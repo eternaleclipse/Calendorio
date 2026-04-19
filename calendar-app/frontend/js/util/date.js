@@ -1,3 +1,5 @@
+import { getSettings } from '../state.js';
+
 const WEEKDAY_FULL   = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const WEEKDAY_SHORT  = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const WEEKDAY_NARROW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -154,4 +156,49 @@ export function toDateISO(date) {
  */
 export function minutesSinceMidnight(date) {
   return date.getHours() * 60 + date.getMinutes();
+}
+
+/**
+ * Build the full date format string from settings (e.g. "DD-MM-YYYY").
+ * Reads date_format_order and date_format_sep via getSettings().
+ */
+export function getDateFormat() {
+  const order = getSettings('date_format_order', 'YYYY/MM/DD');
+  const sep = getSettings('date_format_sep', '/');
+  return order.replace(/\//g, sep);
+}
+
+/**
+ * Format a Date according to a format string like "YYYY/MM/DD" or "DD-MM-YYYY".
+ */
+export function formatDateByFormat(date, fmt) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return fmt
+    .replace('YYYY', y)
+    .replace('MM', m)
+    .replace('DD', d);
+}
+
+/**
+ * Parse a date string according to a format string like "YYYY/MM/DD".
+ * Returns a Date or null if parsing fails.
+ */
+export function parseDateByFormat(str, fmt) {
+  const sep = fmt.replace(/[YMD]/g, '').charAt(0) || '/';
+  const parts = fmt.split(sep);
+  const vals = str.split(sep);
+  if (vals.length !== 3) return null;
+  const idx = { YYYY: -1, MM: -1, DD: -1 };
+  parts.forEach((p, i) => { if (idx[p] !== undefined) idx[p] = i; });
+  if (idx.YYYY < 0 || idx.MM < 0 || idx.DD < 0) return null;
+  const y = parseInt(vals[idx.YYYY]);
+  const m = parseInt(vals[idx.MM]);
+  const d = parseInt(vals[idx.DD]);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const date = new Date(y, m - 1, d);
+  if (isNaN(date.getTime())) return null;
+  return date;
 }

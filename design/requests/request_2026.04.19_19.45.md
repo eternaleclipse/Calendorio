@@ -16,3 +16,19 @@ Let's squash some bugs!
 And a new feature:
 
 - pressing tab iterates event in the same day. That's good. However, pressing tab on the last event in the day cycles back to the first event (and vice versa for shift+tab). That's nice, however, we do need a boolean settings option for it.
+
+
+---------------
+
+Woah, man, slow down.
+There are many things that digress from our design principles.
+Please, we have to make sure we never do it again. Let's first fix everything up, and then, by understanding what we ignored, let's create a memory about it.
+
+- `calendar-app/frontend/js/extensions/navigation.js` used `(calendar.getState('settings')?.auto_select_event_on_nav ?? true`. Are you sure we can't use `getSettings`?
+- And the bug isn't fixed. Pressing "up" while hovering "test" (at 2026/04/21) moves the focus to the first event in the recurence, not the second. "Event 3" at 2026/04/17. If that's still happening, what exactly did we fix?
+
+- in `calendar-app/frontend/js/util/date.js` you introduced `settings?.date_format_order || 'YYYY/MM/DD'`. That's a very grave design mistake. How comes `getSettings` wasn't used? This must be fixed. Must be made into a memory. And also to a skill (write some `skill_name.md` file and I'll place it as a skill later). We must understand why it happened. This is crucial.
+We introduce a convention, refactor our code, plan our design, and then some little bug fix or a small feature just implements whatever it wants and ruins our code design?
+
+- `calendar-app/frontend/js/extensions/event_navigation.js` also uses `(calendar.getState('settings')?.tab_wraps_in_day ?? true)`
+

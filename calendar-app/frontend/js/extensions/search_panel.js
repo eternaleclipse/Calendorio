@@ -56,7 +56,7 @@ export function activate(calendar) {
   calendar.registerAction('ui.search', {
     name: 'Search events', category: 'UI',
     defaults: ['/', 'Ctrl+f'],
-    handler: () => { ensureSidebarOpen(); panel.focus(); },
+    handler: () => { ensureSidebarOpen(); panel.focusFuzzy(); },
   });
 
   calendar.registerAction('ui.goto-event', {

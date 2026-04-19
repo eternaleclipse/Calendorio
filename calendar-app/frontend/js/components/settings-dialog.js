@@ -236,6 +236,16 @@ export function showSettingsDialog(onDone) {
     ]),
   ]));
 
+  // Tab wraps in day
+  const tabWrapsCheck = el('input', { type: 'checkbox', id: 'set-tab-wraps' });
+  tabWrapsCheck.checked = settings.tab_wraps_in_day !== false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      tabWrapsCheck,
+      el('span', { textContent: 'Tab wraps around events in the same day' }),
+    ]),
+  ]));
+
   // Timezone selector
   const tzSelectorCheck = el('input', { type: 'checkbox', id: 'set-tz-selector' });
   tzSelectorCheck.checked = settings.show_timezone_selector ?? false;
@@ -583,6 +593,7 @@ export function showSettingsDialog(onDone) {
       confirm_delete: confirmDeleteCheck.checked,
       event_nav_cross_view: navJumpCheck.checked,
       auto_select_event_on_nav: autoSelectCheck.checked,
+      tab_wraps_in_day: tabWrapsCheck.checked,
       show_timezone_selector: tzSelectorCheck.checked,
       default_defined_by: definedBySelect.value,
       break_display: breakDisplaySelect.value,

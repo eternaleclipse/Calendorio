@@ -95,9 +95,12 @@ Extensions can also emit their own events — use a namespaced prefix (`myExt:ev
 
 ```js
 const events = calendar.getState('events');
-const settings = calendar.getState('settings');
 const view = calendar.getState('currentView');
 const date = calendar.getState('currentDate');
+
+// Access individual settings with fallback defaults
+const step = calendar.getSettings('quick_edit_step_minutes', 15);
+const crossView = calendar.getSettings('event_nav_cross_view', true);
 
 // React when state changes
 calendar.subscribe('events', (newEvents) => { ... });
@@ -106,7 +109,9 @@ calendar.subscribe('currentView', (view) => { ... });
 
 **Useful state keys**: `events`, `groups`, `settings`, `currentDate`, `currentView`, `selectedEventId`, `ndayCount`.
 
-Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `event_nav_cross_view`, `auto_select_event_on_nav`, `toast_duration_ms`, `scroll_step_px`, `search_max_results`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`.
+**`calendar.getSettings(key, defaultValue)`** — Preferred way to read settings. Returns the setting value or `defaultValue` if not set. Call without arguments to get the full settings object.
+
+Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `event_nav_cross_view`, `auto_select_event_on_nav`, `tab_wraps_in_day`, `toast_duration_ms`, `scroll_step_px`, `search_max_results`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`.
 
 ---
 

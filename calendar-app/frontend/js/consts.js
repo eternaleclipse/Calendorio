@@ -52,6 +52,7 @@ export const INITIAL_DATA = {
     confirm_delete: false,
     event_nav_cross_view: true,
     auto_select_event_on_nav: true,
+    tab_wraps_in_day: true,
     show_timezone_selector: false,
     break_display: 'title',
     allday_section_day_suffix: false,

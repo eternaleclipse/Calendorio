@@ -280,6 +280,7 @@ All colors configurable in settings.
 | Restore last selected day on startup | OFF |
 | Event navigation jumps across views | ON |
 | Auto-select first event on day/week navigation | ON |
+| Tab wraps around events in the same day | ON |
 | Show timezone selector in event dialog | OFF |
 | Confirm before deleting events | OFF |
 | Add suffix when duplicating events | ON |

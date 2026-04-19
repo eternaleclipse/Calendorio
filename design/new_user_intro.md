@@ -274,8 +274,8 @@ Select, create, and modify events without the dialog.
 |----------|--------|
 | `↓` / `j` | Select next event |
 | `↑` / `k` | Select previous event |
-| `Tab` | Next event (same day) |
-| `Shift+Tab` | Previous event (same day) |
+| `Tab` | Next event (same day; wraps around, configurable in Settings) |
+| `Shift+Tab` | Previous event (same day; wraps around, configurable in Settings) |
 | `Esc` | Deselect event |
 | `e` / `Enter` | Edit selected event |
 | `Ctrl+D` | Duplicate event |

@@ -6,24 +6,26 @@
  */
 
 import { el } from '../util/dom.js';
-import { toDateISO } from '../util/date.js';
+import { getDateFormat, formatDateByFormat, parseDateByFormat } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { openModal } from '../components/modal.js';
 
 function copyEventToDate(calendar, event) {
   const resolved = resolveTime(event);
-  const defaultDate = toDateISO(resolved.start);
+  const dateFmt = getDateFormat();
 
   const { modal, body, close } = openModal({ title: 'Copy to Another Date' });
 
   const dateInput = el('input', {
-    type: 'date',
+    type: 'text',
     id: 'copy-to-date-input',
-    value: defaultDate,
+    value: formatDateByFormat(resolved.start, dateFmt),
+    placeholder: dateFmt,
+    autocomplete: 'off',
     style: { width: '100%' },
   });
   body.appendChild(el('div', { class: 'form-group' }, [
-    el('label', { textContent: 'Target date' }),
+    el('label', { textContent: `Target date (${dateFmt})` }),
     dateInput,
   ]));
 
@@ -32,7 +34,7 @@ function copyEventToDate(calendar, event) {
     el('button', { class: 'btn btn-primary', textContent: 'Copy', onClick: handleCopy }),
   ]));
 
-  requestAnimationFrame(() => dateInput.focus());
+  requestAnimationFrame(() => { dateInput.focus(); dateInput.select(); });
 
   modal.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -41,21 +43,26 @@ function copyEventToDate(calendar, event) {
     modal.querySelector('.btn-primary')?.click();
   });
 
-  function handleCopy() {
-    const dateVal = dateInput.value;
-    if (!dateVal) return;
+  dateInput.addEventListener('input', () => {
+    dateInput.style.borderColor = '';
+  });
 
-    const [year, month, day] = dateVal.split('-').map(Number);
+  function handleCopy() {
+    const parsed = parseDateByFormat(dateInput.value.trim(), dateFmt);
+    if (!parsed) {
+      dateInput.style.borderColor = 'var(--color-danger)';
+      return;
+    }
+
     const originalMidnight = new Date(resolved.start);
     originalMidnight.setHours(0, 0, 0, 0);
-    const targetMidnight = new Date(year, month - 1, day);
+    const targetMidnight = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
     const dayOffsetMs = targetMidnight - originalMidnight;
 
     const newStart = new Date(resolved.start.getTime() + dayOffsetMs);
     const newEnd = new Date(resolved.end.getTime() + dayOffsetMs);
 
-    const settings = calendar.getState('settings') || {};
-    const suffix = settings.duplicate_suffix_copy !== false ? ` ${settings.duplicate_suffix_text ?? '(copy)'}` : '';
+    const suffix = calendar.getSettings('duplicate_suffix_copy', true) !== false ? ` ${calendar.getSettings('duplicate_suffix_text', '(copy)')}` : '';
     const { id, created_at, updated_at, deleted_at, group_event_id, ...rest } = event;
     const defaults = {
       ...rest,
@@ -76,7 +83,7 @@ export function activate(calendar) {
     defaults: ['c', 'n'],
     handler: () => {
       const start = new Date();
-      const snap = calendar.getState('settings')?.event_creation_snap_minutes ?? 15;
+      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
       start.setMinutes(Math.round(start.getMinutes() / snap) * snap, 0, 0);
       calendar.showEventDialog(null, { start }, () => calendar.reloadData());
     },
@@ -97,8 +104,7 @@ export function activate(calendar) {
     handler: async () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      const settings = calendar.getState('settings') || {};
-      if (settings.confirm_delete) {
+      if (calendar.getSettings('confirm_delete', false)) {
         if (!confirm(`Delete "${event.title || '(no title)'}"?`)) return;
       }
       const sorted = calendar.getVisibleEventsSorted();
@@ -120,8 +126,7 @@ export function activate(calendar) {
     handler: async () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      const settings = calendar.getState('settings') || {};
-      const suffix = settings.duplicate_suffix_copy !== false ? ` ${settings.duplicate_suffix_text ?? '(copy)'}` : '';
+      const suffix = calendar.getSettings('duplicate_suffix_copy', true) !== false ? ` ${calendar.getSettings('duplicate_suffix_text', '(copy)')}` : '';
       const { id, created_at, updated_at, deleted_at, ...rest } = event;
       try {
         const dup = await calendar.addEvent({ ...rest, title: event.title + suffix });
@@ -152,7 +157,7 @@ export function activate(calendar) {
       const day = calendar.getState('currentDate');
       const now = new Date();
       const start = new Date(day);
-      const snap = calendar.getState('settings')?.event_creation_snap_minutes ?? 15;
+      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
       start.setHours(now.getHours(), Math.round(now.getMinutes() / snap) * snap, 0, 0);
       calendar.showEventDialog(null, { start }, () => calendar.reloadData());
     },

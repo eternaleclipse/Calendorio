@@ -40,7 +40,7 @@ function pushShortcutUndo(entry) {
  *   "Shift+J"      → "Shift+j"
  *   "Ctrl+ArrowUp" → "Ctrl+ArrowUp"  (unchanged)
  */
-function normalizeCombo(combo) {
+export function normalizeCombo(combo) {
   return combo.split('+').map(
     part => part.length === 1 ? part.toLowerCase() : part
   ).join('+');
@@ -58,7 +58,7 @@ function normalizeCombo(combo) {
  * @param {string[]} opts.defaults - Default key combos
  * @param {Function} opts.handler - Called when the shortcut fires
  */
-function registerAction(id, { name, category, description = '', defaults, handler }) {
+export function registerAction(id, { name, category, description = '', defaults, handler }) {
   const normalized = defaults.map(normalizeCombo);
   actions.set(id, {
     id, name, category, description,
@@ -73,7 +73,7 @@ function registerAction(id, { name, category, description = '', defaults, handle
  * Initialize: apply user overrides, build lookup, start listening.
  * @param {Object} savedShortcuts - { actionId: [combo, ...] } from settings
  */
-function init(savedShortcuts = {}) {
+export function init(savedShortcuts = {}) {
   for (const [actionId, combos] of Object.entries(savedShortcuts)) {
     const action = actions.get(actionId);
     if (action && Array.isArray(combos)) {
@@ -103,7 +103,7 @@ function rebuildLookup() {
  * Returns null for bare modifier presses.
  * Single-character keys are lowercased so combos are case-insensitive.
  */
-function eventToCombo(e) {
+export function eventToCombo(e) {
   const key = e.key;
   if (['Control', 'Shift', 'Alt', 'Meta'].includes(key)) return null;
 
@@ -124,7 +124,7 @@ function eventToCombo(e) {
 /**
  * Format a combo string for display.
  */
-function formatCombo(combo) {
+export function formatCombo(combo) {
   return combo
     .replace('ArrowUp', '\u2191')
     .replace('ArrowDown', '\u2193')
@@ -194,20 +194,20 @@ function handleKeyDown(e) {
 // ── Public shortcut management API ────────────────────────────────────────────
 
 /**
- * Get all registered actions, grouped by category.
- * @returns {Map<string, Array>}
- */
-/**
  * Get the current shortcut combos for an action.
  * @param {string} actionId - e.g. 'ui.settings'
  * @returns {string[]} current combos (empty if action not found)
  */
-function getShortcuts(actionId) {
+export function getShortcuts(actionId) {
   const action = actions.get(actionId);
   return action ? [...action.shortcuts] : [];
 }
 
-function getActionsByCategory() {
+/**
+ * Get all registered actions, grouped by category.
+ * @returns {Map<string, Array>}
+ */
+export function getActionsByCategory() {
   const grouped = new Map();
   for (const [id, action] of actions) {
     const cat = action.category;
@@ -227,7 +227,7 @@ function getActionsByCategory() {
  * Get the current overrides (actions that differ from their defaults).
  * This is what gets saved to settings.
  */
-function getOverrides() {
+export function getOverrides() {
   const overrides = {};
   for (const [id, action] of actions) {
     if (JSON.stringify(action.defaults) !== JSON.stringify(action.shortcuts)) {
@@ -241,7 +241,7 @@ function getOverrides() {
  * Returns combos that are currently mapped to more than one action.
  * @returns {Array<{combo: string, actionIds: string[]}>}
  */
-function getCollisions() {
+export function getCollisions() {
   const collisions = [];
   for (const [combo, actionIds] of comboToActions) {
     if (actionIds.length > 1) {
@@ -255,7 +255,7 @@ function getCollisions() {
  * Add a shortcut combo to an action (append, not replace).
  * Supports undo via undoShortcutChange().
  */
-function addShortcut(actionId, combo) {
+export function addShortcut(actionId, combo) {
   combo = normalizeCombo(combo);
   const action = actions.get(actionId);
   if (!action || action.shortcuts.includes(combo)) return;
@@ -277,7 +277,7 @@ function addShortcut(actionId, combo) {
  * Remove a shortcut combo from an action.
  * Supports undo via undoShortcutChange().
  */
-function removeShortcut(actionId, combo) {
+export function removeShortcut(actionId, combo) {
   combo = normalizeCombo(combo);
   const action = actions.get(actionId);
   if (!action || !action.shortcuts.includes(combo)) return;
@@ -299,7 +299,7 @@ function removeShortcut(actionId, combo) {
  * Reset an action's shortcuts to its defaults.
  * Supports undo via undoShortcutChange().
  */
-function resetAction(actionId) {
+export function resetAction(actionId) {
   const action = actions.get(actionId);
   if (!action) return;
   const snapshot = [...action.shortcuts];
@@ -321,7 +321,7 @@ function resetAction(actionId) {
  * Reset all actions to their defaults.
  * Supports undo via undoShortcutChange().
  */
-function resetAll() {
+export function resetAll() {
   const snapshots = {};
   for (const [id, action] of actions) {
     snapshots[id] = [...action.shortcuts];
@@ -344,7 +344,7 @@ function resetAll() {
  * Undo the last shortcut add/remove/reset operation.
  * Returns true if something was undone, false if the stack was empty.
  */
-function undoShortcutChange() {
+export function undoShortcutChange() {
   const entry = shortcutUndoStack.pop();
   if (!entry) return false;
   entry.undo();
@@ -353,51 +353,26 @@ function undoShortcutChange() {
 
 // ── Capture mode ──────────────────────────────────────────────────────────────
 
-function startCapture(callback) {
+export function startCapture(callback) {
   captureCallback = callback;
 }
 
-function cancelCapture() {
+export function cancelCapture() {
   captureCallback = null;
 }
 
-function isCapturing() {
+export function isCapturing() {
   return captureCallback !== null;
 }
 
 // ── Enable / disable ──────────────────────────────────────────────────────────
 
-function disable() { enabled = false; }
-function enable()  { enabled = true; }
+export function disable() { enabled = false; }
+export function enable()  { enabled = true; }
 
-function setExclusiveKeyHandler(fn) { _exclusiveKeyHandler = fn; }
-function setContextMenuOpenFn(fn)   { _contextMenuOpenFn = fn; }
+export function setExclusiveKeyHandler(fn) { _exclusiveKeyHandler = fn; }
+export function setContextMenuOpenFn(fn)   { _contextMenuOpenFn = fn; }
 
-function destroy() {
+export function destroy() {
   document.removeEventListener('keydown', handleKeyDown, true);
 }
-
-export {
-  registerAction,
-  init,
-  normalizeCombo,
-  eventToCombo,
-  formatCombo,
-  getShortcuts,
-  getActionsByCategory,
-  getOverrides,
-  getCollisions,
-  addShortcut,
-  removeShortcut,
-  resetAction,
-  resetAll,
-  undoShortcutChange,
-  startCapture,
-  cancelCapture,
-  isCapturing,
-  disable,
-  enable,
-  setExclusiveKeyHandler,
-  setContextMenuOpenFn,
-  destroy,
-};

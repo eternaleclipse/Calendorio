@@ -156,6 +156,7 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
   - `{{day_short_name}}` → short name of the day (e.g., Mon)
 - **Occurrence numbering**: `%d` placeholder can be used for occurrence index (1-based).
   - For example, "Lesson %d" → "Lesson 1", "Lesson 2", etc.
+  - When a recurrence is split ("from here forward"), the new series preserves the original numbering via `starting_index`. This field appears in the event dialog only for split series, allowing you to adjust it.
 - **Occurrence number manipulation**: More complex expressions are supported for advanced numbering schemes.
   - `{{%d + 2}}`
   - `{{%d - 2}}`

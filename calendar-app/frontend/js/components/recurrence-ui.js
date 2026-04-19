@@ -60,6 +60,20 @@ function buildDetails(detailBox, typeSelect, rule) {
 
   // End condition
   buildEndCondition(detailBox, rule);
+
+  // Starting index — shown only for forked recurrences (starting_index !== 1)
+  // This lets users adjust the %d numbering after a "split from here forward"
+  const startIdx = rule.starting_index ?? 1;
+  if (startIdx !== 1) {
+    detailBox.appendChild(el('div', { class: 'recurrence-row', style: { marginTop: '8px' } }, [
+      el('span', { textContent: 'Occurrence numbering starts at: ' }),
+      el('input', {
+        type: 'number', id: 'evt-recur-starting-index',
+        value: String(startIdx), min: '1',
+        style: { width: '60px' },
+      }),
+    ]));
+  }
 }
 
 function buildWeeklyDays(detailBox, rule) {

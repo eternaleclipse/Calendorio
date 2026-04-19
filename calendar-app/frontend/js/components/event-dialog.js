@@ -556,6 +556,16 @@ function syncRecurrenceFromInputs(modal, formData) {
     rec.end_date = modal.querySelector('#evt-recur-end-date')?.value || null;
   }
 
+  // Preserve starting_index for forked recurrences (editable when shown)
+  const startIdxInput = modal.querySelector('#evt-recur-starting-index');
+  if (startIdxInput) {
+    rec.starting_index = Math.max(1, parseInt(startIdxInput.value) || 1);
+  } else {
+    // Preserve existing starting_index from formData (not shown = not editable = keep as-is)
+    const existing = formData.recurrence?.starting_index;
+    if (existing != null && existing !== 1) rec.starting_index = existing;
+  }
+
   formData.recurrence = rec;
 }
 

@@ -202,15 +202,19 @@ export function selectNextEvent() {
     return;
   }
 
-  // Find current position in the sorted list (matching both id and recurrence date)
   const idx = sorted.findIndex(e =>
     e.id === currentId &&
     (e._recurrenceDate || null) === (currentRecDate || null)
   );
 
-  const nextIdx = idx === -1 ? 0 : Math.min(idx + 1, sorted.length - 1);
-  const next = sorted[nextIdx];
-  selectEvent(next.id, { recurrenceDate: next._recurrenceDate || null });
+  if (idx !== -1 && idx < sorted.length - 1) {
+    // Normal case: move to next event in current view
+    const next = sorted[idx + 1];
+    selectEvent(next.id, { recurrenceDate: next._recurrenceDate || null });
+  } else if (get('settings')?.event_nav_cross_view !== false) {
+    // At boundary: jump to the next event beyond the current view
+    jumpToAdjacentEvent('next');
+  }
 }
 
 export function selectPrevEvent() {
@@ -226,13 +230,47 @@ export function selectPrevEvent() {
     return;
   }
 
-  // Find current position in the sorted list (matching both id and recurrence date)
   const idx = sorted.findIndex(e =>
     e.id === currentId &&
     (e._recurrenceDate || null) === (currentRecDate || null)
   );
 
-  const prevIdx = idx === -1 ? sorted.length - 1 : Math.max(idx - 1, 0);
-  const prev = sorted[prevIdx];
-  selectEvent(prev.id, { recurrenceDate: prev._recurrenceDate || null });
+  if (idx > 0) {
+    // Normal case: move to previous event in current view
+    const prev = sorted[idx - 1];
+    selectEvent(prev.id, { recurrenceDate: prev._recurrenceDate || null });
+  } else if (get('settings')?.event_nav_cross_view !== false) {
+    // At boundary: jump to the previous event before the current view
+    jumpToAdjacentEvent('prev');
+  }
+}
+
+/**
+ * Jump to the next or previous event outside the current view range.
+ * Navigates the view to the event's date and selects it.
+ */
+function jumpToAdjacentEvent(direction) {
+  const { rangeStart, rangeEnd } = getCurrentViewRange();
+  const allEvents = get('events');
+
+  // Build a flat, sorted list of all events with their start times
+  const candidates = [];
+  for (const event of allEvents) {
+    if (!event.start) continue;
+    const startMs = new Date(event.start).getTime();
+    if (direction === 'next' && startMs >= rangeEnd.getTime()) {
+      candidates.push({ event, startMs });
+    } else if (direction === 'prev' && startMs < rangeStart.getTime()) {
+      candidates.push({ event, startMs });
+    }
+  }
+
+  if (candidates.length === 0) return;
+
+  // Sort: for 'next' pick the earliest future event; for 'prev' pick the latest past event
+  candidates.sort((a, b) => direction === 'next' ? a.startMs - b.startMs : b.startMs - a.startMs);
+
+  const target = candidates[0].event;
+  bus.emit('navigate', { date: new Date(target.start) });
+  selectEvent(target.id);
 }

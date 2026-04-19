@@ -189,6 +189,16 @@ export function showSettingsDialog(onDone) {
     ]),
   ]));
 
+  // Event navigation jumps across views
+  const navJumpCheck = el('input', { type: 'checkbox', id: 'set-nav-jump' });
+  navJumpCheck.checked = settings.event_nav_cross_view !== false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      navJumpCheck,
+      el('span', { textContent: 'Event navigation jumps across views' }),
+    ]),
+  ]));
+
   // Timezone selector
   const tzSelectorCheck = el('input', { type: 'checkbox', id: 'set-tz-selector' });
   tzSelectorCheck.checked = settings.show_timezone_selector || false;
@@ -342,6 +352,7 @@ export function showSettingsDialog(onDone) {
       save_last_date: saveLastDateCheck.checked,
       duplicate_suffix_copy: dupSuffixCheck.checked,
       confirm_delete: confirmDeleteCheck.checked,
+      event_nav_cross_view: navJumpCheck.checked,
       show_timezone_selector: tzSelectorCheck.checked,
       break_display: breakDisplaySelect.value,
       date_format_order: dateOrderSelect.value,

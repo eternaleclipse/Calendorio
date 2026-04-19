@@ -295,6 +295,9 @@ Select, create, and modify events without the dialog.
 | `Ctrl+←` | Move event to previous day |
 | `Ctrl+→` | Move event to next day |
 
+- (technical note: pressing ↓/j on the last event in the current view auto-jumps to the next event — the view navigates to that event's day/week/month. Same for ↑/k on the first event.)
+  - This behavior can be toggled in Settings, under "Event navigation jumps across views".
+
 *Step size*: Configurable in Settings (default 15 minutes)
 
 ### Display & Sidebar

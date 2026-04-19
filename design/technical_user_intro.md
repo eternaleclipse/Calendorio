@@ -48,6 +48,7 @@ Configure how the app looks and behaves:
 - **Events**:
   - (hour:minute): Quick-edit step size
   - (boolean): confirm before delete
+  - (boolean): event navigation jumps across views (default ON)
   - (boolean): show timezone selector in event dialog
 - **Multi-day events**:
   - (boolean): Show day index suffix in all-day section

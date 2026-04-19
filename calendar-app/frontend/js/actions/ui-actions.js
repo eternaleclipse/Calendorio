@@ -5,6 +5,7 @@
 import { showShortcutsDialog } from '../components/shortcuts-dialog.js';
 import { showSettingsDialog } from '../components/settings-dialog.js';
 import { showTrashDialog } from '../components/trash-panel.js';
+import { resetModalPosition } from '../util/dom.js';
 
 let shortcutsDialogOpen = false;
 
@@ -76,6 +77,19 @@ export function register(keyboard, { reloadAndRefresh, renderView, getSearchPane
     name: 'Refresh view', category: 'UI',
     defaults: ['r'],
     handler: async () => { await reloadAndRefresh(); renderView(); },
+  });
+
+  keyboard.registerAction('ui.reset-popup-position', {
+    name: 'Reset popup position', category: 'UI',
+    description: 'Reset the currently open popup to its default centered position',
+    defaults: ['Ctrl+r'],
+    handler: () => {
+      const overlay = document.getElementById('modal-overlay');
+      if (overlay && !overlay.classList.contains('hidden')) {
+        const modal = overlay.querySelector('.modal');
+        if (modal) resetModalPosition(modal);
+      }
+    },
   });
 
   // ── Search scope toggles ──

@@ -398,11 +398,9 @@ A fuzzy-searchable list of all available actions. Useful for discovering actions
 ### Dialog Management
 All popups are:
 - **Movable**: Click and drag title bar to move
+- **Resettable**: Press `Ctrl+R` (customizable) while a popup is open to reset it to center
 - **Resizable**: Drag edges/corners to resize **!not implemented yet!**
-- **Resettable**: 🔄 button resets to default position **!not implemented yet!**
 - **Searchable**: Any dialog with a list has `Ctrl+F` search with real-time filtering **!not implemented yet!**
-
-Reset all popup locations in Settings → Debug.
 
 ### Workspaces **!not implemented yet!**
 

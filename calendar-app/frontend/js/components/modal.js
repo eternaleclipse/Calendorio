@@ -5,7 +5,7 @@
  * and cleanup. Dialogs use this instead of duplicating the pattern.
  */
 
-import { el, clearChildren, makeDraggable } from '../util/dom.js';
+import { el, clearChildren, makeDraggable, resetModalPosition } from '../util/dom.js';
 import { bus } from '../util/event-bus.js';
 import { eventToCombo, getShortcuts } from '../keyboard.js';
 
@@ -94,6 +94,14 @@ export function openModal(opts = {}) {
   function onKeyDown(e) {
     // Let caller handle keys first (e.g. shortcut capture)
     if (opts.onKeyDown?.(e) === false) return;
+    // Reset popup position (respects user-remapped shortcut)
+    const combo = eventToCombo(e);
+    if (combo && getShortcuts('ui.reset-popup-position').includes(combo)) {
+      e.preventDefault();
+      e.stopPropagation();
+      resetModalPosition(modal);
+      return;
+    }
     // Ctrl+F → focus search
     if (searchInput && (e.ctrlKey || e.metaKey) && e.key === 'f') {
       e.preventDefault();

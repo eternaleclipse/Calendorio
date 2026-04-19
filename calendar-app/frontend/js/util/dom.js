@@ -48,6 +48,17 @@ export function clearChildren(elem) {
 }
 
 /**
+ * Reset a modal to its default centered position (undo any dragging).
+ * @param {HTMLElement} modal - the modal element to reset
+ */
+export function resetModalPosition(modal) {
+  modal.style.position = '';
+  modal.style.left = '';
+  modal.style.top = '';
+  modal.style.margin = '';
+}
+
+/**
  * Make an element draggable by its handle.
  * @param {HTMLElement} modal - the element to move
  * @param {HTMLElement} handle - the drag handle (e.g., title bar)

@@ -30,6 +30,10 @@ export function createSearchPanel(container, callbacks = {}) {
   let scopeCal = false;
   let scopeTrash = false;
 
+  // Date range filter
+  let dateRangeEnabled = false;
+  let dateRangeDays = getSettings('search_date_range_days', 7);
+
   // Checkbox element references for programmatic toggling (Ctrl+K chord)
   const scopeCheckboxes = {};
 
@@ -94,6 +98,65 @@ export function createSearchPanel(container, callbacks = {}) {
   scopeRow.appendChild(makeScope('cal', '[C]al', () => scopeCal, v => { scopeCal = v; }, 'Toggle calendar name search (Ctrl+B, C)'));
   scopeRow.appendChild(makeScope('trash', 'T[r]ash', () => scopeTrash, v => { scopeTrash = v; }, 'Include deleted events in search (Ctrl+B, R)'));
   wrapper.appendChild(scopeRow);
+
+  // ── Date range row ──
+  const dateRangeRow = el('div', { class: 'search-date-range-row' });
+
+  const dateRangeCheck = el('input', { type: 'checkbox', id: 'search-date-range-toggle' });
+  dateRangeCheck.checked = dateRangeEnabled;
+  const dateRangeLabel = el('label', { for: 'search-date-range-toggle', textContent: 'today ±' });
+
+  const dateRangeDaysInput = el('input', {
+    type: 'text',
+    class: 'search-date-range-input',
+    value: String(dateRangeDays),
+    inputmode: 'numeric',
+    title: 'Days around today (↑/↓ to adjust)',
+  });
+
+  const dateRangeInner = el('span', { class: 'search-date-range-value' }, [dateRangeLabel, dateRangeDaysInput]);
+  dateRangeRow.appendChild(dateRangeCheck);
+  dateRangeRow.appendChild(dateRangeInner);
+  updateDateRangeVisual();
+  wrapper.appendChild(dateRangeRow);
+
+  dateRangeCheck.addEventListener('change', () => {
+    dateRangeEnabled = dateRangeCheck.checked;
+    updateDateRangeVisual();
+    performSearch();
+  });
+
+  dateRangeDaysInput.addEventListener('input', () => {
+    const v = parseInt(dateRangeDaysInput.value);
+    if (!isNaN(v) && v >= 0) { dateRangeDays = v; performSearch(); }
+  });
+
+  dateRangeDaysInput.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      adjustDateRangeBy(1);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      e.stopPropagation();
+      adjustDateRangeBy(-1);
+    }
+  });
+
+  function updateDateRangeVisual() {
+    dateRangeInner.classList.toggle('search-date-range-disabled', !dateRangeEnabled);
+  }
+
+  function adjustDateRangeBy(delta) {
+    dateRangeDays = Math.max(0, dateRangeDays + delta);
+    dateRangeDaysInput.value = String(dateRangeDays);
+    if (!dateRangeEnabled) {
+      dateRangeEnabled = true;
+      dateRangeCheck.checked = true;
+      updateDateRangeVisual();
+    }
+    performSearch();
+  }
 
   // ── Results list ──
   const resultsList = el('div', { class: 'search-results' });
@@ -220,8 +283,23 @@ export function createSearchPanel(container, callbacks = {}) {
     const events = get('events');
     const matchingIds = new Set();
 
+    // Date range filter bounds (inclusive)
+    let rangeMin = -Infinity, rangeMax = Infinity;
+    if (dateRangeEnabled) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      rangeMin = new Date(today).setDate(today.getDate() - dateRangeDays);
+      rangeMax = new Date(today).setDate(today.getDate() + dateRangeDays + 1) - 1;
+    }
+
+    function inDateRange(event) {
+      if (!dateRangeEnabled) return true;
+      const startMs = new Date(event.start).getTime();
+      return startMs >= rangeMin && startMs <= rangeMax;
+    }
+
     for (const event of events) {
-      if (matchEvent(event)) {
+      if (inDateRange(event) && matchEvent(event)) {
         results.push(event);
         matchingIds.add(event.id);
       }
@@ -231,7 +309,7 @@ export function createSearchPanel(container, callbacks = {}) {
     if (scopeTrash) {
       const deletedEvents = get('deletedEvents') || [];
       for (const event of deletedEvents) {
-        if (matchEvent(event)) {
+        if (inDateRange(event) && matchEvent(event)) {
           results.push({ ...event, _fromTrash: true });
         }
       }
@@ -396,5 +474,18 @@ export function createSearchPanel(container, callbacks = {}) {
     cb.dispatchEvent(new Event('change'));
   }
 
-  return { focus, focusRegex, focusFuzzy, clear, update, toggleScope };
+  /** Toggle the date range filter on/off. */
+  function toggleDateRange() {
+    dateRangeEnabled = !dateRangeEnabled;
+    dateRangeCheck.checked = dateRangeEnabled;
+    updateDateRangeVisual();
+    performSearch();
+  }
+
+  /** Adjust date range by delta days. Auto-enables if not already on. */
+  function adjustDateRange(delta) {
+    adjustDateRangeBy(delta);
+  }
+
+  return { focus, focusRegex, focusFuzzy, clear, update, toggleScope, toggleDateRange, adjustDateRange };
 }

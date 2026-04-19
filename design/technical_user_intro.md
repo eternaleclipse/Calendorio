@@ -75,6 +75,7 @@ Configure how the app looks and behaves:
 - **Display**:
   - Toast notification duration in ms (default 3,000)
   - Search max results shown (default 50)
+  - Search date range default in ± days (default 7)
   - Event block minimum height in px (default 18)
   - Validation error dismiss timeout in ms (default 4,000)
 - **Advanced**:

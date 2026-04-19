@@ -115,4 +115,27 @@ export function activate(calendar) {
       });
     },
   });
+
+  // ── Date range shortcuts ──
+
+  calendar.registerAction('search.toggle-date-range', {
+    name: 'Toggle date range filter', category: 'Search',
+    description: 'Switch between searching all events or today ± N days',
+    defaults: [],
+    handler: () => panel.toggleDateRange(),
+  });
+
+  calendar.registerAction('search.date-range-increase', {
+    name: 'Increase search date range', category: 'Search',
+    description: 'Widen date range by 1 day (auto-enables filter)',
+    defaults: [],
+    handler: () => panel.adjustDateRange(1),
+  });
+
+  calendar.registerAction('search.date-range-decrease', {
+    name: 'Decrease search date range', category: 'Search',
+    description: 'Narrow date range by 1 day (auto-enables filter)',
+    defaults: [],
+    handler: () => panel.adjustDateRange(-1),
+  });
 }

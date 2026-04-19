@@ -184,6 +184,55 @@
   cursor: pointer;
 }
 
+/* ── Date range filter ── */
+
+.search-date-range-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 6px;
+  font-size: var(--font-size-xs, 11px);
+  color: var(--color-text-muted);
+}
+
+.search-date-range-row input[type="checkbox"] {
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.search-date-range-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.15s;
+}
+
+.search-date-range-value label {
+  cursor: pointer;
+}
+
+.search-date-range-input {
+  width: 36px;
+  padding: 1px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-xs, 11px);
+  text-align: center;
+  font-family: var(--font-family);
+}
+
+.search-date-range-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.search-date-range-disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 /* Search highlight on calendar event blocks */
 .event-block.search-highlight {
   outline: 2.5px solid var(--color-warning);

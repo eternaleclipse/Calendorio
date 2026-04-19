@@ -73,6 +73,8 @@ Only "title" is available by default.
 In the case where multiple results are found, they will be sorted by start-date.
 The closes start-date to `now()` will be in the middle, and will be defaultly selected. Future events below, Past events above.
 
+5.6 **Search date range.** The search panel has a date range filter: a checkbox toggles between searching all events (default) and restricting to today ± N days. The ± value defaults to `search_date_range_days` (default 7) and is adjustable with ↑/↓ arrow keys when the input is focused. When the filter is off, the "today ± N" controls are grayed out. Keyboard shortcuts exist for toggling the filter and adjusting the range; the adjust shortcuts auto-enable the filter.
+
 
 ## UI UX - Generic
 
@@ -291,6 +293,7 @@ All colors configurable in settings.
 | Toast notification duration (ms) | 3000 |
 | Scroll step for Ctrl+J/K (px) | 200 |
 | Search max results shown | 50 |
+| Search date range default (± days) | 7 |
 | Undo: age prompt threshold (minutes) | 2 |
 | Undo: max stack size | 1,000 |
 | Undo: persist across restarts | OFF |
@@ -429,6 +432,8 @@ Break and all-day shortcuts live in core because they are structural properties 
 43. **Search results highlight today.** Event dates matching today are rendered in accent color with bold weight (CSS class `.search-result-today`).
 
 48. **Search result navigation selects events.** Arrow-key browsing through search results calls `selectEvent()` and emits `navigate` to jump the view. This makes the highlighted result the app's selected event, so all event shortcuts (edit, delete, quick-edit, context menu, etc.) work on it. Right-click or ContextMenu key on a search result opens the context menu at the result's position. The search panel exposes `onResultNavigate` and `onResultContextMenu` callbacks for this.
+
+49. **Search date range filter.** A checkbox toggles between "all events" and "today ± N days". The ± days input defaults to `search_date_range_days` (default 7, configurable in Settings). ↑/↓ arrow keys adjust the value when the input is focused. Three keyboard actions are registered: toggle the filter (`search.toggle-date-range`), increase range (`search.date-range-increase`), decrease range (`search.date-range-decrease`). The increase/decrease shortcuts auto-enable the filter if it was off. When disabled, the "today ± N" label and input are visually dimmed.
 
 ## Undo
 

@@ -322,6 +322,7 @@ Search for events by title, description, date, or calendar.
 **Search Features:**
 - Fuzzy search (ON by default) → type `mtng` finds "Meeting"
 - Regex search (OFF by default, mutually exclusive with fuzzy)
+- Date range filter: toggle between all events and "today ± N days" (default 7, adjustable with ↑/↓ when focused; grayed out when off)
 - Keyboard navigation: ↑↓ arrows to browse results, Enter to edit
 - Navigating results selects the event in the view — the view auto-jumps to show it, and all event shortcuts (edit, delete, quick-edit, etc.) apply to the highlighted result
 - Right-click or press `Menu` on a search result to open the context menu at the result's position
@@ -342,6 +343,13 @@ Toggle scopes with chord shortcuts (or assign direct shortcuts in the Keyboard S
 | `Ctrl+B` then `D` | Toggle Date scope |
 | `Ctrl+B` then `C` | Toggle Calendar scope |
 | `Ctrl+B` then `R` | Toggle Trash scope (include deleted events) |
+
+Date range filter shortcuts (assignable in Keyboard Shortcuts dialog):
+| Shortcut | Action |
+|----------|--------|
+| *(none)* | Toggle date range filter (all events / today ± N) |
+| *(none)* | Increase date range by 1 day (auto-enables filter) |
+| *(none)* | Decrease date range by 1 day (auto-enables filter) |
 
 ### Jump to Date
 | Shortcut | Action |

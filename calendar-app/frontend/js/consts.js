@@ -59,6 +59,7 @@ export const INITIAL_DATA = {
     regular_section_day_suffix: false,
     max_undo_stack: 1000,
     search_max_results: 50,
+    search_date_range_days: 7,
     toast_duration_ms: 3000,
     scroll_step_px: 200,
     free_scroll_hours: 30,

@@ -347,6 +347,18 @@ export function showSettingsDialog(onDone) {
     searchMaxInput,
   ]));
 
+  // Search date range default
+  const searchDateRangeInput = el('input', {
+    type: 'number', id: 'set-search-date-range',
+    value: String(settings.search_date_range_days ?? 7),
+    min: '0', max: '365',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Search date range default (± days)' }),
+    searchDateRangeInput,
+  ]));
+
   // Toast duration
   const toastInput = el('input', {
     type: 'number', id: 'set-toast-duration',
@@ -603,6 +615,7 @@ export function showSettingsDialog(onDone) {
       allday_section_day_suffix: alldaySuffixCheck.checked,
       regular_section_day_suffix: regularSuffixCheck.checked,
       search_max_results: Math.max(5, Math.min(500, parseInt(searchMaxInput.value) || 50)),
+      search_date_range_days: Math.max(0, Math.min(365, parseInt(searchDateRangeInput.value) || 7)),
       toast_duration_ms: Math.max(500, Math.min(30000, parseInt(toastInput.value) || 3000)),
       scroll_step_px: Math.max(50, Math.min(1000, parseInt(scrollStepInput.value) || 200)),
       max_undo_stack: Math.max(10, parseInt(maxUndoInput.value) || 1000),

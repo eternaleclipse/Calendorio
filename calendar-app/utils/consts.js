@@ -74,6 +74,31 @@ function createWelcomeEvent() {
   });
 }
 
+// ── Built-in extensions ─────────────────────────────────────────────────────
+// Order matters: loaded sequentially; undo early so it captures all data events.
+// The loader ensures these are always loaded, even if missing from the user's extensions.json.
+
+export const BUILT_IN_EXTENSIONS = [
+  'undo',
+  'navigation',
+  'quick_edit',
+  'drag',
+  'context_menu',
+  'view_shortcuts',
+  'event_ops',
+  'event_navigation',
+  'event_toggles',
+  'ui_shortcuts',
+  'search_panel',
+  'command_palette',
+  'event_modifiers',
+  'location_link',
+  'recurring_split',
+  'reminders',
+  'templates',
+  'refresh_watcher',
+];
+
 /**
  * Returns data files to seed on first run (relative paths → JSON content).
  * Called at runtime so the welcome event gets the actual install timestamp.
@@ -115,27 +140,7 @@ export function getSeedFiles() {
 
     'extensions.json': JSON.stringify({
       version: DATA_VERSION,
-      // Order matters: loaded sequentially; undo early so it captures all data events
-      extensions: [
-        'undo',
-        'navigation',
-        'quick_edit',
-        'drag',
-        'context_menu',
-        'view_shortcuts',
-        'event_ops',
-        'event_navigation',
-        'event_toggles',
-        'ui_shortcuts',
-        'search_panel',
-        'command_palette',
-        'event_modifiers',
-        'location_link',
-        'recurring_split',
-        'reminders',
-        'templates',
-        'refresh_watcher',
-      ],
+      extensions: [...BUILT_IN_EXTENSIONS],
     }, null, 2),
 
     'keyboard_shortcuts.json': JSON.stringify({ shortcuts: {}, version: DATA_VERSION }, null, 2),

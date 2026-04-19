@@ -14,6 +14,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { BUILT_IN_EXTENSIONS } from './consts.js';
 
 /**
  * @param {string} dataDir
@@ -30,6 +31,11 @@ export function getExtensionUrls(dataDir, appDir) {
   } catch (e) {
     console.warn('Could not read extensions.json:', e.message);
   }
+
+  // Built-in extensions always load in their defined order.
+  // User-added (non-built-in) extensions are appended after.
+  const userExtras = entries.filter(e => !BUILT_IN_EXTENSIONS.includes(e));
+  entries = [...BUILT_IN_EXTENSIONS, ...userExtras];
 
   return entries.map((entry) => {
     let absPath;

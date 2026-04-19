@@ -1,4 +1,8 @@
-const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAY_FULL   = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const WEEKDAY_SHORT  = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAY_NARROW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+
+const WEEKDAY_BY_FORMAT = { full: WEEKDAY_FULL, short: WEEKDAY_SHORT, narrow: WEEKDAY_NARROW };
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -89,7 +93,17 @@ export function formatDayHeader(date) {
 }
 
 /**
- * Short weekday name.
+ * Weekday name in the given format.
+ * @param {Date} date
+ * @param {'full'|'short'|'narrow'} [format='short']
+ */
+export function formatWeekday(date, format = 'short') {
+  const list = WEEKDAY_BY_FORMAT[format] ?? WEEKDAY_SHORT;
+  return list[weekday(date)];
+}
+
+/**
+ * Short weekday name (alias for formatWeekday with 'short').
  */
 export function weekdayShort(date) {
   return WEEKDAY_SHORT[weekday(date)];

@@ -305,7 +305,8 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     defaults: ['Ctrl+j'],
     handler: () => {
       const container = document.getElementById('calendar-container');
-      if (container) container.scrollBy({ top: 200, behavior: 'smooth' });
+      const step = get('settings')?.scroll_step_px ?? 200;
+      if (container) container.scrollBy({ top: step, behavior: 'smooth' });
     },
   });
 
@@ -314,7 +315,8 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     defaults: ['Ctrl+k'],
     handler: () => {
       const container = document.getElementById('calendar-container');
-      if (container) container.scrollBy({ top: -200, behavior: 'smooth' });
+      const step = get('settings')?.scroll_step_px ?? 200;
+      if (container) container.scrollBy({ top: -step, behavior: 'smooth' });
     },
   });
 

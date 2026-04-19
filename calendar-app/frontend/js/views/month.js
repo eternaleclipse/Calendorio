@@ -1,10 +1,13 @@
 import { el, clearChildren } from '../util/dom.js';
-import { startOfWeek, addDays, weekdayShort, isToday, isSameDay, formatMonthYear } from '../util/date.js';
+import { startOfWeek, addDays, formatWeekday, isToday, isSameDay, formatMonthYear } from '../util/date.js';
 import { getContrastColor } from '../util/color.js';
 import { get, set, getVisibleEvents, resolveEventColor } from '../state.js';
 import { getTextDir } from '../util/rtl.js';
 
-const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAY_FULL   = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const WEEKDAY_SHORT  = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAY_NARROW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+const WEEKDAY_BY_FORMAT = { full: WEEKDAY_FULL, short: WEEKDAY_SHORT, narrow: WEEKDAY_NARROW };
 
 /**
  * Render the month view -- a grid of weeks showing event indicators.
@@ -62,7 +65,7 @@ export function createMonthView(container, callbacks = {}) {
       const dayIdx = (weekStartDay + i) % 7;
       headerRow.appendChild(el('div', {
         class: 'month-weekday-header',
-        textContent: WEEKDAY_HEADERS[dayIdx],
+        textContent: (WEEKDAY_BY_FORMAT[settings.day_format] ?? WEEKDAY_SHORT)[dayIdx],
       }));
     }
     grid.appendChild(headerRow);

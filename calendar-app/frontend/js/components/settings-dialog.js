@@ -271,6 +271,18 @@ export function showSettingsDialog(onDone) {
     dateSepSelect,
   ]));
 
+  // Day name format
+  const dayFormatSelect = el('select', { id: 'set-day-format' }, [
+    el('option', { value: 'full', textContent: 'Full (Monday)' }),
+    el('option', { value: 'short', textContent: 'Short (Mon)' }),
+    el('option', { value: 'narrow', textContent: 'Narrow (Mo)' }),
+  ]);
+  dayFormatSelect.value = settings.day_format || 'short';
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Day name format' }),
+    dayFormatSelect,
+  ]));
+
   // Multi-day event suffix: all-day section
   const alldaySuffixCheck = el('input', { type: 'checkbox', id: 'set-allday-suffix' });
   alldaySuffixCheck.checked = settings.allday_section_day_suffix || false;
@@ -288,6 +300,36 @@ export function showSettingsDialog(onDone) {
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       regularSuffixCheck,
       el('span', { textContent: 'Show day index suffix on multi-day events (regular section)' }),
+    ]),
+  ]));
+
+  // Toast duration
+  const toastInput = el('input', {
+    type: 'number', id: 'set-toast-duration',
+    value: String(settings.toast_duration_ms ?? 3000),
+    min: '500', max: '30000',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Toast notification duration' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      toastInput,
+      el('span', { textContent: 'ms', style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' } }),
+    ]),
+  ]));
+
+  // Scroll step
+  const scrollStepInput = el('input', {
+    type: 'number', id: 'set-scroll-step',
+    value: String(settings.scroll_step_px ?? 200),
+    min: '50', max: '1000',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Scroll step (Ctrl+J/K)' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      scrollStepInput,
+      el('span', { textContent: 'px', style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' } }),
     ]),
   ]));
 
@@ -401,8 +443,11 @@ export function showSettingsDialog(onDone) {
       break_display: breakDisplaySelect.value,
       date_format_order: dateOrderSelect.value,
       date_format_sep: dateSepSelect.value,
+      day_format: dayFormatSelect.value,
       allday_section_day_suffix: alldaySuffixCheck.checked,
       regular_section_day_suffix: regularSuffixCheck.checked,
+      toast_duration_ms: Math.max(500, Math.min(30000, parseInt(toastInput.value) || 3000)),
+      scroll_step_px: Math.max(50, Math.min(1000, parseInt(scrollStepInput.value) || 200)),
       max_undo_stack: Math.max(10, parseInt(maxUndoInput.value) || 1000),
       undo_age_prompt_minutes: Math.max(0, Math.min(1440, parseInt(undoAgeInput.value) || 2)),
       log_level: logLevelSelect.value,

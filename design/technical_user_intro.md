@@ -41,7 +41,7 @@ Configure how the app looks and behaves:
   - Time format: 12h / 24h (default 24h)
   - Date order: YYYY/MM/DD, DD/MM/YYYY, MM/DD/YYYY (default YYYY/MM/DD)
   - Date separator: / - . (default /)
-  - Day name format: full / short / narrow (default short, e.g. "Mon") **!not implemented yet!**
+  - Day name format: full / short / narrow (default short, e.g. "Mon")
   - Day start hour: 0–23 (default 7)
 - **Views**:
   - Default view: day / nday / week / month (default week)
@@ -50,7 +50,7 @@ Configure how the app looks and behaves:
   - (boolean): Restore last selected day on startup (default OFF)
   - (boolean): Free-scroll mode (default OFF)
   - (boolean): RTL day order (default OFF)
-  - Scroll step for Ctrl+J/K in px (default 200) **!not implemented yet!**
+  - Scroll step for Ctrl+J/K in px (default 200)
 - **Events**:
   - Quick-edit step size in minutes (default 15)
   - Event creation snap grid in minutes (default 15)
@@ -72,7 +72,7 @@ Configure how the app looks and behaves:
   - Max undo stack size (default 1,000)
   - (boolean): Persist undo stack across restarts (default OFF) **!not implemented yet!**
 - **Display**:
-  - Toast notification duration in ms (default 3,000) **!not implemented yet!**
+  - Toast notification duration in ms (default 3,000)
   - Search max results shown (default 50) **!not implemented yet!**
 - **Logging**: (see Logging section below)
   - Log level: off / minimal / normal / verbose / debug (default normal)

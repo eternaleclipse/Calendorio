@@ -12,7 +12,7 @@
  */
 
 import { el, clearChildren } from '../util/dom.js';
-import { addDays, weekdayShort, isToday, isSameDay } from '../util/date.js';
+import { addDays, formatWeekday, isToday, isSameDay } from '../util/date.js';
 import { renderTimeGutter, minutesToPx } from '../components/time-grid.js';
 import { createDayColumn } from '../components/day-column.js';
 import { get, set } from '../state.js';
@@ -62,7 +62,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
         class: ['day-header', isToday(day) ? 'today' : '', isCurrent ? 'current-day' : ''].filter(Boolean).join(' '),
         dataset: { date: day.toISOString() },
       }, [
-        el('div', { class: 'day-header-weekday', textContent: weekdayShort(day) }),
+        el('div', { class: 'day-header-weekday', textContent: formatWeekday(day, settings.day_format) }),
         el('div', { class: 'day-header-date', textContent: String(day.getDate()) }),
       ]);
       headersGrid.appendChild(header);

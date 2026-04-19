@@ -4,7 +4,7 @@
 
 import { el } from '../util/dom.js';
 import { openModal } from './modal.js';
-import { get, set } from '../state.js';
+import { get, set, getSettings } from '../state.js';
 import { saveSettings } from '../storage.js';
 import { getLoadedExtensions } from '../core/extensions.js';
 import { setLevel } from '../util/logger.js';
@@ -16,7 +16,7 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
  * @param {Function} onDone - called after saving to refresh the view
  */
 export function showSettingsDialog(onDone) {
-  const settings = { ...get('settings') };
+  const settings = { ...getSettings() };
 
   const { modal, body, close } = openModal({
     title: 'Settings',
@@ -457,7 +457,7 @@ export function showSettingsDialog(onDone) {
 
   async function handleSave() {
     const updated = {
-      ...get('settings'),
+      ...getSettings(),
       week_start_day: parseInt(weekStartSelect.value),
       time_format: timeFormatSelect.value,
       default_view: defaultViewSelect.value,

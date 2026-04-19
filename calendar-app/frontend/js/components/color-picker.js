@@ -1,5 +1,5 @@
 import { el } from '../util/dom.js';
-import { get } from '../state.js';
+import { getSettings } from '../state.js';
 
 const DEFAULT_PALETTE = [
   '#ef4444', '#f97316', '#f59e0b', '#84cc16', '#10b981',
@@ -38,7 +38,7 @@ export function createColorPicker({ currentColor, allowInherit = false, groupCol
   }
 
   // Saved + default palette
-  const settings = get('settings');
+  const settings = getSettings();
   const savedColors = settings.saved_colors || [];
   const recentColors = settings.recent_colors || [];
 

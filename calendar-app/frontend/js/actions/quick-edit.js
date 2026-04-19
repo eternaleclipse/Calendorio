@@ -2,14 +2,14 @@
  * Quick-edit action handlers (move, extend, shrink events by step).
  */
 
-import { get } from '../state.js';
+import { getSettings } from '../state.js';
 import { updateEvent } from '../storage.js';
 import { resolveTime } from '../util/time-calc.js';
 import { addDays, toLocalISO } from '../util/date.js';
 import { getSelectedEvent } from '../core/selection.js';
 
 function getStep() {
-  return get('settings').quick_edit_step_minutes || 15;
+  return getSettings().quick_edit_step_minutes || 15;
 }
 
 async function quickEditSelected(mode, minutes, reloadAndRefresh) {

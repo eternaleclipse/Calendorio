@@ -1,7 +1,7 @@
 import { el, clearChildren } from '../util/dom.js';
 import { startOfWeek, addDays, formatWeekday, isToday, isSameDay, formatMonthYear } from '../util/date.js';
 import { getContrastColor } from '../util/color.js';
-import { get, set, getVisibleEvents, resolveEventColor } from '../state.js';
+import { get, set, getSettings, getVisibleEvents, resolveEventColor } from '../state.js';
 import { getTextDir } from '../util/rtl.js';
 
 const WEEKDAY_FULL   = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -33,7 +33,7 @@ export function createMonthView(container, callbacks = {}) {
     const anchorDate = get('currentDate');
     currentMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
 
-    const settings = get('settings');
+    const settings = getSettings();
     const weekStartDay = settings.week_start_day || 0;
 
     // Mode toggle bar

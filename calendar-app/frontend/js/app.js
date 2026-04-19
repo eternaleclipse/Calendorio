@@ -1,5 +1,5 @@
 import { init as storageInit, load, loadKeyboardShortcuts, saveSettings, startWatching } from './storage.js';
-import { batchSet, get, set, subscribe } from './state.js';
+import { batchSet, get, set, getSettings, subscribe } from './state.js';
 import * as keyboard from './keyboard.js';
 import { bus } from './util/event-bus.js';
 import { showToast } from './util/toast.js';
@@ -221,7 +221,7 @@ async function init() {
 
   // Persist last view when save_last_view is enabled
   subscribe('currentView', () => {
-    const settings = get('settings');
+    const settings = getSettings();
     if (!settings?.save_last_view) return;
     const updated = { ...settings, last_view: get('currentView') };
     set('settings', updated);
@@ -230,7 +230,7 @@ async function init() {
 
   // Persist last date when save_last_date is enabled
   subscribe('currentDate', () => {
-    const settings = get('settings');
+    const settings = getSettings();
     if (!settings?.save_last_date) return;
     const updated = { ...settings, last_date: get('currentDate')?.toISOString() };
     set('settings', updated);

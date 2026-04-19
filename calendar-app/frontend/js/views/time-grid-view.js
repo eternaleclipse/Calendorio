@@ -15,7 +15,7 @@ import { el, clearChildren } from '../util/dom.js';
 import { addDays, formatWeekday, isToday, isSameDay } from '../util/date.js';
 import { renderTimeGutter, minutesToPx } from '../components/time-grid.js';
 import { createDayColumn } from '../components/day-column.js';
-import { get, set } from '../state.js';
+import { get, set, getSettings } from '../state.js';
 
 /**
  * Create a time-grid view.
@@ -39,7 +39,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
     dayColumns.forEach(dc => dc.destroy());
     dayColumns.length = 0;
 
-    const settings = get('settings');
+    const settings = getSettings();
     const anchorDate = get('currentDate');
     days = config.getDays(anchorDate, settings);
     const rtl = settings.rtl_day_order || false;

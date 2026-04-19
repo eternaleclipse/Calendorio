@@ -36,6 +36,11 @@ export function get(key) {
   return data[key];
 }
 
+/** Shorthand for get('settings') — avoids magic string across 18+ files. */
+export function getSettings() {
+  return data.settings;
+}
+
 export function set(key, value) {
   data[key] = value;
   if (listeners[key]) {

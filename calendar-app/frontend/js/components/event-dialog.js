@@ -7,7 +7,7 @@ import { createColorPicker } from './color-picker.js';
 import { createTimePicker } from './time-picker.js';
 import { buildRecurrenceUI } from './recurrence-ui.js';
 import { LOCAL_GROUP_ID, DEFINED_BY } from '../consts.js';
-import { get, resolveGroupDuration } from '../state.js';
+import { get, getSettings, resolveGroupDuration } from '../state.js';
 import { deleteEvent, addEvent, updateEvent } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { selectEvent } from '../core/selection.js';
@@ -230,7 +230,7 @@ function buildFormData(event, defaults, groups) {
       startDate = defaults.start ? new Date(defaults.start) : new Date();
       // Resolve duration from explicit default → group default → 60
       durationMinutes = defaults.duration_minutes || resolveGroupDuration(groupId);
-      const settingsDefinedBy = DEFINED_BY[get('settings')?.default_defined_by] ?? DEFINED_BY.START_DURATION;
+      const settingsDefinedBy = DEFINED_BY[getSettings()?.default_defined_by] ?? DEFINED_BY.START_DURATION;
       definedBy = defaults.defined_by || settingsDefinedBy;
       endDate = defaults.end ? new Date(defaults.end) : new Date(startDate.getTime() + durationMinutes * 60000);
     }
@@ -323,7 +323,7 @@ function buildTimezoneSelect(id, currentValue) {
 
 function buildTimeFields(container, db, formData, touched) {
   clearChildren(container);
-  const showTz = get('settings')?.show_timezone_selector || false;
+  const showTz = getSettings()?.show_timezone_selector || false;
   if (db.includes('start')) {
     const startPicker = createTimePicker({
       value: formData.start,
@@ -465,7 +465,7 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
 }
 
 function buildHamburgerItems(event, modal, formData, close, onDone) {
-  const s = get('settings'); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
+  const s = getSettings(); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
 
   const items = [
     {

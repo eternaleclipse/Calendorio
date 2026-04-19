@@ -2,7 +2,7 @@ import { el } from '../util/dom.js';
 import { addDays } from '../util/date.js';
 import { showSettingsDialog } from './settings-dialog.js';
 import { createSavedViewsDropdown } from './saved-views.js';
-import { get, set, subscribe } from '../state.js';
+import { get, set, getSettings, subscribe } from '../state.js';
 import { saveSettings } from '../storage.js';
 
 /**
@@ -43,7 +43,7 @@ export function createHeaderBar(container, callbacks = {}) {
     ndayCount.value = String(n);
     set('ndayCount', n);
     // Persist to settings
-    const settings = get('settings');
+    const settings = getSettings();
     settings.nday_count = n;
     set('settings', settings);
     await saveSettings(settings);

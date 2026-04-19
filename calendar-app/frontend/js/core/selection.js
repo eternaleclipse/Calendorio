@@ -5,7 +5,7 @@
  * visual highlighting, and event navigation (next/prev).
  */
 
-import { get, set, getVisibleEvents } from '../state.js';
+import { get, set, getSettings, getVisibleEvents } from '../state.js';
 import { bus } from '../util/event-bus.js';
 import { startOfWeek, addDays } from '../util/date.js';
 
@@ -122,7 +122,7 @@ export function updateSelectionVisuals() {
 function getCurrentViewRange() {
   const currentDate = get('currentDate') || new Date();
   const currentView = get('currentView') || 'week';
-  const settings = get('settings') || {};
+  const settings = getSettings() || {};
 
   let rangeStart, rangeEnd;
   switch (currentView) {
@@ -211,7 +211,7 @@ export function selectNextEvent() {
     // Normal case: move to next event in current view
     const next = sorted[idx + 1];
     selectEvent(next.id, { recurrenceDate: next._recurrenceDate || null });
-  } else if (get('settings')?.event_nav_cross_view !== false) {
+  } else if (getSettings()?.event_nav_cross_view !== false) {
     // At boundary: jump to the next event beyond the current view
     jumpToAdjacentEvent('next');
   }
@@ -239,7 +239,7 @@ export function selectPrevEvent() {
     // Normal case: move to previous event in current view
     const prev = sorted[idx - 1];
     selectEvent(prev.id, { recurrenceDate: prev._recurrenceDate || null });
-  } else if (get('settings')?.event_nav_cross_view !== false) {
+  } else if (getSettings()?.event_nav_cross_view !== false) {
     // At boundary: jump to the previous event before the current view
     jumpToAdjacentEvent('prev');
   }

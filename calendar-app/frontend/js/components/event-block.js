@@ -3,7 +3,7 @@ import { formatTime, minutesSinceMidnight } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { getContrastColor, darken } from '../util/color.js';
 import { minutesToPx } from './time-grid.js';
-import { resolveEventColor, get } from '../state.js';
+import { resolveEventColor, getSettings } from '../state.js';
 import { getTextDir } from '../util/rtl.js';
 
 // ── Decorator registry ────────────────────────────────────────────────────────
@@ -134,7 +134,7 @@ function buildBlockContent(block, event, resolved, durationMinutes, dayDate) {
   const handleSize = durationMinutes <= 30 ? 5 : 12;
   const showTopHandle = !event._isSegment || event._segmentIndex === 0;
   const showBottomHandle = !event._isSegment || event._segmentIndex === event._totalSegments - 1;
-  const breakDisplay = get('settings')?.break_display ?? 'title';
+  const breakDisplay = getSettings()?.break_display ?? 'title';
 
   if (showTopHandle) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));
@@ -174,7 +174,7 @@ function applyGroupHoverBehavior(block, event) {
  */
 function multiDaySuffix(event, dayDate, settingKey) {
   if (!dayDate || !event.start || !event.end) return '';
-  const settings = get('settings');
+  const settings = getSettings();
   if (!(settings?.[settingKey] ?? false)) return '';
 
   const eventStart = new Date(event.start);

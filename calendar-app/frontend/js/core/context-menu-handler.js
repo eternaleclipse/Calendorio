@@ -5,7 +5,7 @@
  * Extensions add items dynamically via bus.on('contextMenu:opening').
  */
 
-import { get } from '../state.js';
+import { get, getSettings } from '../state.js';
 import { addEvent, deleteEvent, updateEvent } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { showContextMenu, closeContextMenu } from '../components/context-menu.js';
@@ -65,7 +65,7 @@ function handleEventContextMenu(e, block, fromKeyboard = false) {
   const menuItems = [
     { label: 'Edit', action: () => showEventDialog(event, {}, () => reloadAndRefresh()) },
     { label: 'Duplicate', action: async () => {
-      const s = get('settings'); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
+      const s = getSettings(); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
       const { id, created_at, updated_at, deleted_at, ...rest } = event;
       try {
         const dup = await addEvent({ ...rest, title: event.title + suffix });
@@ -151,7 +151,7 @@ function handleSlotContextMenu(e) {
     const rect = column.getBoundingClientRect();
     const y = e.clientY - rect.top + column.parentElement.scrollTop;
     const pxPerMin = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-per-minute'));
-    const snap = get('settings')?.event_creation_snap_minutes ?? 15;
+    const snap = getSettings()?.event_creation_snap_minutes ?? 15;
     const minutes = Math.round(Math.floor(y / pxPerMin) / snap) * snap;
     const dayISO = column.dataset.date;
     const day = dayISO ? new Date(dayISO) : new Date();

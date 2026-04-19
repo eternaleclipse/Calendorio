@@ -1,5 +1,5 @@
 import { el, clearChildren } from '../util/dom.js';
-import { get, resolveEventColor } from '../state.js';
+import { get, getSettings, resolveEventColor } from '../state.js';
 import { formatTime, toDateISO, isToday } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { getTextDir } from '../util/rtl.js';
@@ -258,7 +258,7 @@ export function createSearchPanel(container, callbacks = {}) {
       results = [...past, ...future];
     }
 
-    const maxResults = get('settings')?.search_max_results ?? 50;
+    const maxResults = getSettings()?.search_max_results ?? 50;
     const shown = results.slice(0, maxResults);
     shown.forEach((event, i) => {
       const color = resolveEventColor(event);

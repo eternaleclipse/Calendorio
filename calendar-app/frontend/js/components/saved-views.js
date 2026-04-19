@@ -6,7 +6,7 @@
  */
 
 import { el, clearChildren } from '../util/dom.js';
-import { get, set, subscribe } from '../state.js';
+import { get, set, getSettings, subscribe } from '../state.js';
 import { saveSettings } from '../storage.js';
 
 /**
@@ -64,7 +64,7 @@ export function createSavedViewsDropdown(onApply) {
 
   function renderPanel() {
     clearChildren(panel);
-    const settings = get('settings');
+    const settings = getSettings();
     const views = settings.saved_views || [];
 
     if (views.length === 0) {
@@ -124,7 +124,7 @@ export function createSavedViewsDropdown(onApply) {
   }
 
   async function deleteView(id) {
-    const settings = get('settings');
+    const settings = getSettings();
     settings.saved_views = (settings.saved_views || []).filter(v => v.id !== id);
     set('settings', settings);
     await saveSettings(settings);
@@ -187,7 +187,7 @@ export function createSavedViewsDropdown(onApply) {
         nday_count: currentView === 'nday' ? ndayCount : undefined,
       };
 
-      const settings = get('settings');
+      const settings = getSettings();
       if (!settings.saved_views) settings.saved_views = [];
       settings.saved_views.push(newView);
       set('settings', settings);
@@ -198,7 +198,7 @@ export function createSavedViewsDropdown(onApply) {
 
   // Update trigger star: filled if current view matches a saved view
   function updateTrigger() {
-    const settings = get('settings');
+    const settings = getSettings();
     const views = settings.saved_views || [];
     const currentView = get('currentView');
     const ndayCount = get('ndayCount');

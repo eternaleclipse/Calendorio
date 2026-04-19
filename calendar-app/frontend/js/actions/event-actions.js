@@ -5,7 +5,7 @@
 import { el } from '../util/dom.js';
 import { toDateISO } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
-import { get, set } from '../state.js';
+import { get, set, getSettings } from '../state.js';
 import { deleteEvent, updateEvent, addEvent } from '../storage.js';
 import { showEventDialog } from '../components/event-dialog.js';
 import { openModal } from '../components/modal.js';
@@ -64,7 +64,7 @@ export function copyEventToDate(event, reloadFn) {
     const newStart = new Date(resolved.start.getTime() + dayOffsetMs);
     const newEnd = new Date(resolved.end.getTime() + dayOffsetMs);
 
-    const s = get('settings'); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
+    const s = getSettings(); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
     const { id, created_at, updated_at, deleted_at, group_event_id, ...rest } = event;
     const defaults = {
       ...rest,
@@ -168,7 +168,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     defaults: ['c', 'n'],
     handler: () => {
       const start = new Date();
-      const snap = get('settings')?.event_creation_snap_minutes ?? 15;
+      const snap = getSettings()?.event_creation_snap_minutes ?? 15;
       start.setMinutes(Math.round(start.getMinutes() / snap) * snap, 0, 0);
       showEventDialog(null, { start }, () => reloadAndRefresh());
     },
@@ -187,7 +187,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     handler: async () => {
       const event = getSelectedEvent();
       if (!event) return;
-      const settings = get('settings');
+      const settings = getSettings();
       if (settings?.confirm_delete) {
         if (!confirm(`Delete "${event.title || '(no title)'}"?`)) return;
       }
@@ -245,7 +245,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     handler: async () => {
       const event = getSelectedEvent();
       if (!event) return;
-      const s = get('settings'); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
+      const s = getSettings(); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
       const { id, created_at, updated_at, deleted_at, ...rest } = event;
       try {
         const dup = await addEvent({ ...rest, title: event.title + suffix });
@@ -294,7 +294,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
       const day = get('currentDate');
       const now = new Date();
       const start = new Date(day);
-      const snap = get('settings')?.event_creation_snap_minutes ?? 15;
+      const snap = getSettings()?.event_creation_snap_minutes ?? 15;
       start.setHours(now.getHours(), Math.round(now.getMinutes() / snap) * snap, 0, 0);
       showEventDialog(null, { start }, () => reloadAndRefresh());
     },
@@ -305,7 +305,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     defaults: ['Ctrl+j'],
     handler: () => {
       const container = document.getElementById('calendar-container');
-      const step = get('settings')?.scroll_step_px ?? 200;
+      const step = getSettings()?.scroll_step_px ?? 200;
       if (container) container.scrollBy({ top: step, behavior: 'smooth' });
     },
   });
@@ -315,7 +315,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     defaults: ['Ctrl+k'],
     handler: () => {
       const container = document.getElementById('calendar-container');
-      const step = get('settings')?.scroll_step_px ?? 200;
+      const step = getSettings()?.scroll_step_px ?? 200;
       if (container) container.scrollBy({ top: -step, behavior: 'smooth' });
     },
   });

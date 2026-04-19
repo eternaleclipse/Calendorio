@@ -7,7 +7,7 @@
  *   dismiss(); // call to remove it
  */
 
-import { get } from '../state.js';
+import { getSettings } from '../state.js';
 
 let container = null;
 
@@ -30,7 +30,7 @@ function ensureContainer() {
  * @returns {Function} dismiss - call to remove the toast early
  */
 export function showToast(message, { duration, type = 'info' } = {}) {
-  if (duration === undefined) duration = get('settings')?.toast_duration_ms ?? 3000;
+  if (duration === undefined) duration = getSettings()?.toast_duration_ms ?? 3000;
   const ct = ensureContainer();
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;

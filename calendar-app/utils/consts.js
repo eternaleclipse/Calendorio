@@ -121,6 +121,7 @@ export function getSeedFiles() {
         'navigation',
         'quick_edit',
         'drag',
+        'context_menu',
         'search_panel',
         'command_palette',
         'event_modifiers',

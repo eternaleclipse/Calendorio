@@ -8,7 +8,7 @@ import { APP_VERSION } from './consts.js';
 import { createHeaderBar } from './components/header-bar.js';
 import { createGroupPanel } from './components/group-panel.js';
 import { renderView, refreshView, setHeaderBar } from './core/view-manager.js';
-import { initContextMenu } from './core/context-menu-handler.js';
+
 import { selectEvent } from './core/selection.js';
 import { loadExtension, setHeaderBarForExtensions, setReloadFunction } from './core/extensions.js';
 import { createViewCallbacks } from './core/view-callbacks.js';
@@ -165,9 +165,6 @@ async function init() {
   // Group panel (search panel is prepended by search_panel extension above this)
   const sidebarEl = document.getElementById('group-panel');
   createGroupPanel(sidebarEl, () => refreshView());
-
-  // Context menu
-  initContextMenu(document.getElementById('calendar-container'), reloadAndRefresh);
 
   // ── Bus event handlers ────────────────────────────────────────────────────
 

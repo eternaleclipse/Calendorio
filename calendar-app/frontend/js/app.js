@@ -14,7 +14,7 @@ import { loadExtension, setHeaderBarForExtensions, setReloadFunction } from './c
 import { createViewCallbacks } from './core/view-callbacks.js';
 
 // Action modules
-import { register as registerNavigation } from './actions/navigation.js';
+
 import { register as registerEventActions } from './actions/event-actions.js';
 
 import { register as registerUIActions } from './actions/ui-actions.js';
@@ -132,7 +132,6 @@ async function init() {
     getSearchPanel: () => _searchPanel,
   };
 
-  registerNavigation(keyboard, deps);
   registerEventActions(keyboard, deps);
   registerUIActions(keyboard, deps);
 

@@ -115,16 +115,19 @@ export function getSeedFiles() {
 
     'extensions.json': JSON.stringify({
       version: DATA_VERSION,
+      // Order matters: loaded sequentially; undo early so it captures all data events
       extensions: [
-        'search_panel',
         'undo',
+        'navigation',
+        'quick_edit',
+        'search_panel',
         'command_palette',
-        'templates',
-        'refresh_watcher',
         'event_modifiers',
         'location_link',
         'recurring_split',
         'reminders',
+        'templates',
+        'refresh_watcher',
       ],
     }, null, 2),
 

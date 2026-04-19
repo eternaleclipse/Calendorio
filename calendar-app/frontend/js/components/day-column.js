@@ -5,7 +5,7 @@ import { resolveTime } from '../util/time-calc.js';
 import { layoutOverlapping } from '../util/overlap.js';
 import { renderHourLines, renderNowLine, minutesToPx } from './time-grid.js';
 import { renderEventBlock, renderAllDayBlock } from './event-block.js';
-import { getVisibleEvents, resolveEventColor } from '../state.js';
+import { get, getVisibleEvents, resolveEventColor } from '../state.js';
 
 /**
  * Try to split a single event around overlapping break events.
@@ -202,8 +202,8 @@ export function createDayColumn(day, callbacks = {}, { totalHours = 24 } = {}) {
     const pxPerMin = parseFloat(getComputedStyle(document.documentElement)
       .getPropertyValue('--px-per-minute'));
     const minutes = Math.floor(y / pxPerMin);
-    // Snap to 15 min
-    const snapped = Math.round(minutes / 15) * 15;
+    const snap = get('settings')?.event_creation_snap_minutes ?? 15;
+    const snapped = Math.round(minutes / snap) * snap;
     if (callbacks.onSlotClick) {
       callbacks.onSlotClick(day, snapped);
     }

@@ -40,6 +40,8 @@ export const INITIAL_DATA = {
     date_format_order: 'YYYY/MM/DD',
     date_format_sep: '/',
     quick_edit_step_minutes: 15,
+    event_creation_snap_minutes: 15,
+    default_defined_by: 'START_DURATION',
     free_scroll: false,
     rtl_day_order: false,
     save_last_view: true,

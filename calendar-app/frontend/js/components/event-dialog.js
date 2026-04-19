@@ -224,13 +224,14 @@ function buildFormData(event, defaults, groups) {
       startDate.setHours(0, 0, 0, 0);
       endDate = defaults.end ? new Date(defaults.end) : new Date(startDate);
       endDate.setHours(23, 59, 59, 999);
-      definedBy = defaults.defined_by || DEFINED_BY.START_END;
+      definedBy = defaults.defined_by || DEFINED_BY.START_END; // all-day always defaults to start+end
       durationMinutes = defaults.duration_minutes || Math.round((endDate - startDate) / 60000);
     } else {
       startDate = defaults.start ? new Date(defaults.start) : new Date();
       // Resolve duration from explicit default → group default → 60
       durationMinutes = defaults.duration_minutes || resolveGroupDuration(groupId);
-      definedBy = defaults.defined_by || DEFINED_BY.START_DURATION;
+      const settingsDefinedBy = DEFINED_BY[get('settings')?.default_defined_by] ?? DEFINED_BY.START_DURATION;
+      definedBy = defaults.defined_by || settingsDefinedBy;
       endDate = defaults.end ? new Date(defaults.end) : new Date(startDate.getTime() + durationMinutes * 60000);
     }
 

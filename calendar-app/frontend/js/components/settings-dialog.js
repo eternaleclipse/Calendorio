@@ -129,6 +129,21 @@ export function showSettingsDialog(onDone) {
     ]),
   ]));
 
+  // Event creation snap grid
+  const snapInput = el('input', {
+    type: 'number', id: 'set-snap-grid',
+    value: String(settings.event_creation_snap_minutes ?? 15),
+    min: '1', max: '60',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Event creation snap grid (minutes)' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      snapInput,
+      el('span', { textContent: 'min', style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' } }),
+    ]),
+  ]));
+
   // Free scroll
   const freeScrollCheck = el('input', { type: 'checkbox', id: 'set-free-scroll' });
   freeScrollCheck.checked = settings.free_scroll || false;
@@ -207,6 +222,18 @@ export function showSettingsDialog(onDone) {
       tzSelectorCheck,
       el('span', { textContent: 'Show timezone selector in event dialog' }),
     ]),
+  ]));
+
+  // Default defined-by
+  const definedBySelect = el('select', { id: 'set-default-defined-by' }, [
+    el('option', { value: 'START_DURATION', textContent: 'Start + Duration' }),
+    el('option', { value: 'START_END', textContent: 'Start + End' }),
+    el('option', { value: 'END_DURATION', textContent: 'End + Duration' }),
+  ]);
+  definedBySelect.value = settings.default_defined_by || 'START_DURATION';
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Default defined-by for new events' }),
+    definedBySelect,
   ]));
 
   // Break event display
@@ -361,6 +388,7 @@ export function showSettingsDialog(onDone) {
       day_start_hour: Math.max(0, Math.min(23, parseInt(dayStartInput.value) || 7)),
       nday_count: Math.max(1, Math.min(14, parseInt(ndayInput.value) || 3)),
       quick_edit_step_minutes: Math.max(1, Math.min(60, parseInt(stepInput.value) || 15)),
+      event_creation_snap_minutes: Math.max(1, Math.min(60, parseInt(snapInput.value) || 15)),
       free_scroll: freeScrollCheck.checked,
       rtl_day_order: rtlDayCheck.checked,
       save_last_view: saveLastViewCheck.checked,
@@ -369,6 +397,7 @@ export function showSettingsDialog(onDone) {
       confirm_delete: confirmDeleteCheck.checked,
       event_nav_cross_view: navJumpCheck.checked,
       show_timezone_selector: tzSelectorCheck.checked,
+      default_defined_by: definedBySelect.value,
       break_display: breakDisplaySelect.value,
       date_format_order: dateOrderSelect.value,
       date_format_sep: dateSepSelect.value,

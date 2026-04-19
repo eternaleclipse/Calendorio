@@ -151,7 +151,8 @@ function handleSlotContextMenu(e) {
     const rect = column.getBoundingClientRect();
     const y = e.clientY - rect.top + column.parentElement.scrollTop;
     const pxPerMin = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-per-minute'));
-    const minutes = Math.round(Math.floor(y / pxPerMin) / 15) * 15;
+    const snap = get('settings')?.event_creation_snap_minutes ?? 15;
+    const minutes = Math.round(Math.floor(y / pxPerMin) / snap) * snap;
     const dayISO = column.dataset.date;
     const day = dayISO ? new Date(dayISO) : new Date();
 

@@ -111,7 +111,8 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     if (!dragState.hasMoved) return;
 
     const deltaMinutes = pxToMinutes(dy);
-    const snappedDelta = Math.round(deltaMinutes / 15) * 15;
+    const snap = stateGet('settings')?.event_creation_snap_minutes ?? 15;
+    const snappedDelta = Math.round(deltaMinutes / snap) * snap;
 
     const { mode, resolved, block, allColumns } = dragState;
 
@@ -189,7 +190,8 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     const { eventId, event, mode, resolved, hasMoved, originColumnIndex, targetColumnIndex } = dragState;
     const dy = e.clientY - dragState.startY;
     const deltaMinutes = pxToMinutes(dy);
-    const snappedDelta = Math.round(deltaMinutes / 15) * 15;
+    const snap = stateGet('settings')?.event_creation_snap_minutes ?? 15;
+    const snappedDelta = Math.round(deltaMinutes / snap) * snap;
     const dayDelta = targetColumnIndex - originColumnIndex;
 
     dragState.block.classList.remove('dragging');

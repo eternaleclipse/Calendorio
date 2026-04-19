@@ -53,8 +53,8 @@ Configure how the app looks and behaves:
   - Scroll step for Ctrl+J/K in px (default 200) **!not implemented yet!**
 - **Events**:
   - Quick-edit step size in minutes (default 15)
-  - Event creation snap grid in minutes (default 15) **!not implemented yet!**
-  - Default defined-by for new events: start+duration / start+end / end+duration (default start+duration) **!not implemented yet!**
+  - Event creation snap grid in minutes (default 15)
+  - Default defined-by for new events: start+duration / start+end / end+duration (default start+duration)
   - (boolean): Confirm before delete (default OFF)
   - (boolean): Event navigation jumps across views (default ON)
   - (boolean): Auto-select first event on day/week navigation (default ON) **!not implemented yet!**

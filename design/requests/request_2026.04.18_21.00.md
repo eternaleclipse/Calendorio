@@ -53,6 +53,9 @@ Let's go :)
 
 ----------------------
 
+oops. I meant `design/guidelines_C.md`
+
+More importantly:
 How does the code design work?
 On the one hand, I thought that `calendar-app/frontend/js/extensions/event_modifiers.js` is responsible only for "uncertain" and "theme".
 So it should add the keyboard shortcut for those, and the main/core should add the keyboard shortcuts for the rest.

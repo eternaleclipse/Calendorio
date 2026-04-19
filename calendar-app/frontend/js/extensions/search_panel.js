@@ -128,14 +128,14 @@ export function activate(calendar) {
   calendar.registerAction('search.date-range-increase', {
     name: 'Increase search date range', category: 'Search',
     description: 'Widen date range by 1 day (auto-enables filter)',
-    defaults: [],
+    defaults: ['Alt+]'],
     handler: () => panel.adjustDateRange(1),
   });
 
   calendar.registerAction('search.date-range-decrease', {
     name: 'Decrease search date range', category: 'Search',
     description: 'Narrow date range by 1 day (auto-enables filter)',
-    defaults: [],
+    defaults: ['Alt+['],
     handler: () => panel.adjustDateRange(-1),
   });
 }

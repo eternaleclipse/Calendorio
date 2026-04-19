@@ -344,12 +344,12 @@ Toggle scopes with chord shortcuts (or assign direct shortcuts in the Keyboard S
 | `Ctrl+B` then `C` | Toggle Calendar scope |
 | `Ctrl+B` then `R` | Toggle Trash scope (include deleted events) |
 
-Date range filter shortcuts (assignable in Keyboard Shortcuts dialog):
+Date range filter shortcuts:
 | Shortcut | Action |
 |----------|--------|
 | *(none)* | Toggle date range filter (all events / today ± N) |
-| *(none)* | Increase date range by 1 day (auto-enables filter) |
-| *(none)* | Decrease date range by 1 day (auto-enables filter) |
+| `Alt+]` | Increase date range by 1 day (auto-enables filter) |
+| `Alt+[` | Decrease date range by 1 day (auto-enables filter) |
 
 ### Jump to Date
 | Shortcut | Action |

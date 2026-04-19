@@ -7,7 +7,7 @@ import { addDays } from '../util/date.js';
 import { selectEvent, getVisibleEventsSorted } from '../core/selection.js';
 
 function selectFirstEventOnDay(day) {
-  if ((getSettings()?.auto_select_event_on_nav ?? true) === false) return;
+  if (getSettings('auto_select_event_on_nav', true) === false) return;
   const dayStr = day.toDateString();
   const sorted = getVisibleEventsSorted();
   const first = sorted.find(e => e.start && new Date(e.start).toDateString() === dayStr);

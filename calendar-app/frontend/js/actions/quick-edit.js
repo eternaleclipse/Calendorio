@@ -9,7 +9,7 @@ import { addDays, toLocalISO } from '../util/date.js';
 import { getSelectedEvent } from '../core/selection.js';
 
 function getStep() {
-  return getSettings().quick_edit_step_minutes || 15;
+  return getSettings('quick_edit_step_minutes', 15);
 }
 
 async function quickEditSelected(mode, minutes, reloadAndRefresh) {

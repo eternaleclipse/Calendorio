@@ -168,7 +168,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     defaults: ['c', 'n'],
     handler: () => {
       const start = new Date();
-      const snap = getSettings()?.event_creation_snap_minutes ?? 15;
+      const snap = getSettings('event_creation_snap_minutes', 15);
       start.setMinutes(Math.round(start.getMinutes() / snap) * snap, 0, 0);
       showEventDialog(null, { start }, () => reloadAndRefresh());
     },
@@ -294,7 +294,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
       const day = get('currentDate');
       const now = new Date();
       const start = new Date(day);
-      const snap = getSettings()?.event_creation_snap_minutes ?? 15;
+      const snap = getSettings('event_creation_snap_minutes', 15);
       start.setHours(now.getHours(), Math.round(now.getMinutes() / snap) * snap, 0, 0);
       showEventDialog(null, { start }, () => reloadAndRefresh());
     },
@@ -305,7 +305,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     defaults: ['Ctrl+j'],
     handler: () => {
       const container = document.getElementById('calendar-container');
-      const step = getSettings()?.scroll_step_px ?? 200;
+      const step = getSettings('scroll_step_px', 200);
       if (container) container.scrollBy({ top: step, behavior: 'smooth' });
     },
   });
@@ -315,7 +315,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     defaults: ['Ctrl+k'],
     handler: () => {
       const container = document.getElementById('calendar-container');
-      const step = getSettings()?.scroll_step_px ?? 200;
+      const step = getSettings('scroll_step_px', 200);
       if (container) container.scrollBy({ top: -step, behavior: 'smooth' });
     },
   });

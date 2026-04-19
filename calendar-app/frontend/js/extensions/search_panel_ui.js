@@ -258,7 +258,7 @@ export function createSearchPanel(container, callbacks = {}) {
       results = [...past, ...future];
     }
 
-    const maxResults = getSettings()?.search_max_results ?? 50;
+    const maxResults = getSettings('search_max_results', 50);
     const shown = results.slice(0, maxResults);
     shown.forEach((event, i) => {
       const color = resolveEventColor(event);

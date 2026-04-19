@@ -36,9 +36,14 @@ export function get(key) {
   return data[key];
 }
 
-/** Shorthand for get('settings') — avoids magic string across 18+ files. */
-export function getSettings() {
-  return data.settings;
+/**
+ * Access settings. No args = full object. With key = single value with fallback.
+ * @param {string} [key] - setting key
+ * @param {*} [defaultValue] - fallback if key is missing/undefined
+ */
+export function getSettings(key, defaultValue) {
+  if (key === undefined) return data.settings;
+  return data.settings?.[key] ?? defaultValue;
 }
 
 export function set(key, value) {

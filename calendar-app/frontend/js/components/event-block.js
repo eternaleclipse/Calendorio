@@ -134,7 +134,7 @@ function buildBlockContent(block, event, resolved, durationMinutes, dayDate) {
   const handleSize = durationMinutes <= 30 ? 5 : 12;
   const showTopHandle = !event._isSegment || event._segmentIndex === 0;
   const showBottomHandle = !event._isSegment || event._segmentIndex === event._totalSegments - 1;
-  const breakDisplay = getSettings()?.break_display ?? 'title';
+  const breakDisplay = getSettings('break_display', 'title');
 
   if (showTopHandle) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));

@@ -211,7 +211,7 @@ export function selectNextEvent() {
     // Normal case: move to next event in current view
     const next = sorted[idx + 1];
     selectEvent(next.id, { recurrenceDate: next._recurrenceDate || null });
-  } else if (getSettings()?.event_nav_cross_view !== false) {
+  } else if (getSettings('event_nav_cross_view', true) !== false) {
     // At boundary: jump to the next event beyond the current view
     jumpToAdjacentEvent('next');
   }
@@ -239,7 +239,7 @@ export function selectPrevEvent() {
     // Normal case: move to previous event in current view
     const prev = sorted[idx - 1];
     selectEvent(prev.id, { recurrenceDate: prev._recurrenceDate || null });
-  } else if (getSettings()?.event_nav_cross_view !== false) {
+  } else if (getSettings('event_nav_cross_view', true) !== false) {
     // At boundary: jump to the previous event before the current view
     jumpToAdjacentEvent('prev');
   }

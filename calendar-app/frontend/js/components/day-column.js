@@ -202,7 +202,7 @@ export function createDayColumn(day, callbacks = {}, { totalHours = 24 } = {}) {
     const pxPerMin = parseFloat(getComputedStyle(document.documentElement)
       .getPropertyValue('--px-per-minute'));
     const minutes = Math.floor(y / pxPerMin);
-    const snap = getSettings()?.event_creation_snap_minutes ?? 15;
+    const snap = getSettings('event_creation_snap_minutes', 15);
     const snapped = Math.round(minutes / snap) * snap;
     if (callbacks.onSlotClick) {
       callbacks.onSlotClick(day, snapped);

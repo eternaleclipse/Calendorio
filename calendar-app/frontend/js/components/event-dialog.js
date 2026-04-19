@@ -230,7 +230,7 @@ function buildFormData(event, defaults, groups) {
       startDate = defaults.start ? new Date(defaults.start) : new Date();
       // Resolve duration from explicit default → group default → 60
       durationMinutes = defaults.duration_minutes || resolveGroupDuration(groupId);
-      const settingsDefinedBy = DEFINED_BY[getSettings()?.default_defined_by] ?? DEFINED_BY.START_DURATION;
+      const settingsDefinedBy = DEFINED_BY[getSettings('default_defined_by', 'START_DURATION')];
       definedBy = defaults.defined_by || settingsDefinedBy;
       endDate = defaults.end ? new Date(defaults.end) : new Date(startDate.getTime() + durationMinutes * 60000);
     }
@@ -323,7 +323,7 @@ function buildTimezoneSelect(id, currentValue) {
 
 function buildTimeFields(container, db, formData, touched) {
   clearChildren(container);
-  const showTz = getSettings()?.show_timezone_selector || false;
+  const showTz = getSettings('show_timezone_selector', false);
   if (db.includes('start')) {
     const startPicker = createTimePicker({
       value: formData.start,

@@ -99,12 +99,12 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
 
 - **Event Creation**:
   - **Press `space`**: defaults to the current time, and to the selected day.
-  - **Click on empty space**: defaults to a start-time rounded to the nearest 15 minutes.
+  - **Click on empty space**: defaults to a start-time rounded to the nearest snap grid (configurable in Settings, default 15 minutes).
   - **Click on empty space in the all-day area**: defaults to an all-day event.
   - **Right-click on empty space** (in time grid):
     - New event here
     - New all-day event
-  - New events inherit duration, color, and reminders from the selected calendar group's defaults. Changing the calendar group in the dialog updates these automatically — unless you've already manually edited them.
+  - New events default to the defined-by mode set in Settings (default: start+duration). They also inherit duration, color, and reminders from the selected calendar group's defaults. Changing the calendar group in the dialog updates these automatically — unless you've already manually edited them.
 - **Event Editing**:
   - With an event selected, **press `Enter` or `e`**.
   - **Left click on an event**.
@@ -120,7 +120,7 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
   - **Press `esc`** in the middle of "drag and drop" or "drag edges" to immediately cancel the operation and snap back to the original time.
 - **Event Actions**:
   - **Delete**: With an event selected, **press `Delete` or `Backspace`** → moves to trash (recoverable)
-  - **Duplicate**: With an event selected, **press `Ctrl+D`**
+  - **Duplicate**: With an event selected, **press `Ctrl+D`** (appends a configurable suffix, default "(copy)" — both the toggle and suffix text are in Settings)
   - **Duplicate to a later day**: With an event selected, **press `Ctrl+Shift+D`**
   - **Right-click context menu**:
     - Edit event
@@ -258,7 +258,7 @@ Switch between views and move through time.
 | `Ctrl+K` | Scroll view up |
 
 More shortcuts to navigate between days/weeks/months depending on the current view.
-These shortcuts also auto-select the first event of the new day/week/month, if any.
+These shortcuts also auto-select the first event of the new day/week/month, if any (configurable in Settings, default ON).
 
 | Shortcut | Action |
 |----------|--------|

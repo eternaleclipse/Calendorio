@@ -126,6 +126,7 @@ export function getSeedFiles() {
         'event_ops',
         'event_navigation',
         'event_toggles',
+        'ui_shortcuts',
         'search_panel',
         'command_palette',
         'event_modifiers',

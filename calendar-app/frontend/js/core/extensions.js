@@ -75,7 +75,7 @@
 
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, subscribe as stateSubscribe } from '../state.js';
-import { registerAction, getActionsByCategory, getShortcuts, setExclusiveKeyHandler } from '../keyboard.js';
+import { registerAction, getActionsByCategory, getShortcuts, setExclusiveKeyHandler, startCapture } from '../keyboard.js';
 import { addEvent, updateEvent, deleteEvent, restoreEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
@@ -111,6 +111,7 @@ export function createExtensionAPI() {
     getActions: () => getActionsByCategory(),
     getShortcuts: (actionId) => getShortcuts(actionId),
     setExclusiveKeyHandler: (fn) => setExclusiveKeyHandler(fn),
+    startCapture: (cb) => startCapture(cb),
 
     // ── Views ──
     registerView: (id, factory) => registerView(id, factory),

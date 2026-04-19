@@ -42,9 +42,77 @@ export function activate(calendar) {
 
   calendar.registerSidebarPanel(wrapper);
 
-  // Expose the panel reference so ui-actions.js keyboard shortcuts can call focus() etc.
-  calendar.emit('searchPanel:mounted', { panel });
-
   // Keep search results fresh when event data changes
   calendar.subscribe('events', () => panel.update?.());
+
+  // ── Search keyboard shortcuts ──
+
+  function ensureSidebarOpen() {
+    const sidebar = document.getElementById('group-panel');
+    if (sidebar.classList.contains('collapsed')) sidebar.classList.remove('collapsed');
+    if (window.innerWidth <= 768 && !sidebar.classList.contains('open')) sidebar.classList.add('open');
+  }
+
+  calendar.registerAction('ui.search', {
+    name: 'Search events', category: 'UI',
+    defaults: ['/', 'Ctrl+f'],
+    handler: () => { ensureSidebarOpen(); panel.focus(); },
+  });
+
+  calendar.registerAction('ui.goto-event', {
+    name: 'Goto event (search)', category: 'UI',
+    description: 'Focus event search and navigate to the selected result',
+    defaults: ['Ctrl+p'],
+    handler: () => { ensureSidebarOpen(); panel.focus(); },
+  });
+
+  calendar.registerAction('ui.search-regex', {
+    name: 'Search events (regex)', category: 'UI',
+    defaults: ['Ctrl+Shift+f'],
+    handler: () => { ensureSidebarOpen(); panel.focusRegex(); },
+  });
+
+  // ── Search scope toggles ──
+
+  calendar.registerAction('search.scope-title', {
+    name: 'Toggle Title search scope', category: 'Search',
+    defaults: [],
+    handler: () => panel.toggleScope('title'),
+  });
+  calendar.registerAction('search.scope-desc', {
+    name: 'Toggle Description search scope', category: 'Search',
+    defaults: [],
+    handler: () => panel.toggleScope('desc'),
+  });
+  calendar.registerAction('search.scope-date', {
+    name: 'Toggle Date search scope', category: 'Search',
+    defaults: [],
+    handler: () => panel.toggleScope('date'),
+  });
+  calendar.registerAction('search.scope-cal', {
+    name: 'Toggle Calendar search scope', category: 'Search',
+    defaults: [],
+    handler: () => panel.toggleScope('cal'),
+  });
+  calendar.registerAction('search.scope-trash', {
+    name: 'Toggle Trash search scope', category: 'Search',
+    defaults: [],
+    handler: () => panel.toggleScope('trash'),
+  });
+
+  calendar.registerAction('search.scope-chord', {
+    name: 'Search scope chord prefix', category: 'Search',
+    description: 'Then press T/S/D/C/R to toggle a search scope',
+    defaults: ['Ctrl+b'],
+    handler: () => {
+      calendar.startCapture((combo) => {
+        const ch = combo.toLowerCase();
+        if (ch === 't') panel.toggleScope('title');
+        else if (ch === 's') panel.toggleScope('desc');
+        else if (ch === 'd') panel.toggleScope('date');
+        else if (ch === 'c') panel.toggleScope('cal');
+        else if (ch === 'r') panel.toggleScope('trash');
+      });
+    },
+  });
 }

@@ -15,8 +15,6 @@ import { createViewCallbacks } from './core/view-callbacks.js';
 
 
 
-import { register as registerUIActions } from './actions/ui-actions.js';
-
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
 async function reloadAndRefresh() {
@@ -117,20 +115,6 @@ async function init() {
     selectedEventId: null,
     ndayCount: s.nday_count || 3,
   });
-
-  // The search_panel extension emits 'searchPanel:mounted' with the panel reference
-  // so keyboard shortcuts registered in ui-actions.js can call focus() etc.
-  let _searchPanel = null;
-  bus.on('searchPanel:mounted', ({ panel }) => { _searchPanel = panel; });
-
-  const deps = {
-    reloadAndRefresh,
-    renderView: doRenderView,
-    toggleSidebar,
-    getSearchPanel: () => _searchPanel,
-  };
-
-  registerUIActions(keyboard, deps);
 
   // Load keyboard shortcuts from dedicated file, fall back to settings for backward compat
   const savedShortcuts = loadKeyboardShortcuts();

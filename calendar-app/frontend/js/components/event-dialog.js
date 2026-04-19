@@ -465,7 +465,7 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
 }
 
 function buildHamburgerItems(event, modal, formData, close, onDone) {
-  const suffix = get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+  const s = get('settings'); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
 
   const items = [
     {

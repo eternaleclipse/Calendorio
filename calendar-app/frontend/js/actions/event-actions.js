@@ -64,7 +64,7 @@ export function copyEventToDate(event, reloadFn) {
     const newStart = new Date(resolved.start.getTime() + dayOffsetMs);
     const newEnd = new Date(resolved.end.getTime() + dayOffsetMs);
 
-    const suffix = get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+    const s = get('settings'); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
     const { id, created_at, updated_at, deleted_at, group_event_id, ...rest } = event;
     const defaults = {
       ...rest,
@@ -245,7 +245,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
     handler: async () => {
       const event = getSelectedEvent();
       if (!event) return;
-      const suffix = get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+      const s = get('settings'); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
       const { id, created_at, updated_at, deleted_at, ...rest } = event;
       try {
         const dup = await addEvent({ ...rest, title: event.title + suffix });

@@ -190,8 +190,20 @@ export function showSettingsDialog(onDone) {
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       dupSuffixCheck,
-      el('span', { textContent: 'Add "(copy)" suffix when duplicating events' }),
+      el('span', { textContent: 'Add suffix when duplicating events' }),
     ]),
+  ]));
+
+  // Duplicate suffix text
+  const dupSuffixInput = el('input', {
+    type: 'text', id: 'set-dup-suffix-text',
+    value: settings.duplicate_suffix_text ?? '(copy)',
+    style: { width: '120px' },
+    placeholder: '(copy)',
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Duplicate suffix text' }),
+    dupSuffixInput,
   ]));
 
   // Confirm on delete
@@ -458,6 +470,7 @@ export function showSettingsDialog(onDone) {
       save_last_view: saveLastViewCheck.checked,
       save_last_date: saveLastDateCheck.checked,
       duplicate_suffix_copy: dupSuffixCheck.checked,
+      duplicate_suffix_text: dupSuffixInput.value.trim() || '(copy)',
       confirm_delete: confirmDeleteCheck.checked,
       event_nav_cross_view: navJumpCheck.checked,
       auto_select_event_on_nav: autoSelectCheck.checked,

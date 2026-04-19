@@ -64,7 +64,7 @@ Configure how the app looks and behaves:
   - (boolean): Show day index suffix in regular section (default OFF)
 - **Duplicates**:
   - (boolean): Add suffix on duplicate (default ON)
-  - Duplicate suffix text (default "(copy)") **!not implemented yet!**
+  - Duplicate suffix text (default "(copy)")
 - **Breaks**:
   - Break event display: title on all segments / time only (default title)
 - **Undo**:

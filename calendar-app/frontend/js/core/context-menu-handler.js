@@ -65,7 +65,7 @@ function handleEventContextMenu(e, block, fromKeyboard = false) {
   const menuItems = [
     { label: 'Edit', action: () => showEventDialog(event, {}, () => reloadAndRefresh()) },
     { label: 'Duplicate', action: async () => {
-      const suffix = get('settings')?.duplicate_suffix_copy !== false ? ' (copy)' : '';
+      const s = get('settings'); const suffix = s?.duplicate_suffix_copy !== false ? ` ${s?.duplicate_suffix_text ?? '(copy)'}` : '';
       const { id, created_at, updated_at, deleted_at, ...rest } = event;
       try {
         const dup = await addEvent({ ...rest, title: event.title + suffix });

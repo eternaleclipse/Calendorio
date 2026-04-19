@@ -16,7 +16,7 @@ import { createViewCallbacks } from './core/view-callbacks.js';
 // Action modules
 import { register as registerNavigation } from './actions/navigation.js';
 import { register as registerEventActions } from './actions/event-actions.js';
-import { register as registerQuickEdit } from './actions/quick-edit.js';
+
 import { register as registerUIActions } from './actions/ui-actions.js';
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
@@ -134,7 +134,6 @@ async function init() {
 
   registerNavigation(keyboard, deps);
   registerEventActions(keyboard, deps);
-  registerQuickEdit(keyboard, deps);
   registerUIActions(keyboard, deps);
 
   // Load keyboard shortcuts from dedicated file, fall back to settings for backward compat

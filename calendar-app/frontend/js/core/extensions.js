@@ -75,13 +75,14 @@
 
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, subscribe as stateSubscribe } from '../state.js';
-import { registerAction, getActionsByCategory, getShortcuts } from '../keyboard.js';
+import { registerAction, getActionsByCategory, getShortcuts, setExclusiveKeyHandler } from '../keyboard.js';
 import { addEvent, updateEvent, deleteEvent, restoreEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
 import { addEventBlockDecorator } from '../components/event-block.js';
-import { selectEvent } from './selection.js';
+import { selectEvent, getSelectedEvent, getVisibleEventsSorted, selectNextEvent, selectPrevEvent, getMultiSelectedIds } from './selection.js';
 import { showEventDialog } from '../components/event-dialog.js';
+import { showContextMenu, closeContextMenu, isContextMenuOpen } from '../components/context-menu.js';
 import { createLogger } from '../util/logger.js';
 
 const loadedExtensions = [];
@@ -109,15 +110,26 @@ export function createExtensionAPI() {
     registerAction: (id, opts) => registerAction(id, opts),
     getActions: () => getActionsByCategory(),
     getShortcuts: (actionId) => getShortcuts(actionId),
+    setExclusiveKeyHandler: (fn) => setExclusiveKeyHandler(fn),
 
     // ── Views ──
     registerView: (id, factory) => registerView(id, factory),
 
     // ── Selection ──
     selectEvent: (id, opts) => selectEvent(id, opts),
+    getSelectedEvent: () => getSelectedEvent(),
+    getVisibleEventsSorted: () => getVisibleEventsSorted(),
+    selectNextEvent: () => selectNextEvent(),
+    selectPrevEvent: () => selectPrevEvent(),
+    getMultiSelectedIds: () => getMultiSelectedIds(),
 
     // ── Event dialog ──
     showEventDialog: (event, overrides, onSave) => showEventDialog(event, overrides, onSave),
+
+    // ── Context menu ──
+    showContextMenu: (x, y, items, opts) => showContextMenu(x, y, items, opts),
+    closeContextMenu: () => closeContextMenu(),
+    isContextMenuOpen: () => isContextMenuOpen(),
 
     // ── Data mutations ──
     reloadData: () => reloadFn?.(),

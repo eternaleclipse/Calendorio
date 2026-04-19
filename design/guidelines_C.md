@@ -15,6 +15,8 @@ Synchronization between devices is handled by an external program (e.g. Syncthin
 
 4. **Everything controllable by keyboard.** For PC, the mouse should not be necessary. Every action, navigation, and editing operation has a keyboard shortcut. Keyboard shortcuts are the primary interface; mouse is the secondary/alternative interface.
 
+4.5. **Maximum user control.** The user should have fine-grained control over the app's behavior. If a value is hardcoded and could reasonably vary between users, it should be a setting. Applies to visual details (formats, suffixes, durations), behavioral choices (snap grids, auto-selection, confirmation prompts), and workflow parameters (search limits, scroll distances, toast timing).
+
 5. **Factorio style GUIs.**
 - Any GUI popup should be movable.
 - Any GUI with a list of items should have a search box.
@@ -258,14 +260,41 @@ Allow each calendar to be "read-write" or "read-only"
 All colors configurable in settings.
 
 31. **Configurable, not opinionated.**
-- Week start day
-- time format (12h/24h)
-- quick-edit step size
-- default view
-- day start hour
-- date format (yyyy/mm/dd)
-- day format (Sun / Sunday / Su / Custom)
-- days can go first-day-of-the-week on the left or on the right
+
+| Setting | Default |
+|---------|---------|
+| Week start day | Monday |
+| Time format (12h / 24h) | 24h |
+| Quick-edit step (minutes) | 15 |
+| Event creation snap grid (minutes) | 15 |
+| Default view (day / nday / week / month) | week |
+| Day start hour (0–23) | 7 |
+| N-day view columns (1–14) | 3 |
+| Date format order (YYYY/MM/DD, DD/MM/YYYY, MM/DD/YYYY) | YYYY/MM/DD |
+| Date format separator (/ - .) | / |
+| Day name format (full / short / narrow) | short |
+| Default defined-by (start+duration / start+end / end+duration) | start+duration |
+| Free-scroll mode | OFF |
+| RTL day order (earliest day on right) | OFF |
+| Restore last view on startup | ON |
+| Restore last selected day on startup | OFF |
+| Event navigation jumps across views | ON |
+| Auto-select first event on day/week navigation | ON |
+| Show timezone selector in event dialog | OFF |
+| Confirm before deleting events | OFF |
+| Add suffix when duplicating events | ON |
+| Duplicate suffix text | "(copy)" |
+| Break event display (title on all segments / time only) | title |
+| Multi-day day-index suffix in all-day section | OFF |
+| Multi-day day-index suffix in regular section | OFF |
+| Toast notification duration (ms) | 3000 |
+| Scroll step for Ctrl+J/K (px) | 200 |
+| Search max results shown | 50 |
+| Undo: age prompt threshold (minutes) | 2 |
+| Undo: max stack size | 1,000 |
+| Undo: persist across restarts | OFF |
+| Log level (off / minimal / normal / verbose / debug) | normal |
+| Log directory | logs/ |
 
 Shortcuts are fully remappable.
 

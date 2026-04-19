@@ -5,7 +5,7 @@
  */
 
 /** Application version (Calendorio release). */
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.1.1';
 
 /** Data format version — bumped when the on-disk schema changes. */
 export const DATA_VERSION = 1;

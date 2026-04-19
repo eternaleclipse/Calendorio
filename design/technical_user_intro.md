@@ -37,33 +37,46 @@ anything about mobile is **!not implemented yet!**
 
 Configure how the app looks and behaves:
 - **Time & Date**:
-  - Week start day
-  - time format (12h/24h)
-  - date order/separator (yyyy/mm/dd , dd.mm.yyyy)
-  - day start hour
+  - Week start day (default Monday)
+  - Time format: 12h / 24h (default 24h)
+  - Date order: YYYY/MM/DD, DD/MM/YYYY, MM/DD/YYYY (default YYYY/MM/DD)
+  - Date separator: / - . (default /)
+  - Day name format: full / short / narrow (default short, e.g. "Mon") **!not implemented yet!**
+  - Day start hour: 0–23 (default 7)
 - **Views**:
-  - Default view
-  - (boolean): startup on last selected view
-  - (boolean): startup on last selected day
+  - Default view: day / nday / week / month (default week)
+  - N-day view columns: 1–14 (default 3)
+  - (boolean): Restore last view on startup (default ON)
+  - (boolean): Restore last selected day on startup (default OFF)
+  - (boolean): Free-scroll mode (default OFF)
+  - (boolean): RTL day order (default OFF)
+  - Scroll step for Ctrl+J/K in px (default 200) **!not implemented yet!**
 - **Events**:
-  - (hour:minute): Quick-edit step size
-  - (boolean): confirm before delete
-  - (boolean): event navigation jumps across views (default ON)
-  - (boolean): show timezone selector in event dialog
+  - Quick-edit step size in minutes (default 15)
+  - Event creation snap grid in minutes (default 15) **!not implemented yet!**
+  - Default defined-by for new events: start+duration / start+end / end+duration (default start+duration) **!not implemented yet!**
+  - (boolean): Confirm before delete (default OFF)
+  - (boolean): Event navigation jumps across views (default ON)
+  - (boolean): Auto-select first event on day/week navigation (default ON) **!not implemented yet!**
+  - (boolean): Show timezone selector in event dialog (default OFF)
 - **Multi-day events**:
-  - (boolean): Show day index suffix in all-day section
-  - (boolean): Show day index suffix in regular section
+  - (boolean): Show day index suffix in all-day section (default OFF)
+  - (boolean): Show day index suffix in regular section (default OFF)
 - **Duplicates**:
-  - (boolean): Add "(copy)" suffix on duplicate
+  - (boolean): Add suffix on duplicate (default ON)
+  - Duplicate suffix text (default "(copy)") **!not implemented yet!**
 - **Breaks**:
-  - (boolean): Should show event title on every segment
+  - Break event display: title on all segments / time only (default title)
 - **Undo**:
-  - (minutes): select how old "undo actions" should be before a prompt is given for "are you sure you wish to undo?".
-  - (integer): max undo stack size (default 1,000)
-  - (boolean): should save undo-stack across restarts
+  - Undo age prompt threshold in minutes (default 2)
+  - Max undo stack size (default 1,000)
+  - (boolean): Persist undo stack across restarts (default OFF) **!not implemented yet!**
+- **Display**:
+  - Toast notification duration in ms (default 3,000) **!not implemented yet!**
+  - Search max results shown (default 50) **!not implemented yet!**
 - **Logging**: (see Logging section below)
-  - Log level
-  - log directory
+  - Log level: off / minimal / normal / verbose / debug (default normal)
+  - Log directory (default logs/)
 - **Extensions**:
   - View all loaded extensions (name and status)
 

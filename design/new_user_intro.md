@@ -11,6 +11,7 @@ A power-user's local calendar app with full keyboard control and extensible arch
 2. **Keyboard-shortcuts** in mind. Everything can (and, may I add, should) be done with the keyboard alone.
 3. **Extensible**. A rich extensions API. A signification portion of the functionality is implemented as extensions.
 4. **2-of-3**. Each event is defined by 2 out of [start time, end time, duration].
+5. **Maximum user control**. If a behavior can reasonably vary between users, it's a setting. Sensible defaults, but your preference is sovereign.
 
 
 ### Keyboard Shortcuts

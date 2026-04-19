@@ -5,10 +5,10 @@
  * Ctrl+G       — open palette pre-focused in "goto date" mode.
  *
  * Goto date syntax (prefix with ":"):
- *   Uses the date format from settings (date_format_order + date_format_sep).
- *   Also accepts:
- *   :YYYYMMDD         → 8 digits, no separator
- *   :YYYY-Www-DayName → ISO week format (e.g. 2026-W16-Tue)
+ *   Full date     — uses date_format_order + date_format_sep from settings
+ *   Partial dates — DD (day only), DD/MM or MM/DD (per settings order)
+ *   No separator  — 2 digits (day), 4 digits (day+month), 8 digits (full date)
+ *   ISO week      — YYYY-Www-DayName (e.g. 2026-W16-Tue)
  */
 
 import { el, clearChildren } from '../util/dom.js';
@@ -36,6 +36,8 @@ export function activate(calendar) {
     const palette = el('div', { class: 'palette-dialog' });
 
     const dateFmt = getDateFormat();
+    const dateSep = dateFmt.replace(/[YMD]/g, '').charAt(0) || '/';
+    const shortFmt = shortOrder(dateFmt).join(dateSep);
     const input = el('input', {
       type: 'text',
       class: 'palette-input',
@@ -73,7 +75,7 @@ export function activate(calendar) {
         const date = parseGotoDate(dateStr, dateFmt);
         currentItems.push({
           label: date ? `Go to ${date.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}` : `Go to date: ${dateStr || '…'}`,
-          sublabel: date ? '' : `Format: ${dateFmt}`,
+          sublabel: date ? '' : `Format: ${dateFmt} or ${shortFmt} or DD`,
           action: date ? () => {
             calendar.emit('navigate', { date });
           } : null,
@@ -186,19 +188,70 @@ const DAY_ABBR = {
   sat: 6, saturday: 6,
 };
 
+/**
+ * Derive the day+month component order from the full format.
+ * E.g. 'DD-MM-YYYY' → ['DD', 'MM'], 'YYYY/MM/DD' → ['MM', 'DD'].
+ */
+function shortOrder(dateFmt) {
+  const sep = dateFmt.replace(/[YMD]/g, '').charAt(0) || '/';
+  return dateFmt.split(sep).filter(p => p !== 'YYYY');
+}
+
 function parseGotoDate(str, dateFmt) {
   if (!str) return null;
   str = str.trim();
 
-  // Primary: parse according to user's date format setting
+  // Full format (3-part with separators)
   const byFmt = parseDateByFormat(str, dateFmt);
   if (byFmt) return byFmt;
 
-  // YYYYMMDD (8 digits, no separator)
-  const m2 = str.match(/^(\d{4})(\d{2})(\d{2})$/);
-  if (m2) {
-    const d = new Date(parseInt(m2[1]), parseInt(m2[2]) - 1, parseInt(m2[3]));
-    return isValidDate(d) ? d : null;
+  const now = new Date();
+  const sep = dateFmt.replace(/[YMD]/g, '').charAt(0) || '/';
+
+  // 1–2 raw digits → day only (current month+year)
+  const mDay = str.match(/^(\d{1,2})$/);
+  if (mDay) {
+    const d = parseInt(mDay[1]);
+    if (d < 1 || d > 31) return null;
+    const date = new Date(now.getFullYear(), now.getMonth(), d);
+    return isValidDate(date) ? date : null;
+  }
+
+  // 2-part with separator → day+month per settings order (current year)
+  const sepParts = str.split(sep);
+  if (sepParts.length === 2 && sepParts.every(p => /^\d{1,2}$/.test(p))) {
+    const order = shortOrder(dateFmt);
+    const vals = {};
+    order.forEach((comp, i) => { vals[comp] = parseInt(sepParts[i]); });
+    if (vals.DD < 1 || vals.DD > 31 || vals.MM < 1 || vals.MM > 12) return null;
+    const date = new Date(now.getFullYear(), vals.MM - 1, vals.DD);
+    return isValidDate(date) ? date : null;
+  }
+
+  // 4 raw digits → day+month per settings order (current year)
+  const m4 = str.match(/^(\d{2})(\d{2})$/);
+  if (m4) {
+    const order = shortOrder(dateFmt);
+    const vals = {};
+    order.forEach((comp, i) => { vals[comp] = parseInt([m4[1], m4[2]][i]); });
+    if (vals.DD < 1 || vals.DD > 31 || vals.MM < 1 || vals.MM > 12) return null;
+    const date = new Date(now.getFullYear(), vals.MM - 1, vals.DD);
+    return isValidDate(date) ? date : null;
+  }
+
+  // 8 raw digits → full date per settings order (no separator)
+  if (/^\d{8}$/.test(str)) {
+    const components = dateFmt.split(sep);
+    let pos = 0;
+    const vals = {};
+    for (const comp of components) {
+      const width = comp === 'YYYY' ? 4 : 2;
+      vals[comp] = parseInt(str.slice(pos, pos + width));
+      pos += width;
+    }
+    if (vals.MM < 1 || vals.MM > 12 || vals.DD < 1 || vals.DD > 31) return null;
+    const date = new Date(vals.YYYY, vals.MM - 1, vals.DD);
+    return isValidDate(date) ? date : null;
   }
 
   // YYYY-Www-DayName (e.g. 2026-W16-Tue)

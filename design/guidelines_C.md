@@ -246,8 +246,10 @@ Resolution: `event.color ?? group.default_color ?? fallbackColor`. This allows m
 27. **Command Pallete.** Have a (ctrl+shift+p by default) command pallete, similar to Sublime Text or VSCode, that allows executing any action by name. This is an alternative to keyboard shortcuts and is discoverable by users who don't memorize shortcuts.
 
 - The command-pallete will have "goto date", default "CTRL+G", in the command pallet: ":[date]".
-The date format follows the `date_format_order` and `date_format_sep` settings (e.g. `:DD-MM-YYYY` when configured that way).
-Also accepts `:YYYYMMDD` (no separator) and `:YYYY-Www-DayName` (ISO week format).
+The date format follows the `date_format_order` and `date_format_sep` settings.
+Partial dates are supported: `:DD` (day only, current month+year), `:DD/MM` or `:MM/DD` (per settings order, current year).
+No-separator shorthand: 2 digits (day), 4 digits (day+month), 8 digits (full date) — all follow settings order.
+Also accepts `:YYYY-Www-DayName` (ISO week format).
 
 28. **gmail integration.** Allow users to add multiple gmail calendars.
 Allow each calendar to be "read-write" or "read-only"

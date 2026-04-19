@@ -357,8 +357,12 @@ Date range filter shortcuts:
 |----------|--------|
 | `Ctrl+G` | Open goto-date mode |
 
-Uses the date format from Settings (date order + separator). For example, if your format is `DD-MM-YYYY`, type `:19-04-2026`.
-Also accepts `:YYYYMMDD` (no separator) and `:YYYY-Www-DayName` (e.g. `:2026-W16-Tue`).
+Uses the date format from Settings (date order + separator). Partial dates supported:
+- `:19` → 19th of this month
+- `:19/04` or `:04/19` → day+month (order follows settings), current year
+- `:19/04/2026` → full date (order follows settings)
+- `:19042026` → same, no separator (2/4/8 digits)
+- `:2026-W16-Tue` → ISO week format
 
 ---
 

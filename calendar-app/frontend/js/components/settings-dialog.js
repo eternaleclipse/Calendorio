@@ -276,6 +276,21 @@ export function showSettingsDialog(onDone) {
     maxUndoInput,
   ]));
 
+  // Undo age prompt
+  const undoAgeInput = el('input', {
+    type: 'number', id: 'set-undo-age',
+    value: String(settings.undo_age_prompt_minutes ?? 2),
+    min: '0', max: '1440',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Undo age prompt (minutes)' }),
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+      undoAgeInput,
+      el('span', { textContent: 'min', style: { color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)' } }),
+    ]),
+  ]));
+
   // ── Logging tab ──
 
   // Log level
@@ -360,6 +375,7 @@ export function showSettingsDialog(onDone) {
       allday_section_day_suffix: alldaySuffixCheck.checked,
       regular_section_day_suffix: regularSuffixCheck.checked,
       max_undo_stack: Math.max(10, parseInt(maxUndoInput.value) || 1000),
+      undo_age_prompt_minutes: Math.max(0, Math.min(1440, parseInt(undoAgeInput.value) || 2)),
       log_level: logLevelSelect.value,
       log_dir: logDirInput.value.trim() || 'logs',
     };

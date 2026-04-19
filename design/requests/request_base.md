@@ -5,6 +5,10 @@ Remember that we're here to improve the code. Don't just add patches blindly, wi
 Look at the big picture. See what's best for the code. "Ask" the code what's right. Look if, at each task, what we're doing is similar/also used in some other place.
 We're here to make the entire code-base better. Not to solve one simple thing, and leave with 2 new problems and another spaghetti.
 
+Additionally, make sure to always conduct a thorough review of our code before planning. It's important to "listen to the code" and see what's best for the code. Let's leave our code better than we started :)
+
+
+
 I have a few ideas for new features!
 Let's up our design!
 Let's squash some bugs!

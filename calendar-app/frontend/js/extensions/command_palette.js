@@ -2,17 +2,17 @@
  * Command palette extension.
  *
  * Ctrl+Shift+P — open palette showing all registered actions (fuzzy-searchable).
- * Ctrl+G       — open palette pre-focused in "goto date" mode (type :yyyy-mm-dd).
+ * Ctrl+G       — open palette pre-focused in "goto date" mode.
  *
  * Goto date syntax (prefix with ":"):
- *   :20260415         → YYYY MM DD (no separator)
- *   :2026-04-15       → YYYY-MM-DD
- *   :2026/04/15       → YYYY/MM/DD
- *   :2026.04.15       → YYYY.MM.DD
- *   :2026-W16-Tue     → YYYY-(week number)-(day name prefix)
+ *   Uses the date format from settings (date_format_order + date_format_sep).
+ *   Also accepts:
+ *   :YYYYMMDD         → 8 digits, no separator
+ *   :YYYY-Www-DayName → ISO week format (e.g. 2026-W16-Tue)
  */
 
 import { el, clearChildren } from '../util/dom.js';
+import { getDateFormat, parseDateByFormat } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 
 export function activate(calendar) {
@@ -25,7 +25,7 @@ export function activate(calendar) {
 
   calendar.registerAction('palette.gotoDate', {
     name: 'Goto date', category: 'Navigation',
-    description: 'Jump to a specific date (:YYYY-MM-DD syntax)',
+    description: 'Jump to a specific date (uses date format from settings)',
     defaults: ['Ctrl+g'],
     handler: () => openPalette({ mode: 'date' }),
   });
@@ -35,10 +35,11 @@ export function activate(calendar) {
     const overlay = el('div', { class: 'palette-overlay' });
     const palette = el('div', { class: 'palette-dialog' });
 
+    const dateFmt = getDateFormat();
     const input = el('input', {
       type: 'text',
       class: 'palette-input',
-      placeholder: mode === 'date' ? 'Go to date: :YYYY-MM-DD (or type action name)' : 'Type an action or :date…',
+      placeholder: mode === 'date' ? `Go to date: :${dateFmt} (or type action name)` : 'Type an action or :date…',
       autocomplete: 'off',
       spellcheck: 'false',
     });
@@ -69,10 +70,10 @@ export function activate(calendar) {
       // Detect goto-date mode
       if (query.startsWith(':')) {
         const dateStr = query.slice(1);
-        const date = parseGotoDate(dateStr);
+        const date = parseGotoDate(dateStr, dateFmt);
         currentItems.push({
           label: date ? `Go to ${date.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}` : `Go to date: ${dateStr || '…'}`,
-          sublabel: date ? '' : 'Format: YYYY-MM-DD or YYYY/MM/DD or YYYY.MM.DD',
+          sublabel: date ? '' : `Format: ${dateFmt}`,
           action: date ? () => {
             calendar.emit('navigate', { date });
           } : null,
@@ -185,16 +186,13 @@ const DAY_ABBR = {
   sat: 6, saturday: 6,
 };
 
-function parseGotoDate(str) {
+function parseGotoDate(str, dateFmt) {
   if (!str) return null;
   str = str.trim();
 
-  // YYYY[-/.]MM[-/.]DD
-  const m1 = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
-  if (m1) {
-    const d = new Date(parseInt(m1[1]), parseInt(m1[2]) - 1, parseInt(m1[3]));
-    return isValidDate(d) ? d : null;
-  }
+  // Primary: parse according to user's date format setting
+  const byFmt = parseDateByFormat(str, dateFmt);
+  if (byFmt) return byFmt;
 
   // YYYYMMDD (8 digits, no separator)
   const m2 = str.match(/^(\d{4})(\d{2})(\d{2})$/);

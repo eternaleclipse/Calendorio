@@ -1,6 +1,6 @@
 import { el, clearChildren } from '../util/dom.js';
 import { get, getSettings, getExpandedEvents, resolveEventColor, isGroupVisible } from '../state.js';
-import { formatTime, toDateISO, isToday } from '../util/date.js';
+import { formatTime, toDateISO, isToday, getDateFormat, formatDateByFormat } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { getTextDir } from '../util/rtl.js';
 
@@ -235,11 +235,14 @@ export function createSearchPanel(container, callbacks = {}) {
     if (scopeTitle) fields.push(event.title || '');
     if (scopeDesc)  fields.push(event.description || '');
     if (scopeDate) {
-      // Match against the computed start and end date strings
+      // Match against ISO, locale, and user-configured date formats
       const start = new Date(event.start);
       const end = new Date(event.end);
+      const fmt = getDateFormat();
       fields.push(toDateISO(start));
       fields.push(toDateISO(end));
+      fields.push(formatDateByFormat(start, fmt));
+      fields.push(formatDateByFormat(end, fmt));
       fields.push(start.toLocaleDateString());
     }
     if (scopeCal) {

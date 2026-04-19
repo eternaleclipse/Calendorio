@@ -357,7 +357,8 @@ Date range filter shortcuts:
 |----------|--------|
 | `Ctrl+G` | Open goto-date mode |
 
-Supports formats: `:YYYY-MM-DD`, `:YYYY/MM/DD`, `:YYYY.MM.DD`, `:YYYYMMDD`, `:YYYY-Www-DayName`
+Uses the date format from Settings (date order + separator). For example, if your format is `DD-MM-YYYY`, type `:19-04-2026`.
+Also accepts `:YYYYMMDD` (no separator) and `:YYYY-Www-DayName` (e.g. `:2026-W16-Tue`).
 
 ---
 

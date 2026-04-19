@@ -353,6 +353,23 @@ const mods = event.extra_data?.my_ext ?? {};
 
 ---
 
+## Date Format Utilities
+
+Extensions can import shared date utilities from `util/date.js`:
+
+```js
+import { getDateFormat, formatDateByFormat, parseDateByFormat } from '../util/date.js';
+
+const fmt = getDateFormat();              // e.g. "DD-MM-YYYY" (reads settings internally)
+const str = formatDateByFormat(date, fmt); // e.g. "19-04-2026"
+const d   = parseDateByFormat(str, fmt);   // Date or null
+```
+
+`getDateFormat()` reads `date_format_order` and `date_format_sep` via `getSettings()` — no need to pass settings.
+All user-facing date strings (goto-date, search matching, copy-to-date prompts) use these functions so the format is consistent.
+
+---
+
 ## Shipped Extensions (with What They Demonstrate)
 
 Good examples to learn from — here's what each demonstrates:
@@ -360,7 +377,7 @@ Good examples to learn from — here's what each demonstrates:
 | Extension | What it shows |
 |---|---|
 | **undo** | Listening to all data events; `restoreEvent`; undo grouping; header widgets; state subscription; `beginUndoGroup`/`endUndoGroup` |
-| **command_palette** | Registering actions; reading all actions (`getActions`); emitting navigation events |
+| **command_palette** | Registering actions; reading all actions (`getActions`); emitting navigation events; settings-aware date parsing |
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
 | **event_modifiers** | Event block decorators; `extra_data` pattern; injecting SVG into `<body>`; toggle keyboard actions that work inside dialogs (capture-phase keydown) |
 | **reminders** | Event dialog hooks (`eventDialog:opened` / `eventDialog:saving`); periodic scheduler; platform notifications |

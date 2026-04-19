@@ -53,7 +53,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
     headersGrid.appendChild(el('div', {
       class: 'day-header',
       style: { borderRight: '1px solid var(--color-border)' },
-      innerHTML: `<span class="day-header-weekday">${config.getCornerLabel(anchorDate, settings)}</span>`,
+      innerHTML: `<span class="day-header-weekday">${config.getCornerLabel(anchorDate, getSettings())}</span>`,
     }));
     for (const day of displayDays) {
       const isCurrent = isSameDay(day, anchorDate);
@@ -115,7 +115,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
     // Scroll to day_start_hour (or override if navigating backward via free-scroll)
     const pxPerMin = parseFloat(getComputedStyle(document.documentElement)
       .getPropertyValue('--px-per-minute'));
-    const defaultScrollTo = settings.day_start_hour * 60 * pxPerMin;
+    const defaultScrollTo = getSettings('day_start_hour', 7) * 60 * pxPerMin;
     requestAnimationFrame(() => {
       if (container._freeScrollTarget != null) {
         container.scrollTop = container._freeScrollTarget;

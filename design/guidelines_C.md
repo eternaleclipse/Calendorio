@@ -320,24 +320,28 @@ Shortcuts are fully remappable.
 
 ### Extra Notes on Extensions
 
-Many of the above can be implemented as extensions.
-A few simple examples:
-- keyboard shortcuts: can be a simple extension mapping action to keyboard. Some actions will come from the core app, others can be registered by other extensions.
-- search events: can be it's own extension. Asking for an area on the main page (probably in the sidebar), and asking for "a list of all events".
-- right click: all right-click options, especially "duplicate" ones, can be handled in an extension.
-- right click templates: also the "create template", and "show all templates / create event/day/week from template" can be done in an extension.
-(The core-app can have an empty right-click menu, and allow extensions to add items to that menu. If that's the case, then the core-app should handle a "right-click on something where the right-click-menu is empty" will do nothing)
-- likewise, the right-click on empty spot to create new event, can be an extension.
-- The "move" / "click and drag" / "resize" events can be an extension, registering to some hook on "event box", or editing the main "event-box" template.
-- repeating event template: the "repeat event" feature can be in the core app, while the "format %d" can be in an extension, for example hooking on "create_event" if "repeat is True".
-- RLT support: can be an extension, hooking onto "show event box" (either the event-box in some day/week view, or the event-box in the edit-event dialog)
-- views: we can have a "day-column" or "day-box"(that for month-view) as core-app, and the different views, as well as the option to configure new ones, an extension.
-- the gmail integration, while complex to code, is easily implemented as an extension: it's "just another calendar".
+Most user-facing features are already implemented as extensions. The core only handles state, storage, rendering, and the extension API. Everything else — every keyboard shortcut, mouse interaction, and context menu — is an extension.
 
-A few more complex examples:
-- movable GUI: By adding a hook to "create-popup", that will pass the dom-element to the "movable-GUIs" extention, which will add a handler to the area that moves the GUI when click-and-dragged.
-- searchable GUI: Another hook to "create-popup", or a "add-popup-top-bar-button", and either having the popups contain a list of elements (a list of events, or a list of keyboard shortcuts, or a list of user-input-fields for the create-event), and have the "searchable-GUIs" extension show or hide elements from the list based on the search (plus highlight the searched elements), or have the "searchable-GUIs" extension handle each GUI in it's own way (sort of a "hook onto create-popup" -> "switch {popup-title}: case keyboard_shortcuts / create_event / ...")
-- ctrl+Z: can be an extension, hooking onto every action (hooks onto "create-event", "edit-event", "delete event", "restore event from recycle bin", "copy event/day/week")
+**Already implemented as extensions:**
+- keyboard shortcuts for navigation, quick-edit, view switching, event CRUD, event toggles, UI operations (`navigation`, `quick_edit`, `view_shortcuts`, `event_ops`, `event_navigation`, `event_toggles`, `ui_shortcuts`)
+- search events (`search_panel`)
+- right-click menus and context menu items (`context_menu`, `templates`, `recurring_split`)
+- drag/move/resize (`drag`)
+- undo/redo (`undo`)
+- command palette (`command_palette`)
+- event visual modifiers — uncertain, background (`event_modifiers`)
+- reminders and notifications (`reminders`)
+- location and web link fields (`location_link`)
+- external file change detection (`refresh_watcher`)
+
+**Not yet extensions (could be in the future):**
+- RTL support: currently a shared utility (`util/rtl.js`). Could become an extension via the event block decorator, but month view lacks a per-event decorator hook.
+- repeating event title placeholders (`%d`, `{{week_number}}`): deep in the recurrence expansion path; needs a hook in the expansion engine.
+- movable/searchable GUIs: would need hooks on popup creation.
+- views: the four built-in views (day, nday, week, month) are registered via the same `registerView` API extensions use, but their registration lives in core's view-manager.
+- gmail integration: naturally an extension ("just another calendar").
+
+**Future: extension groups.** Once extension dependencies are implemented, a `core` meta-extension (no code, only dependencies) can ensure essential extensions always load together. A separate `base` group would cover optional features like templates or reminders.
 
 ## Local Calendars (Default Organization)
 

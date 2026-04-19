@@ -79,6 +79,8 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `data:reload` | — | Request a data reload from disk |
 | `data:reloaded` | — | Fired after reload completes |
 | `navigate` | `{ date }` | Navigate the view to a date |
+| `viewChange` | `{ view }` | Switch to a different view (day/nday/week/month) |
+| `view:rendered` | `{ viewType, container }` | Fired after a view is rendered — useful for DOM hooks |
 
 **Undo group signaling** (handled by the `undo` extension, but any extension can emit these):
 
@@ -139,6 +141,13 @@ You can also read all registered actions, or look up the current shortcuts for a
 ```js
 const byCategory = calendar.getActions();          // Map<category, actions[]>
 const combos = calendar.getShortcuts('myExt.doThing'); // ['Ctrl+Shift+T'] (current, after user remaps)
+
+// Capture the next keypress (for chord shortcuts like Ctrl+B then T)
+calendar.startCapture((combo) => { ... });
+
+// Intercept all keys before the shortcut system (e.g. Escape during drag)
+calendar.setExclusiveKeyHandler((e) => { /* return true to consume */ });
+calendar.setExclusiveKeyHandler(null); // remove
 ```
 
 ---
@@ -183,15 +192,26 @@ await calendar.deleteGroup(id);
 await calendar.reloadData();
 ```
 
-**Selection and dialogs:**
+**Selection:**
 
 ```js
 calendar.selectEvent(id);                                  // select an event
 calendar.selectEvent(id, { recurrenceDate: '2026-04-18' }); // select a specific occurrence
-calendar.showEventDialog(event, overrides, onSave);        // open the event edit dialog
+calendar.getSelectedEvent();                               // returns the selected event object or null
+calendar.getVisibleEventsSorted();                         // events in current view, sorted by day then time
+calendar.selectNextEvent();                                // move selection to next event
+calendar.selectPrevEvent();                                // move selection to previous event
+calendar.getMultiSelectedIds();                            // Set of multi-selected event IDs
 ```
 
-These are first-class API methods — use them instead of importing core modules directly.
+**Dialogs and context menus:**
+
+```js
+calendar.showEventDialog(event, overrides, onSave);        // open the event edit dialog
+calendar.showContextMenu(x, y, items, opts);               // show a context menu at (x, y)
+calendar.closeContextMenu();                               // close any open context menu
+calendar.isContextMenuOpen();                              // check if a context menu is open
+```
 
 ---
 
@@ -331,7 +351,8 @@ calendar.registerView('my-view', (container, callbacks) => {
 
 ## Extension Loading
 
-- Loaded at startup in dependency order, each with a fresh API object.
+- Loaded at startup in order, each with a fresh API object.
+- Built-in extensions always load (even if missing from the user's `extensions.json`), in the order defined in `BUILT_IN_EXTENSIONS`. User-added extensions are appended after.
 - If `activate()` throws, the error shows as a toast — other extensions keep loading.
 - No required exports beyond `activate`; dependencies are declared in a manifest. **!not implemented yet!**
 
@@ -376,15 +397,24 @@ Good examples to learn from — here's what each demonstrates:
 
 | Extension | What it shows |
 |---|---|
+| **navigation** | `registerAction`; `emit('navigate')`; `getVisibleEventsSorted` for auto-selecting first event |
+| **quick_edit** | `getSelectedEvent`; `updateEvent`; reading settings for configurable step size |
+| **drag** | `view:rendered` hook for lifecycle; `setExclusiveKeyHandler` for Esc-to-cancel; `updateEvent`; grouped event sibling movement |
+| **context_menu** | `showContextMenu`/`closeContextMenu`; `contextMenu:opening` bus event; DOM container listener; `registerAction` for Menu key |
+| **view_shortcuts** | `emit('viewChange')` to switch views; DOM scroll |
+| **event_ops** | `showEventDialog`; `addEvent`/`deleteEvent`; `getVisibleEventsSorted` for post-delete selection; `openModal` import for copy-to-date dialog |
+| **event_navigation** | `selectNextEvent`/`selectPrevEvent`; `getVisibleEventsSorted` for same-day cycling |
+| **event_toggles** | `updateEvent` for property toggles; capture-phase keydown inside dialogs via `eventToCombo` + `getShortcuts` |
+| **ui_shortcuts** | Component imports (`showShortcutsDialog`, `showSettingsDialog`, `showTrashDialog`); `reloadData`; DOM class toggling |
 | **undo** | Listening to all data events; `restoreEvent`; undo grouping; header widgets; state subscription; `beginUndoGroup`/`endUndoGroup` |
-| **command_palette** | Registering actions; reading all actions (`getActions`); emitting navigation events; settings-aware date parsing |
-| **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
-| **event_modifiers** | Event block decorators; `extra_data` pattern; injecting SVG into `<body>`; toggle keyboard actions that work inside dialogs (capture-phase keydown) |
+| **search_panel** | `registerSidebarPanel`; `registerAction` for search/scope shortcuts; `startCapture` for chord prefix; `selectEvent`; `showEventDialog` |
+| **command_palette** | Reading all actions (`getActions`); emitting `navigate`; settings-aware date parsing |
+| **event_modifiers** | Event block decorators; `extra_data` pattern; injecting SVG into `<body>`; capture-phase dialog keydown |
 | **reminders** | Event dialog hooks (`eventDialog:opened` / `eventDialog:saving`); periodic scheduler; platform notifications |
-| **templates** | Context menu (`contextMenu:opening`); `showEventDialog`; file storage (`readDataFile`/`writeDataFile`); undo groups; reading state |
+| **templates** | Context menu (`contextMenu:opening`); `showEventDialog`; file storage (`readDataFile`/`writeDataFile`); undo groups |
 | **location_link** | Minimal dialog extension — two fields added via `eventDialog:opened`/`saving` |
 | **recurring_split** | Context menu with recurrence-specific payload (`recurrenceDate`, `recurrenceIndex`); undo groups |
-| **search_panel** | `registerSidebarPanel`; `selectEvent`; `showEventDialog`; state subscription (`events`); emitting custom events; result navigation selects events and navigates view; context menu on results |
+| **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
 
 ---
 

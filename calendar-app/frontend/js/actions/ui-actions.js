@@ -52,7 +52,7 @@ export function register(keyboard, { reloadAndRefresh, renderView, getSearchPane
 
   keyboard.registerAction('ui.search-regex', {
     name: 'Search events (regex)', category: 'UI',
-    defaults: ['Ctrl+Shift+F'],
+    defaults: ['Ctrl+Shift+f'],
     handler: () => {
       const sidebar = document.getElementById('group-panel');
       if (sidebar.classList.contains('collapsed')) sidebar.classList.remove('collapsed');

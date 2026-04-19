@@ -24,7 +24,7 @@ export function register(keyboard, { renderView }) {
   keyboard.registerAction('nav.prev', {
     name: 'Previous (view unit)', category: 'Navigation',
     description: 'Go back by one unit in the current view',
-    defaults: ['Shift+ArrowLeft', 'Shift+H'],
+    defaults: ['Shift+ArrowLeft', 'Shift+h'],
     handler: () => {
       const view = get('currentView');
       const current = get('currentDate');
@@ -45,7 +45,7 @@ export function register(keyboard, { renderView }) {
   keyboard.registerAction('nav.next', {
     name: 'Next (view unit)', category: 'Navigation',
     description: 'Go forward by one unit in the current view',
-    defaults: ['Shift+ArrowRight', 'Shift+L'],
+    defaults: ['Shift+ArrowRight', 'Shift+l'],
     handler: () => {
       const view = get('currentView');
       const current = get('currentDate');

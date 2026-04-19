@@ -86,13 +86,13 @@ export function register(keyboard, { reloadAndRefresh }) {
   keyboard.registerAction('event.move-later', {
     name: 'Move event later', category: 'Quick Edit',
     description: 'Move by configurable step (default 15 min)',
-    defaults: ['Shift+ArrowDown', 'Shift+J'],
+    defaults: ['Shift+ArrowDown', 'Shift+j'],
     handler: () => quickEditSelected('move-later', getStep(), reloadAndRefresh),
   });
   keyboard.registerAction('event.move-earlier', {
     name: 'Move event earlier', category: 'Quick Edit',
     description: 'Move by configurable step (default 15 min)',
-    defaults: ['Shift+ArrowUp', 'Shift+K'],
+    defaults: ['Shift+ArrowUp', 'Shift+k'],
     handler: () => quickEditSelected('move-earlier', getStep(), reloadAndRefresh),
   });
   keyboard.registerAction('event.extend-end', {

@@ -60,7 +60,7 @@
  *     const log = calendar.createLogger('myExt');
  *     calendar.registerAction('myExt.doThing', {
  *       name: 'Do Thing', category: 'My Extension',
- *       defaults: ['Ctrl+Shift+T'],
+ *       defaults: ['Ctrl+Shift+t'],
  *       handler: () => calendar.showToast('Did the thing!'),
  *     });
  *     const off = calendar.on('event:created', ({ event }) => {

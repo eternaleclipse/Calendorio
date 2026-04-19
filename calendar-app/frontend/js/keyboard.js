@@ -29,6 +29,23 @@ function pushShortcutUndo(entry) {
   shortcutUndoStack.push(entry);
 }
 
+// ── Combo normalization ──────────────────────────────────────────────────────
+
+/**
+ * Normalize a combo string so that single-character segments (i.e. key names,
+ * not modifiers like "Ctrl" or special keys like "ArrowDown") are lowercased.
+ * This makes combo matching case-insensitive for letters while leaving
+ * modifier names and multi-character key names untouched.
+ *   "Ctrl+Shift+P" → "Ctrl+Shift+p"
+ *   "Shift+J"      → "Shift+j"
+ *   "Ctrl+ArrowUp" → "Ctrl+ArrowUp"  (unchanged)
+ */
+function normalizeCombo(combo) {
+  return combo.split('+').map(
+    part => part.length === 1 ? part.toLowerCase() : part
+  ).join('+');
+}
+
 // ── Action registration ───────────────────────────────────────────────────────
 
 /**
@@ -42,10 +59,11 @@ function pushShortcutUndo(entry) {
  * @param {Function} opts.handler - Called when the shortcut fires
  */
 function registerAction(id, { name, category, description = '', defaults, handler }) {
+  const normalized = defaults.map(normalizeCombo);
   actions.set(id, {
     id, name, category, description,
-    defaults: [...defaults],
-    shortcuts: [...defaults],
+    defaults: normalized,
+    shortcuts: [...normalized],
     handler,
   });
   if (initialized) rebuildLookup();
@@ -59,7 +77,7 @@ function init(savedShortcuts = {}) {
   for (const [actionId, combos] of Object.entries(savedShortcuts)) {
     const action = actions.get(actionId);
     if (action && Array.isArray(combos)) {
-      action.shortcuts = combos;
+      action.shortcuts = combos.map(normalizeCombo);
     }
   }
   rebuildLookup();
@@ -83,6 +101,7 @@ function rebuildLookup() {
  * Convert a KeyboardEvent to a combo string.
  * Ctrl and Meta are kept separate so Mac ⌘ and PC Ctrl can be bound independently.
  * Returns null for bare modifier presses.
+ * Single-character keys are lowercased so combos are case-insensitive.
  */
 function eventToCombo(e) {
   const key = e.key;
@@ -96,6 +115,7 @@ function eventToCombo(e) {
 
   let normalizedKey = key;
   if (normalizedKey === ' ') normalizedKey = 'Space';
+  if (normalizedKey.length === 1) normalizedKey = normalizedKey.toLowerCase();
 
   parts.push(normalizedKey);
   return parts.join('+');
@@ -236,6 +256,7 @@ function getCollisions() {
  * Supports undo via undoShortcutChange().
  */
 function addShortcut(actionId, combo) {
+  combo = normalizeCombo(combo);
   const action = actions.get(actionId);
   if (!action || action.shortcuts.includes(combo)) return;
   action.shortcuts.push(combo);
@@ -257,6 +278,7 @@ function addShortcut(actionId, combo) {
  * Supports undo via undoShortcutChange().
  */
 function removeShortcut(actionId, combo) {
+  combo = normalizeCombo(combo);
   const action = actions.get(actionId);
   if (!action || !action.shortcuts.includes(combo)) return;
   action.shortcuts = action.shortcuts.filter(c => c !== combo);
@@ -358,6 +380,7 @@ function destroy() {
 export {
   registerAction,
   init,
+  normalizeCombo,
   eventToCombo,
   formatCombo,
   getShortcuts,

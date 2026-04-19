@@ -222,7 +222,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
   });
   keyboard.registerAction('event.ungroup', {
     name: 'Ungroup selected events', category: 'Event Actions',
-    defaults: ['Ctrl+Shift+G'],
+    defaults: ['Ctrl+Shift+g'],
     handler: async () => {
       const events = get('events');
       const multiSelectedIds = getMultiSelectedIds();
@@ -260,7 +260,7 @@ export function register(keyboard, { reloadAndRefresh, renderView }) {
   keyboard.registerAction('event.copy-to-date', {
     name: 'Copy event to another date', category: 'Event Actions',
     description: 'Copy the selected event to a different date and open the edit dialog',
-    defaults: ['Ctrl+Shift+D'],
+    defaults: ['Ctrl+Shift+d'],
     handler: () => {
       const event = getSelectedEvent();
       if (!event) return;

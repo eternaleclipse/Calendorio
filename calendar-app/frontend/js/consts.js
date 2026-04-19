@@ -90,7 +90,7 @@ export const INITIAL_DATA = {
 
 export const DEFAULT_GROUP = {
   name: 'New Group',
-  parent_id: null,
+  parent_id: LOCAL_GROUP_ID,
   path: '',
   default_color: '#4a9eff',
   default_duration_minutes: null,

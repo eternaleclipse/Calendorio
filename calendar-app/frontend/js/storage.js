@@ -37,6 +37,11 @@ import {
   deleteGroup, restoreGroup, toggleGroupVisibility,
 } from './storage/group-ops.js';
 
+// Re-exports (grouped by source module)
+export { saveSettings, loadKeyboardShortcuts, saveKeyboardShortcuts };
+export { createEvent, addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent };
+export { createGroup, addGroup, updateGroup, deleteGroup, restoreGroup, toggleGroupVisibility };
+
 const backend = window.storageBackend;
 
 // ── Initialization ────────────────────────────────────────────────────────────
@@ -45,7 +50,7 @@ const backend = window.storageBackend;
  * Ensure all data files exist. Creates them with initial data if missing.
  * Call once at app startup before any other storage operations.
  */
-async function init() {
+export async function init() {
   let freshInit = false;
   for (const [key, relativePath] of Object.entries(DATA_FILES)) {
     const raw = backend.readFile(relativePath);
@@ -59,7 +64,7 @@ async function init() {
 
 // ── Bulk load ─────────────────────────────────────────────────────────────────
 
-async function load() {
+export async function load() {
   return {
     events:        loadEvents(),
     groups:        loadGroups(),
@@ -75,7 +80,7 @@ async function load() {
  * Read an arbitrary JSON file from the data directory.
  * Returns the parsed object, or null if the file does not exist.
  */
-function readDataFile(relativePath) {
+export function readDataFile(relativePath) {
   const raw = backend.readFile(relativePath);
   return raw ? JSON.parse(raw) : null;
 }
@@ -83,7 +88,7 @@ function readDataFile(relativePath) {
 /**
  * Write an arbitrary JSON object to the data directory atomically.
  */
-async function writeDataFile(relativePath, data) {
+export async function writeDataFile(relativePath, data) {
   await backend.writeFileAtomic(relativePath, JSON.stringify(data, null, 2));
 }
 
@@ -93,28 +98,22 @@ async function writeDataFile(relativePath, data) {
  * Register a callback for externally-detected file changes.
  * The callback receives the changed file's basename (e.g. 'events.json').
  */
-function onExternalChange(callback) {
+export function onExternalChange(callback) {
   backend.onFileChanged?.(callback);
 }
 
-function removeExternalChangeListener(callback) {
+export function removeExternalChangeListener(callback) {
   backend.removeFileChangedListener?.(callback);
 }
 
 /**
  * Start the file watcher. Called explicitly by the refresh_watcher extension.
  */
-function startWatching() {
+export function startWatching() {
   backend.startWatching?.();
 }
 
-// ── Public API ────────────────────────────────────────────────────────────────
-
-export { init, load, saveSettings, loadKeyboardShortcuts, saveKeyboardShortcuts };
-export { createEvent, addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent };
-export { createGroup, addGroup, updateGroup, deleteGroup, restoreGroup, toggleGroupVisibility };
-export { readDataFile, writeDataFile };
-export { onExternalChange, removeExternalChangeListener, startWatching };
+// ── Deleted data helpers ──────────────────────────────────────────────────────
 
 export async function saveDeletedEvents(events) {
   return writeJSON(DATA_FILES.deletedEvents, { events, version: DATA_VERSION });

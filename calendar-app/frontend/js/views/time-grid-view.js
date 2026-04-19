@@ -42,7 +42,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
     const settings = getSettings();
     const anchorDate = get('currentDate');
     days = config.getDays(anchorDate, settings);
-    const rtl = settings.rtl_day_order || false;
+    const rtl = settings.rtl_day_order ?? false;
     const displayDays = rtl ? [...days].reverse() : days;
     const numDays = days.length;
 
@@ -87,7 +87,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
     const gridWrapper = el('div', { class: 'time-grid' });
     gridWrapper.style.gridTemplateColumns = `var(--time-gutter-width) repeat(${numDays}, 1fr)`;
 
-    const freeScroll = settings.free_scroll || false;
+    const freeScroll = settings.free_scroll ?? false;
     const totalHours = freeScroll ? 30 : 24;
 
     const gutter = renderTimeGutter(settings.time_format, totalHours);

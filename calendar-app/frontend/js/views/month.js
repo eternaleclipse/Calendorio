@@ -34,7 +34,7 @@ export function createMonthView(container, callbacks = {}) {
     currentMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
 
     const settings = getSettings();
-    const weekStartDay = settings.week_start_day || 0;
+    const weekStartDay = settings.week_start_day ?? 0;
 
     // Mode toggle bar
     const toggleBar = el('div', { class: 'month-mode-bar' });

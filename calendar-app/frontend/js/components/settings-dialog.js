@@ -57,7 +57,7 @@ export function showSettingsDialog(onDone) {
   const weekStartSelect = el('select', { id: 'set-week-start' },
     WEEKDAYS.map((name, i) => el('option', { value: String(i), textContent: name }))
   );
-  weekStartSelect.value = String(settings.week_start_day || 0);
+  weekStartSelect.value = String(settings.week_start_day ?? 0);
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Week starts on' }),
     weekStartSelect,
@@ -68,7 +68,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: '24h', textContent: '24-hour (14:00)' }),
     el('option', { value: '12h', textContent: '12-hour (2:00 PM)' }),
   ]);
-  timeFormatSelect.value = settings.time_format || '24h';
+  timeFormatSelect.value = settings.time_format ?? '24h';
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Time format' }),
     timeFormatSelect,
@@ -81,7 +81,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: 'week', textContent: 'Week' }),
     el('option', { value: 'month', textContent: 'Month' }),
   ]);
-  defaultViewSelect.value = settings.default_view || 'week';
+  defaultViewSelect.value = settings.default_view ?? 'week';
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Default view' }),
     defaultViewSelect,
@@ -105,7 +105,7 @@ export function showSettingsDialog(onDone) {
   // N-day count
   const ndayInput = el('input', {
     type: 'number', id: 'set-nday-count',
-    value: String(settings.nday_count || 3),
+    value: String(settings.nday_count ?? 3),
     min: '1', max: '14',
     style: { width: '80px' },
   });
@@ -117,7 +117,7 @@ export function showSettingsDialog(onDone) {
   // Quick edit step
   const stepInput = el('input', {
     type: 'number', id: 'set-quick-step',
-    value: String(settings.quick_edit_step_minutes || 15),
+    value: String(settings.quick_edit_step_minutes ?? 15),
     min: '1', max: '60',
     style: { width: '80px' },
   });
@@ -146,7 +146,7 @@ export function showSettingsDialog(onDone) {
 
   // Free scroll
   const freeScrollCheck = el('input', { type: 'checkbox', id: 'set-free-scroll' });
-  freeScrollCheck.checked = settings.free_scroll || false;
+  freeScrollCheck.checked = settings.free_scroll ?? false;
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       freeScrollCheck,
@@ -156,7 +156,7 @@ export function showSettingsDialog(onDone) {
 
   // RTL day order
   const rtlDayCheck = el('input', { type: 'checkbox', id: 'set-rtl-day-order' });
-  rtlDayCheck.checked = settings.rtl_day_order || false;
+  rtlDayCheck.checked = settings.rtl_day_order ?? false;
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       rtlDayCheck,
@@ -166,7 +166,7 @@ export function showSettingsDialog(onDone) {
 
   // Save last view
   const saveLastViewCheck = el('input', { type: 'checkbox', id: 'set-save-last-view' });
-  saveLastViewCheck.checked = settings.save_last_view || false;
+  saveLastViewCheck.checked = settings.save_last_view ?? true;
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       saveLastViewCheck,
@@ -176,7 +176,7 @@ export function showSettingsDialog(onDone) {
 
   // Save last date
   const saveLastDateCheck = el('input', { type: 'checkbox', id: 'set-save-last-date' });
-  saveLastDateCheck.checked = settings.save_last_date || false;
+  saveLastDateCheck.checked = settings.save_last_date ?? false;
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       saveLastDateCheck,
@@ -208,7 +208,7 @@ export function showSettingsDialog(onDone) {
 
   // Confirm on delete
   const confirmDeleteCheck = el('input', { type: 'checkbox', id: 'set-confirm-delete' });
-  confirmDeleteCheck.checked = settings.confirm_delete || false;
+  confirmDeleteCheck.checked = settings.confirm_delete ?? false;
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       confirmDeleteCheck,
@@ -238,7 +238,7 @@ export function showSettingsDialog(onDone) {
 
   // Timezone selector
   const tzSelectorCheck = el('input', { type: 'checkbox', id: 'set-tz-selector' });
-  tzSelectorCheck.checked = settings.show_timezone_selector || false;
+  tzSelectorCheck.checked = settings.show_timezone_selector ?? false;
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       tzSelectorCheck,
@@ -252,7 +252,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: 'START_END', textContent: 'Start + End' }),
     el('option', { value: 'END_DURATION', textContent: 'End + Duration' }),
   ]);
-  definedBySelect.value = settings.default_defined_by || 'START_DURATION';
+  definedBySelect.value = settings.default_defined_by ?? 'START_DURATION';
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Default defined-by for new events' }),
     definedBySelect,
@@ -263,7 +263,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: 'title', textContent: 'Show event title on all segments' }),
     el('option', { value: 'time', textContent: 'Show only time range per segment (no title)' }),
   ]);
-  breakDisplaySelect.value = settings.break_display || 'title';
+  breakDisplaySelect.value = settings.break_display ?? 'title';
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Break event display' }),
     breakDisplaySelect,
@@ -275,7 +275,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: 'DD/MM/YYYY', textContent: 'Day / Month / Year' }),
     el('option', { value: 'MM/DD/YYYY', textContent: 'Month / Day / Year' }),
   ]);
-  dateOrderSelect.value = settings.date_format_order || 'YYYY/MM/DD';
+  dateOrderSelect.value = settings.date_format_order ?? 'YYYY/MM/DD';
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Date order' }),
     dateOrderSelect,
@@ -287,7 +287,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: '-', textContent: '- (dash)' }),
     el('option', { value: '.', textContent: '. (dot)' }),
   ]);
-  dateSepSelect.value = settings.date_format_sep || '/';
+  dateSepSelect.value = settings.date_format_sep ?? '/';
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Date separator' }),
     dateSepSelect,
@@ -299,7 +299,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: 'short', textContent: 'Short (Mon)' }),
     el('option', { value: 'narrow', textContent: 'Narrow (Mo)' }),
   ]);
-  dayFormatSelect.value = settings.day_format || 'short';
+  dayFormatSelect.value = settings.day_format ?? 'short';
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Day name format' }),
     dayFormatSelect,
@@ -307,7 +307,7 @@ export function showSettingsDialog(onDone) {
 
   // Multi-day event suffix: all-day section
   const alldaySuffixCheck = el('input', { type: 'checkbox', id: 'set-allday-suffix' });
-  alldaySuffixCheck.checked = settings.allday_section_day_suffix || false;
+  alldaySuffixCheck.checked = settings.allday_section_day_suffix ?? false;
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       alldaySuffixCheck,
@@ -317,7 +317,7 @@ export function showSettingsDialog(onDone) {
 
   // Multi-day event suffix: regular section
   const regularSuffixCheck = el('input', { type: 'checkbox', id: 'set-regular-suffix' });
-  regularSuffixCheck.checked = settings.regular_section_day_suffix || false;
+  regularSuffixCheck.checked = settings.regular_section_day_suffix ?? false;
   generalPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       regularSuffixCheck,
@@ -404,7 +404,7 @@ export function showSettingsDialog(onDone) {
     el('option', { value: 'verbose', textContent: 'Verbose — + details, file I/O' }),
     el('option', { value: 'debug', textContent: 'Debug — everything' }),
   ]);
-  logLevelSelect.value = settings.log_level || 'normal';
+  logLevelSelect.value = settings.log_level ?? 'normal';
   loggingPanel.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Log level' }),
     logLevelSelect,
@@ -413,7 +413,7 @@ export function showSettingsDialog(onDone) {
   // Log directory
   const logDirInput = el('input', {
     type: 'text', id: 'set-log-dir',
-    value: settings.log_dir || 'logs',
+    value: settings.log_dir ?? 'logs',
     style: { width: '100%' },
     placeholder: 'Relative to data dir, or absolute path',
   });

@@ -133,12 +133,14 @@ export function createSearchPanel(container, callbacks = {}) {
       e.preventDefault();
       e.stopPropagation();
       selectResult(selectedResultIdx + 1);
+      notifyResultNavigate();
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();
       selectResult(selectedResultIdx - 1);
+      notifyResultNavigate();
       return;
     }
     if (e.key === 'Enter') {
@@ -146,6 +148,12 @@ export function createSearchPanel(container, callbacks = {}) {
       e.stopPropagation();
       const event = results[selectedResultIdx];
       if (event) callbacks.onEventClick?.(event);
+      return;
+    }
+    if (e.key === 'ContextMenu') {
+      e.preventDefault();
+      e.stopPropagation();
+      openContextMenuAtResult();
       return;
     }
   });
@@ -281,7 +289,18 @@ export function createSearchPanel(container, callbacks = {}) {
         selectResult(i);
         if (!event._fromTrash) callbacks.onEventClick?.(event);
       });
-      item.addEventListener('mouseenter', () => selectResult(i));
+      item.addEventListener('mouseenter', () => {
+        selectResult(i);
+        notifyResultNavigate();
+      });
+
+      // Right-click on a search result item → context menu at result position
+      item.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        selectResult(i);
+        openContextMenuAtResult();
+      });
 
       resultsList.appendChild(item);
     });
@@ -326,6 +345,25 @@ export function createSearchPanel(container, callbacks = {}) {
     document.querySelectorAll('.event-block.search-highlight').forEach(block => {
       block.classList.remove('search-highlight');
     });
+  }
+
+  // ── Result navigation helpers ──
+
+  function notifyResultNavigate() {
+    const event = results[selectedResultIdx];
+    if (event && !event._fromTrash) {
+      callbacks.onResultNavigate?.(event);
+    }
+  }
+
+  function openContextMenuAtResult() {
+    const event = results[selectedResultIdx];
+    if (!event || event._fromTrash) return;
+    const rows = resultsList.querySelectorAll('.search-result-item');
+    const row = rows[selectedResultIdx];
+    if (!row) return;
+    const rect = row.getBoundingClientRect();
+    callbacks.onResultContextMenu?.(event, rect.right, rect.top + rect.height / 2);
   }
 
   // ── Public API ──

@@ -357,7 +357,7 @@ Good examples to learn from — here's what each demonstrates:
 | **templates** | Context menu (`contextMenu:opening`); `showEventDialog`; file storage (`readDataFile`/`writeDataFile`); undo groups; reading state |
 | **location_link** | Minimal dialog extension — two fields added via `eventDialog:opened`/`saving` |
 | **recurring_split** | Context menu with recurrence-specific payload (`recurrenceDate`, `recurrenceIndex`); undo groups |
-| **search_panel** | `registerSidebarPanel`; `selectEvent`; `showEventDialog`; state subscription (`events`); emitting custom events |
+| **search_panel** | `registerSidebarPanel`; `selectEvent`; `showEventDialog`; state subscription (`events`); emitting custom events; result navigation selects events and navigates view; context menu on results |
 
 ---
 

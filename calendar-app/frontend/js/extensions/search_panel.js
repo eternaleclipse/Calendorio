@@ -19,6 +19,25 @@ export function activate(calendar) {
       calendar.emit('navigate', { date: new Date(event.start) });
       calendar.showEventDialog(event, {}, () => calendar.reloadData());
     },
+    onResultNavigate: (event) => {
+      // Select the event in the view and navigate to its date
+      calendar.selectEvent(event.id);
+      calendar.emit('navigate', { date: new Date(event.start) });
+    },
+    onResultContextMenu: (event, x, y) => {
+      // Open context menu at the search result's position
+      calendar.selectEvent(event.id);
+      calendar.emit('navigate', { date: new Date(event.start) });
+      // Dispatch synthetic contextmenu on the event block (or at coordinates if not visible)
+      requestAnimationFrame(() => {
+        const block = document.querySelector(`.event-block[data-event-id="${event.id}"]`);
+        const target = block || document.getElementById('calendar-container');
+        target.dispatchEvent(new MouseEvent('contextmenu', {
+          bubbles: true, cancelable: true,
+          clientX: x, clientY: y,
+        }));
+      });
+    },
   });
 
   calendar.registerSidebarPanel(wrapper);

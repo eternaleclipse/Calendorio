@@ -390,6 +390,8 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 43. **Search results highlight today.** Event dates matching today are rendered in accent color with bold weight (CSS class `.search-result-today`).
 
+48. **Search result navigation selects events.** Arrow-key browsing through search results calls `selectEvent()` and emits `navigate` to jump the view. This makes the highlighted result the app's selected event, so all event shortcuts (edit, delete, quick-edit, context menu, etc.) work on it. Right-click or ContextMenu key on a search result opens the context menu at the result's position. The search panel exposes `onResultNavigate` and `onResultContextMenu` callbacks for this.
+
 ## Undo
 
 44. **Max undo stack is configurable.** Setting `max_undo_stack` (default 1000, was hardcoded 100). The undo extension reads `calendar.getState('settings')?.max_undo_stack` at push time.

@@ -13,9 +13,7 @@ import { selectEvent } from './core/selection.js';
 import { loadExtension, setHeaderBarForExtensions, setReloadFunction } from './core/extensions.js';
 import { createViewCallbacks } from './core/view-callbacks.js';
 
-// Action modules
 
-import { register as registerEventActions } from './actions/event-actions.js';
 
 import { register as registerUIActions } from './actions/ui-actions.js';
 
@@ -132,7 +130,6 @@ async function init() {
     getSearchPanel: () => _searchPanel,
   };
 
-  registerEventActions(keyboard, deps);
   registerUIActions(keyboard, deps);
 
   // Load keyboard shortcuts from dedicated file, fall back to settings for backward compat
@@ -185,6 +182,11 @@ async function init() {
 
   bus.on('navigate', ({ date }) => {
     set('currentDate', date);
+    doRenderView();
+  });
+
+  bus.on('viewChange', ({ view }) => {
+    set('currentView', view);
     doRenderView();
   });
 

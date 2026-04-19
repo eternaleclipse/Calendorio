@@ -11,8 +11,7 @@
  *   3. Registers keyboard shortcuts (Alt+U, Alt+T) to toggle uncertain/background
  *      on selected events — also works inside the event edit dialog.
  *
- * Note: break and all-day toggle shortcuts live in core (event-actions.js)
- * because those properties affect layout, not just visual styling.
+ * Note: break and all-day toggle shortcuts live in the event_toggles extension.
  *
  * For backward compatibility, also checks top-level event.uncertain and
  * event.background (legacy data that predates extra_data).

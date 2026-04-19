@@ -15,6 +15,25 @@ export function activate(calendar) {
   const container = document.getElementById('calendar-container');
   if (!container) return;
 
+  // Keyboard shortcut: open context menu for the selected event (Menu key)
+  calendar.registerAction('event.context-menu', {
+    name: 'Open context menu for selected event', category: 'Event Actions',
+    description: 'Open the right-click menu for the focused event',
+    defaults: ['ContextMenu'],
+    handler: () => {
+      const selectedId = calendar.getState('selectedEventId');
+      if (!selectedId) return;
+      const block = document.querySelector(`.event-block[data-event-id="${selectedId}"]`);
+      if (!block) return;
+      const rect = block.getBoundingClientRect();
+      block.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+      }));
+    },
+  });
+
   container.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     calendar.closeContextMenu();

@@ -15,18 +15,27 @@ export function activate(calendar) {
   const wrapper = document.createElement('div');
   const panel = createSearchPanel(wrapper, {
     onEventClick: (event) => {
-      calendar.selectEvent(event.id);
+      // For recurrence instances, resolve the base event for the dialog
+      let baseEvent = event;
+      let recurrenceDate = null;
+      if (event._isRecurrenceInstance) {
+        baseEvent = calendar.getState('events').find(e => e.id === event._recurrenceParentId) || event;
+        recurrenceDate = event._recurrenceDate;
+      }
+      calendar.selectEvent(baseEvent.id, { recurrenceDate });
       calendar.emit('navigate', { date: new Date(event.start) });
-      calendar.showEventDialog(event, {}, () => calendar.reloadData());
+      calendar.showEventDialog(baseEvent, {}, () => calendar.reloadData());
     },
     onResultNavigate: (event) => {
       // Select the event in the view and navigate to its date
-      calendar.selectEvent(event.id);
+      const recurrenceDate = event._isRecurrenceInstance ? event._recurrenceDate : null;
+      calendar.selectEvent(event.id, { recurrenceDate });
       calendar.emit('navigate', { date: new Date(event.start) });
     },
     onResultContextMenu: (event, x, y) => {
       // Open context menu at the search result's position
-      calendar.selectEvent(event.id);
+      const recurrenceDate = event._isRecurrenceInstance ? event._recurrenceDate : null;
+      calendar.selectEvent(event.id, { recurrenceDate });
       calendar.emit('navigate', { date: new Date(event.start) });
       // Dispatch synthetic contextmenu on the event block (or at coordinates if not visible)
       requestAnimationFrame(() => {

@@ -140,23 +140,28 @@ export function isGroupVisible(groupId) {
 }
 
 /**
- * Get visible events for a date range, expanding recurring events.
+ * Get events for a date range, expanding recurring events into individual instances.
+ *
+ * @param {Date} rangeStart
+ * @param {Date} rangeEnd
+ * @param {Object} [opts]
+ * @param {boolean} [opts.includeHidden=true] - include events from hidden calendar groups
+ * @returns {Array} mix of parent events and expanded recurrence instances
  */
-export function getVisibleEvents(startDate, endDate) {
+export function getExpandedEvents(rangeStart, rangeEnd, { includeHidden = true } = {}) {
   const result = [];
   for (const event of data.events) {
-    if (!isGroupVisible(event.group_id)) continue;
+    if (!includeHidden && !isGroupVisible(event.group_id)) continue;
 
     if (event.recurrence && event.recurrence.type) {
-      // Expand recurring event into instances within range
-      const instances = expandRecurrence(event, startDate, endDate, {
+      const instances = expandRecurrence(event, rangeStart, rangeEnd, {
         maxInstances: getSettings('recurrence_max_instances', 500),
       });
       result.push(...instances);
     } else {
       try {
         const resolved = resolveTime(event);
-        if (resolved.start < endDate && resolved.end > startDate) {
+        if (resolved.start < rangeEnd && resolved.end > rangeStart) {
           result.push(event);
         }
       } catch {
@@ -165,5 +170,13 @@ export function getVisibleEvents(startDate, endDate) {
     }
   }
   return result;
+}
+
+/**
+ * Get visible events for a date range, expanding recurring events.
+ * Convenience wrapper around getExpandedEvents that filters by group visibility.
+ */
+export function getVisibleEvents(startDate, endDate) {
+  return getExpandedEvents(startDate, endDate, { includeHidden: false });
 }
 

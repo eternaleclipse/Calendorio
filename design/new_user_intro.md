@@ -322,7 +322,8 @@ Search for events by title, description, date, or calendar.
 **Search Features:**
 - Fuzzy search (ON by default) → type `mtng` finds "Meeting"
 - Regex search (OFF by default, mutually exclusive with fuzzy)
-- Date range filter: toggle between all events and "today ± N days" (default 7, adjustable with ↑/↓ when focused; grayed out when off)
+- Date range filter: toggle between all events and "today ± N days" (default 7, adjustable with ↑/↓ when focused; grayed out when off). Recurring events are expanded per-occurrence by default (configurable to base-event-only in Settings)
+- Hidden calendars: included in search by default (configurable). Results from hidden calendars are dimmed but fully interactive
 - Keyboard navigation: ↑↓ arrows to browse results, Enter to edit
 - Navigating results selects the event in the view — the view auto-jumps to show it, and all event shortcuts (edit, delete, quick-edit, etc.) apply to the highlighted result
 - Right-click or press `Menu` on a search result to open the context menu at the result's position

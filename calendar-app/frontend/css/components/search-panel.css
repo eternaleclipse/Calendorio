@@ -130,6 +130,11 @@
   font-style: italic;
 }
 
+.search-result-hidden-cal {
+  opacity: 0.55;
+  font-style: italic;
+}
+
 .search-result-item.search-result-selected {
   background: var(--color-hover);
   outline: 1px solid var(--color-accent);

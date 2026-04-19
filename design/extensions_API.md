@@ -102,6 +102,11 @@ const date = calendar.getState('currentDate');
 const step = calendar.getSettings('quick_edit_step_minutes', 15);
 const crossView = calendar.getSettings('event_nav_cross_view', true);
 
+// Get events with recurrences expanded in a date range (no group visibility filter)
+const expanded = calendar.getExpandedEvents(rangeStart, rangeEnd);
+// Same but respecting group visibility:
+const expanded = calendar.getExpandedEvents(rangeStart, rangeEnd, { includeHidden: false });
+
 // React when state changes
 calendar.subscribe('events', (newEvents) => { ... });
 calendar.subscribe('currentView', (view) => { ... });
@@ -111,7 +116,7 @@ calendar.subscribe('currentView', (view) => { ... });
 
 **`calendar.getSettings(key, defaultValue)`** — Preferred way to read settings. Returns the setting value or `defaultValue` if not set. Call without arguments to get the full settings object.
 
-Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `event_nav_cross_view`, `auto_select_event_on_nav`, `tab_wraps_in_day`, `toast_duration_ms`, `scroll_step_px`, `search_max_results`, `search_date_range_days`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`.
+Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `event_nav_cross_view`, `auto_select_event_on_nav`, `tab_wraps_in_day`, `toast_duration_ms`, `scroll_step_px`, `search_max_results`, `search_date_range_days`, `search_date_range_recurrence`, `search_include_hidden_calendars`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`.
 
 ---
 

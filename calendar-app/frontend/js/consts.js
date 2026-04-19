@@ -60,6 +60,8 @@ export const INITIAL_DATA = {
     max_undo_stack: 1000,
     search_max_results: 50,
     search_date_range_days: 7,
+    search_date_range_recurrence: 'each',
+    search_include_hidden_calendars: true,
     toast_duration_ms: 3000,
     scroll_step_px: 200,
     free_scroll_hours: 30,

@@ -294,6 +294,8 @@ All colors configurable in settings.
 | Scroll step for Ctrl+J/K (px) | 200 |
 | Search max results shown | 50 |
 | Search date range default (± days) | 7 |
+| Search date range: recurring events (each occurrence / base event) | each occurrence |
+| Include hidden calendars in search | ON |
 | Undo: age prompt threshold (minutes) | 2 |
 | Undo: max stack size | 1,000 |
 | Undo: persist across restarts | OFF |
@@ -434,6 +436,10 @@ Break and all-day shortcuts live in core because they are structural properties 
 48. **Search result navigation selects events.** Arrow-key browsing through search results calls `selectEvent()` and emits `navigate` to jump the view. This makes the highlighted result the app's selected event, so all event shortcuts (edit, delete, quick-edit, context menu, etc.) work on it. Right-click or ContextMenu key on a search result opens the context menu at the result's position. The search panel exposes `onResultNavigate` and `onResultContextMenu` callbacks for this.
 
 49. **Search date range filter.** A checkbox toggles between "all events" and "today ± N days". The ± days input defaults to `search_date_range_days` (default 7, configurable in Settings). ↑/↓ arrow keys adjust the value when the input is focused. Three keyboard actions are registered: toggle the filter (`search.toggle-date-range`), increase range (`search.date-range-increase`), decrease range (`search.date-range-decrease`). The increase/decrease shortcuts auto-enable the filter if it was off. When disabled, the "today ± N" label and input are visually dimmed.
+
+50. **Search date range recurrence mode.** Setting `search_date_range_recurrence` (default `"each"`) controls how recurring events interact with the date range filter. `"each"` expands recurring events into individual occurrences within the range — a daily event from 3 months ago with an occurrence today matches "today ± 1". `"base"` checks only the parent event's start date. Trash/deleted events always use base mode. The expansion uses `getExpandedEvents()` from `state.js`, a general form of `getVisibleEvents()` that accepts an `includeHidden` option.
+
+51. **Search includes hidden calendars.** Setting `search_include_hidden_calendars` (default `true`) controls whether events from hidden calendar groups appear in search results. Hidden-calendar results are fully interactive (navigate, edit, right-click) — hidden means "not rendered in the grid", not "inaccessible". They appear with reduced opacity in results. This is distinct from deleted events, which are read-only and in trash.
 
 ## Undo
 

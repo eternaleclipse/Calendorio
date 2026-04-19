@@ -76,6 +76,8 @@ Configure how the app looks and behaves:
   - Toast notification duration in ms (default 3,000)
   - Search max results shown (default 50)
   - Search date range default in ± days (default 7)
+  - Search date range: recurring events — each occurrence / base event only (default: each)
+  - (boolean): Include hidden calendars in search (default ON)
   - Event block minimum height in px (default 18)
   - Validation error dismiss timeout in ms (default 4,000)
 - **Advanced**:
@@ -129,6 +131,25 @@ Errors and crashes are always logged regardless of level (unless Off).
 - Returns `{ info, warn, error, debug }` — each writes to the log file and console
 
 ---
+
+---
+
+## 🔍 Search Design Decisions
+
+**Hidden ≠ deleted.** Hidden-calendar events are fully functional — just not rendered in the grid. They can be navigated to, edited, and right-clicked from search results. Deleted events are in trash: read-only, no navigation, no context menu.
+
+**Recurring events in date range search.** Two modes (setting: `search_date_range_recurrence`):
+- `"each"` (default): expands recurring events into individual occurrences within the range. Uses `getExpandedEvents()` — a general form of `getVisibleEvents()` without the group-visibility filter. Each occurrence appears as a separate result with its own date and expanded title (e.g., "Lesson 5").
+- `"base"`: checks only the parent event's start date. Faster but misses occurrences that fall in the range when the parent started outside it.
+- Trash/deleted events always use base mode (trash is for recovery, not browsing).
+
+**`getExpandedEvents(rangeStart, rangeEnd, { includeHidden })`** is the generalized expansion function in `state.js`. `getVisibleEvents` is now a thin wrapper: `getExpandedEvents(start, end, { includeHidden: false })`.
+
+---
+
+## ⚠️ Known Limitations
+
+**Keyboard shortcuts don't fire while a text input is focused.** The global keyboard handler skips all `INPUT`/`TEXTAREA`/`SELECT` elements (only `Escape` to blur is allowed). This means shortcuts like `Alt+[`/`Alt+]` won't work while typing in the search box. Arrow keys inside the search input are handled locally by the search panel, not via the global shortcut system.
 
 ---
 

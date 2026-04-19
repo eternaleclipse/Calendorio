@@ -359,6 +359,27 @@ export function showSettingsDialog(onDone) {
     searchDateRangeInput,
   ]));
 
+  // Search date range recurrence mode
+  const searchRecurrenceSelect = el('select', { id: 'set-search-recurrence' }, [
+    el('option', { value: 'each', textContent: 'Match each occurrence' }),
+    el('option', { value: 'base', textContent: 'Match base event only' }),
+  ]);
+  searchRecurrenceSelect.value = settings.search_date_range_recurrence ?? 'each';
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Search date range: recurring events' }),
+    searchRecurrenceSelect,
+  ]));
+
+  // Search include hidden calendars
+  const searchHiddenCheck = el('input', { type: 'checkbox', id: 'set-search-hidden' });
+  searchHiddenCheck.checked = settings.search_include_hidden_calendars ?? true;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      searchHiddenCheck,
+      el('span', { textContent: 'Include hidden calendars in search results' }),
+    ]),
+  ]));
+
   // Toast duration
   const toastInput = el('input', {
     type: 'number', id: 'set-toast-duration',
@@ -616,6 +637,8 @@ export function showSettingsDialog(onDone) {
       regular_section_day_suffix: regularSuffixCheck.checked,
       search_max_results: Math.max(5, Math.min(500, parseInt(searchMaxInput.value) || 50)),
       search_date_range_days: Math.max(0, Math.min(365, parseInt(searchDateRangeInput.value) || 7)),
+      search_date_range_recurrence: searchRecurrenceSelect.value,
+      search_include_hidden_calendars: searchHiddenCheck.checked,
       toast_duration_ms: Math.max(500, Math.min(30000, parseInt(toastInput.value) || 3000)),
       scroll_step_px: Math.max(50, Math.min(1000, parseInt(scrollStepInput.value) || 200)),
       max_undo_stack: Math.max(10, parseInt(maxUndoInput.value) || 1000),

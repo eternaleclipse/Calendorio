@@ -1,5 +1,5 @@
 import { el, clearChildren } from '../util/dom.js';
-import { get, getSettings, resolveEventColor } from '../state.js';
+import { get, getSettings, getExpandedEvents, resolveEventColor, isGroupVisible } from '../state.js';
 import { formatTime, toDateISO, isToday } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { getTextDir } from '../util/rtl.js';
@@ -280,8 +280,9 @@ export function createSearchPanel(container, callbacks = {}) {
       return;
     }
 
-    const events = get('events');
     const matchingIds = new Set();
+    const includeHidden = getSettings('search_include_hidden_calendars', true);
+    const recurrenceMode = getSettings('search_date_range_recurrence', 'each');
 
     // Date range filter bounds (inclusive)
     let rangeMin = -Infinity, rangeMax = Infinity;
@@ -298,14 +299,30 @@ export function createSearchPanel(container, callbacks = {}) {
       return startMs >= rangeMin && startMs <= rangeMax;
     }
 
-    for (const event of events) {
-      if (inDateRange(event) && matchEvent(event)) {
+    // Date range ON + "each" mode: expand recurring events into individual occurrences
+    let candidates;
+    if (dateRangeEnabled && recurrenceMode === 'each') {
+      const rStart = new Date(rangeMin);
+      const rEnd = new Date(rangeMax + 1); // getExpandedEvents uses exclusive end
+      candidates = getExpandedEvents(rStart, rEnd, { includeHidden });
+    } else {
+      // Date range OFF, or date range ON + "base" mode: use raw parent events
+      candidates = get('events');
+      if (!includeHidden) {
+        candidates = candidates.filter(e => isGroupVisible(e.group_id));
+      }
+    }
+
+    for (const event of candidates) {
+      // In "each" mode, getExpandedEvents already filtered by range
+      const passesDateRange = (dateRangeEnabled && recurrenceMode === 'each') || inDateRange(event);
+      if (passesDateRange && matchEvent(event)) {
         results.push(event);
         matchingIds.add(event.id);
       }
     }
 
-    // Include deleted events when trash scope is on
+    // Include deleted events when trash scope is on (always parent-only, no expansion)
     if (scopeTrash) {
       const deletedEvents = get('deletedEvents') || [];
       for (const event of deletedEvents) {
@@ -348,6 +365,7 @@ export function createSearchPanel(container, callbacks = {}) {
 
       const classes = ['search-result-item'];
       if (event._fromTrash) classes.push('search-result-deleted');
+      if (!event._fromTrash && !isGroupVisible(event.group_id)) classes.push('search-result-hidden-cal');
 
       const item = el('div', {
         class: classes.join(' '),

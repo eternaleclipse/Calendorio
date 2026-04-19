@@ -258,7 +258,8 @@ export function createSearchPanel(container, callbacks = {}) {
       results = [...past, ...future];
     }
 
-    const shown = results.slice(0, 30);
+    const maxResults = get('settings')?.search_max_results ?? 50;
+    const shown = results.slice(0, maxResults);
     shown.forEach((event, i) => {
       const color = resolveEventColor(event);
       const startDate = new Date(event.start);
@@ -305,10 +306,10 @@ export function createSearchPanel(container, callbacks = {}) {
       resultsList.appendChild(item);
     });
 
-    if (results.length > 30) {
+    if (results.length > maxResults) {
       resultsList.appendChild(el('div', {
         class: 'search-result-more',
-        textContent: `+ ${results.length - 30} more results`,
+        textContent: `+ ${results.length - maxResults} more results`,
       }));
     }
 

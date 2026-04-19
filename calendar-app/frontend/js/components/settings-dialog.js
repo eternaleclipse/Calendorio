@@ -214,6 +214,16 @@ export function showSettingsDialog(onDone) {
     ]),
   ]));
 
+  // Auto-select first event on navigation
+  const autoSelectCheck = el('input', { type: 'checkbox', id: 'set-auto-select' });
+  autoSelectCheck.checked = settings.auto_select_event_on_nav !== false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      autoSelectCheck,
+      el('span', { textContent: 'Auto-select first event on day/week navigation' }),
+    ]),
+  ]));
+
   // Timezone selector
   const tzSelectorCheck = el('input', { type: 'checkbox', id: 'set-tz-selector' });
   tzSelectorCheck.checked = settings.show_timezone_selector || false;
@@ -301,6 +311,18 @@ export function showSettingsDialog(onDone) {
       regularSuffixCheck,
       el('span', { textContent: 'Show day index suffix on multi-day events (regular section)' }),
     ]),
+  ]));
+
+  // Search max results
+  const searchMaxInput = el('input', {
+    type: 'number', id: 'set-search-max',
+    value: String(settings.search_max_results ?? 50),
+    min: '5', max: '500',
+    style: { width: '80px' },
+  });
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Search max results shown' }),
+    searchMaxInput,
   ]));
 
   // Toast duration
@@ -438,6 +460,7 @@ export function showSettingsDialog(onDone) {
       duplicate_suffix_copy: dupSuffixCheck.checked,
       confirm_delete: confirmDeleteCheck.checked,
       event_nav_cross_view: navJumpCheck.checked,
+      auto_select_event_on_nav: autoSelectCheck.checked,
       show_timezone_selector: tzSelectorCheck.checked,
       default_defined_by: definedBySelect.value,
       break_display: breakDisplaySelect.value,
@@ -446,6 +469,7 @@ export function showSettingsDialog(onDone) {
       day_format: dayFormatSelect.value,
       allday_section_day_suffix: alldaySuffixCheck.checked,
       regular_section_day_suffix: regularSuffixCheck.checked,
+      search_max_results: Math.max(5, Math.min(500, parseInt(searchMaxInput.value) || 50)),
       toast_duration_ms: Math.max(500, Math.min(30000, parseInt(toastInput.value) || 3000)),
       scroll_step_px: Math.max(50, Math.min(1000, parseInt(scrollStepInput.value) || 200)),
       max_undo_stack: Math.max(10, parseInt(maxUndoInput.value) || 1000),

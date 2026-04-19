@@ -57,7 +57,7 @@ Configure how the app looks and behaves:
   - Default defined-by for new events: start+duration / start+end / end+duration (default start+duration)
   - (boolean): Confirm before delete (default OFF)
   - (boolean): Event navigation jumps across views (default ON)
-  - (boolean): Auto-select first event on day/week navigation (default ON) **!not implemented yet!**
+  - (boolean): Auto-select first event on day/week navigation (default ON)
   - (boolean): Show timezone selector in event dialog (default OFF)
 - **Multi-day events**:
   - (boolean): Show day index suffix in all-day section (default OFF)
@@ -73,7 +73,7 @@ Configure how the app looks and behaves:
   - (boolean): Persist undo stack across restarts (default OFF) **!not implemented yet!**
 - **Display**:
   - Toast notification duration in ms (default 3,000)
-  - Search max results shown (default 50) **!not implemented yet!**
+  - Search max results shown (default 50)
 - **Logging**: (see Logging section below)
   - Log level: off / minimal / normal / verbose / debug (default normal)
   - Log directory (default logs/)

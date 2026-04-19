@@ -5,7 +5,7 @@
 
 import path from 'path';
 import os from 'os';
-import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY } from '../frontend/js/shared/constants.js';
+import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY } from '../frontend/js/shared/consts.js';
 import { createEvent } from '../frontend/js/shared/event-factory.js';
 
 export { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, createEvent };

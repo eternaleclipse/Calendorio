@@ -5,7 +5,7 @@
 
 // APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, DEFINED_BY live in the shared
 // file so the Node.js backend can import them too without duplication.
-import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, DEFAULT_EVENT } from './shared/constants.js';
+import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, DEFAULT_EVENT } from './shared/consts.js';
 export { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, DEFAULT_EVENT };
 
 export const DATA_FILES = {

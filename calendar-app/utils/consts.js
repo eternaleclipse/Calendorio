@@ -120,6 +120,7 @@ export function getSeedFiles() {
         'undo',
         'navigation',
         'quick_edit',
+        'drag',
         'search_panel',
         'command_palette',
         'event_modifiers',

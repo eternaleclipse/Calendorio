@@ -1,8 +1,7 @@
 /**
  * View manager.
  *
- * Registry of view factories, renders/refreshes the active view,
- * manages drag interaction lifecycle.
+ * Registry of view factories, renders/refreshes the active view.
  */
 
 import { get, set } from '../state.js';
@@ -11,10 +10,8 @@ import { createWeekView } from '../views/week.js';
 import { createDayView } from '../views/day.js';
 import { createNDayView } from '../views/nday.js';
 import { createMonthView } from '../views/month.js';
-import { initDragInteraction } from '../interaction/drag.js';
 
 let currentViewInstance = null;
-let dragHandler = null;
 let headerBar = null;
 
 // Built-in view factories. Extensions can add more via registerView().
@@ -58,20 +55,12 @@ export function renderView(callbacks) {
   const viewType = get('currentView');
 
   if (currentViewInstance) currentViewInstance.destroy();
-  if (dragHandler) dragHandler.destroy();
 
   const factory = viewFactories.get(viewType);
   if (factory) {
     currentViewInstance = factory(container, callbacks);
   } else {
-    // Fallback to week view
     currentViewInstance = createWeekView(container, callbacks);
-  }
-
-  // Drag interaction only for time-grid views (not month)
-  dragHandler = null;
-  if (viewType !== 'month') {
-    dragHandler = initDragInteraction(container, callbacks._reloadAndRefresh);
   }
 
   if (headerBar && currentViewInstance.getTitle) {

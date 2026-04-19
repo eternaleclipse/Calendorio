@@ -122,7 +122,7 @@ export function updateSelectionVisuals() {
 function getCurrentViewRange() {
   const currentDate = get('currentDate') || new Date();
   const currentView = get('currentView') || 'week';
-  const settings = getSettings() || {};
+  const weekStart = getSettings('week_start_day', 0);
 
   let rangeStart, rangeEnd;
   switch (currentView) {
@@ -134,7 +134,7 @@ function getCurrentViewRange() {
       break;
     }
     case 'week': {
-      rangeStart = startOfWeek(currentDate, settings.week_start_day ?? 0);
+      rangeStart = startOfWeek(currentDate, weekStart);
       rangeEnd = addDays(rangeStart, 6);
       rangeEnd.setHours(23, 59, 59, 999);
       break;
@@ -152,9 +152,9 @@ function getCurrentViewRange() {
       const year = currentDate.getFullYear();
       const month = currentDate.getMonth();
       const firstOfMonth = new Date(year, month, 1);
-      rangeStart = startOfWeek(firstOfMonth, settings.week_start_day ?? 0);
+      rangeStart = startOfWeek(firstOfMonth, weekStart);
       const lastOfMonth = new Date(year, month + 1, 0);
-      rangeEnd = addDays(startOfWeek(lastOfMonth, settings.week_start_day ?? 0), 6);
+      rangeEnd = addDays(startOfWeek(lastOfMonth, weekStart), 6);
       rangeEnd.setHours(23, 59, 59, 999);
       break;
     }

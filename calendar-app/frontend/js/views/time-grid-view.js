@@ -39,10 +39,9 @@ export function createTimeGridView(container, config, callbacks = {}) {
     dayColumns.forEach(dc => dc.destroy());
     dayColumns.length = 0;
 
-    const settings = getSettings();
     const anchorDate = get('currentDate');
-    days = config.getDays(anchorDate, settings);
-    const rtl = settings.rtl_day_order ?? false;
+    days = config.getDays(anchorDate, getSettings());
+    const rtl = getSettings('rtl_day_order', false);
     const displayDays = rtl ? [...days].reverse() : days;
     const numDays = days.length;
 
@@ -62,7 +61,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
         class: ['day-header', isToday(day) ? 'today' : '', isCurrent ? 'current-day' : ''].filter(Boolean).join(' '),
         dataset: { date: day.toISOString() },
       }, [
-        el('div', { class: 'day-header-weekday', textContent: formatWeekday(day, settings.day_format) }),
+        el('div', { class: 'day-header-weekday', textContent: formatWeekday(day, getSettings('day_format', 'short')) }),
         el('div', { class: 'day-header-date', textContent: String(day.getDate()) }),
       ]);
       headersGrid.appendChild(header);
@@ -87,10 +86,10 @@ export function createTimeGridView(container, config, callbacks = {}) {
     const gridWrapper = el('div', { class: 'time-grid' });
     gridWrapper.style.gridTemplateColumns = `var(--time-gutter-width) repeat(${numDays}, 1fr)`;
 
-    const freeScroll = settings.free_scroll ?? false;
+    const freeScroll = getSettings('free_scroll', false);
     const totalHours = freeScroll ? getSettings('free_scroll_hours', 30) : 24;
 
-    const gutter = renderTimeGutter(settings.time_format, totalHours);
+    const gutter = renderTimeGutter(getSettings('time_format', '24h'), totalHours);
     gridWrapper.appendChild(gutter);
 
     const columnsContainer = el('div', {

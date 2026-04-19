@@ -33,8 +33,7 @@ export function createMonthView(container, callbacks = {}) {
     const anchorDate = get('currentDate');
     currentMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
 
-    const settings = getSettings();
-    const weekStartDay = settings.week_start_day ?? 0;
+    const weekStartDay = getSettings('week_start_day', 0);
 
     // Mode toggle bar
     const toggleBar = el('div', { class: 'month-mode-bar' });
@@ -65,7 +64,7 @@ export function createMonthView(container, callbacks = {}) {
       const dayIdx = (weekStartDay + i) % 7;
       headerRow.appendChild(el('div', {
         class: 'month-weekday-header',
-        textContent: (WEEKDAY_BY_FORMAT[settings.day_format] ?? WEEKDAY_SHORT)[dayIdx],
+        textContent: (WEEKDAY_BY_FORMAT[getSettings('day_format', 'short')] ?? WEEKDAY_SHORT)[dayIdx],
       }));
     }
     grid.appendChild(headerRow);

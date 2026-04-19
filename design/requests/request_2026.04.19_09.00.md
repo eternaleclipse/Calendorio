@@ -47,3 +47,30 @@ Additionally, please `git commit` each new feature. Use `git add ...` and `git c
 And please, in the first commit of the first feature we're implementing, bump our minor-minor version, what a joy!
 And make sure to update `design/guidelines_C.md`, `design/new_user_intro.md`, `design/technical_user_intro.md` and `design/extensions_API.md` with these new features.
 (Update the files only if it's relevant)
+
+
+---------------
+
+That was a very impressive work. Well done!
+
+Please distill your conclusions into a memory :)
+- New settings / updating defaults -> in `calendar-app/frontend/js/consts.js`
+- List settings in [place document name here]
+- Recall settings philosophy in [place document name here]
+- and all the other impressive conclusion you reached here
+
+Also, is `get("settings")` being used frequently? why not wrap it in `get_settings()`, to remove the constant-string appearing everywhere?
+
+
+---------------
+
+I think that `getSetting` would be even cleaner if it got a parameter.
+We call `getSettings()?.something`, why not `getSettings('something')`?
+What do you think?
+Please use your knowledge about the settings, everything we talked about so far, and also "listen to the code" and see what's best for the code
+
+---------------
+
+Also, let's do another extensive research:
+research usage of `||` and `??` - are we consistent? Which hidden defaults do we have?
+Is there something else we should add in our plan? in this great settings update we're doing?

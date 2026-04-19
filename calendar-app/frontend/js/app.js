@@ -141,7 +141,7 @@ async function init() {
   const savedShortcuts = loadKeyboardShortcuts();
   const shortcuts = Object.keys(savedShortcuts).length > 0
     ? savedShortcuts
-    : (data.settings.keyboard_shortcuts ?? {});
+    : (getSettings('keyboard_shortcuts', {}));
   keyboard.init(shortcuts);
 
   // Load extensions (must run before header bar so extensions can register widgets)

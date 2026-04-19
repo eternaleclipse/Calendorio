@@ -13,3 +13,12 @@ Let's add a new feature!
 
 When you're done, make sure to `git add ...` and `git commit -m "new feature: [1~5 words]"` (note: no multi-line commit messages.)
 And update every relevant document: `design/guidelines_C.md`, `design/extensions_API.md`, `design/new_user_intro.md` and `design/technical_user_intro.md`, keeping their tone and short, technical, and light writing style.
+
+------------
+
+Can we add support for "MM/DD" or "DD/MM" (according to settings order), and also for "DD"
+That is: if 2 digits (not counting separators): day only
+if 4 digits (not counting separators): day+month
+if 8 digits (...): day+month+year
+How hard would it be?
+Please give it a well though-out answer. It's quite a design, we need to listen to the code and see what it tells us

@@ -151,7 +151,7 @@ async function init() {
 
   bus.on('selection:restore', () => {
     const selId = get('selectedEventId');
-    if (selId) selectEvent(selId);
+    if (selId) selectEvent(selId, { recurrenceDate: get('selectedRecurrenceDate') });
   });
 
   bus.on('softUndo:navigate', ({ date, view }) => {

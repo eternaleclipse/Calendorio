@@ -24,3 +24,17 @@ Let's add a new feature!
 
 When you're done, make sure to `git add ...` and `git commit -m "new feature: [1~5 words]"` (note: no multi-line commit messages.)
 And update every relevant document: `design/guidelines_C.md`, `design/extensions_API.md`, `design/new_user_intro.md` and `design/technical_user_intro.md`, keeping their tone and short, technical, and light writing style.
+
+
+---------------
+
+How about we add the defaults "alt+[" and "alt+]" to "increase date range by +-1"? How does that sound?
+
+---------------
+
+A) When the search text box is focused, the shortcuts don't work
+B) the whole recurring events are captured only if the first recurring event is captures.
+Imagine being on sunday, and a recurring event on fri-sat. If "today+-2", both recurring are found in the results as "event {{%d + 2}}". If "today +-1", non are found.
+That raises a design decision - do we treat recurring events as the a single event at the source, or as individual events.
+And, as our design guideline tells us - that should be a setting parameter for the user to decide :)
+That requires some thinking about the design. Are you up for it? Ready to dive into it? Let's do it!

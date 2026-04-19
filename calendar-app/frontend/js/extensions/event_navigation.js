@@ -31,7 +31,7 @@ export function activate(calendar) {
       const currentId = calendar.getState('selectedEventId');
       const sorted = calendar.getVisibleEventsSorted();
       if (sorted.length === 0) return;
-      if (!currentId) { calendar.selectEvent(sorted[0].id); return; }
+      if (!currentId) { const e = sorted[0]; calendar.selectEvent(e.id, { recurrenceDate: e._recurrenceDate || null }); return; }
 
       const current = sorted.find(e => e.id === currentId);
       if (!current || !current.start) { calendar.selectNextEvent(); return; }
@@ -45,9 +45,11 @@ export function activate(calendar) {
       const wraps = calendar.getSettings('tab_wraps_in_day', true) !== false;
       if (nextIdx >= sameDayEvents.length) {
         if (!wraps) return;
-        calendar.selectEvent(sameDayEvents[0].id);
+        const e = sameDayEvents[0];
+        calendar.selectEvent(e.id, { recurrenceDate: e._recurrenceDate || null });
       } else {
-        calendar.selectEvent(sameDayEvents[nextIdx].id);
+        const e = sameDayEvents[nextIdx];
+        calendar.selectEvent(e.id, { recurrenceDate: e._recurrenceDate || null });
       }
     },
   });
@@ -59,7 +61,7 @@ export function activate(calendar) {
       const currentId = calendar.getState('selectedEventId');
       const sorted = calendar.getVisibleEventsSorted();
       if (sorted.length === 0) return;
-      if (!currentId) { calendar.selectEvent(sorted[sorted.length - 1].id); return; }
+      if (!currentId) { const e = sorted[sorted.length - 1]; calendar.selectEvent(e.id, { recurrenceDate: e._recurrenceDate || null }); return; }
 
       const current = sorted.find(e => e.id === currentId);
       if (!current || !current.start) { calendar.selectPrevEvent(); return; }
@@ -72,9 +74,11 @@ export function activate(calendar) {
       const wraps = calendar.getSettings('tab_wraps_in_day', true) !== false;
       if (idx <= 0) {
         if (!wraps) return;
-        calendar.selectEvent(sameDayEvents[sameDayEvents.length - 1].id);
+        const e = sameDayEvents[sameDayEvents.length - 1];
+        calendar.selectEvent(e.id, { recurrenceDate: e._recurrenceDate || null });
       } else {
-        calendar.selectEvent(sameDayEvents[idx - 1].id);
+        const e = sameDayEvents[idx - 1];
+        calendar.selectEvent(e.id, { recurrenceDate: e._recurrenceDate || null });
       }
     },
   });

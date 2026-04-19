@@ -113,7 +113,7 @@ export function activate(calendar) {
       try {
         await calendar.deleteEvent(event.id);
         await calendar.reloadData();
-        calendar.selectEvent(nextEvent ? nextEvent.id : null);
+        calendar.selectEvent(nextEvent ? nextEvent.id : null, { recurrenceDate: nextEvent?._recurrenceDate || null });
       } catch (err) {
         console.error('Delete failed:', err);
       }

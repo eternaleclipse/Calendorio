@@ -11,14 +11,14 @@ function selectFirstEventOnDay(calendar, day) {
   const dayStr = day.toDateString();
   const sorted = calendar.getVisibleEventsSorted();
   const first = sorted.find(e => e.start && new Date(e.start).toDateString() === dayStr);
-  calendar.selectEvent(first ? first.id : null);
+  calendar.selectEvent(first ? first.id : null, { recurrenceDate: first?._recurrenceDate || null });
 }
 
 function selectFirstEventInView(calendar) {
   if (calendar.getSettings('auto_select_event_on_nav', true) === false) return;
   const sorted = calendar.getVisibleEventsSorted();
   const first = sorted[0];
-  calendar.selectEvent(first ? first.id : null);
+  calendar.selectEvent(first ? first.id : null, { recurrenceDate: first?._recurrenceDate || null });
 }
 
 function navigate(calendar, day, { viewLevel = false } = {}) {

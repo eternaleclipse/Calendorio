@@ -6,8 +6,7 @@
  *
  * Built-in extensions are auto-discovered from frontend/js/extensions/ and
  * always loaded (even if missing from extensions.json). Load order is
- * determined by EXTENSION_LOAD_ORDER in consts.js — unknown extensions
- * get default priority and load last.
+ * determined by dependency declarations and EXTENSION_LOAD_ORDER in consts.js.
  *
  * Entry formats:
  *   "name"         → built-in: <appDir>/frontend/js/extensions/<name>.js
@@ -50,6 +49,86 @@ function sortByLoadOrder(names) {
 }
 
 /**
+ * Parse `export const dependencies = [...]` from an extension source file.
+ * Returns an array of dependency names, or [] if none declared.
+ */
+function parseDependencies(absPath) {
+  try {
+    const src = fs.readFileSync(absPath, 'utf-8');
+    const match = src.match(/export\s+const\s+dependencies\s*=\s*\[(.*?)\]/s);
+    if (!match) return [];
+    return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Resolve load order using dependency declarations.
+ * Extensions with deps are topologically sorted; those without use priority order.
+ * On cycle: logs a warning and falls back to priority order for stuck extensions.
+ *
+ * @param {string[]} names - all built-in extension names
+ * @param {string} appDir - app root directory
+ * @returns {string[]} sorted extension names
+ */
+function resolveDependencyOrder(names, appDir) {
+  const extDir = path.join(appDir, 'frontend', 'js', 'extensions');
+
+  // Parse dependencies for all extensions
+  const deps = new Map();
+  for (const name of names) {
+    const absPath = path.join(extDir, name + '.js');
+    deps.set(name, parseDependencies(absPath));
+  }
+
+  // Check if ANY extension declares dependencies
+  const hasDeps = [...deps.values()].some(d => d.length > 0);
+  if (!hasDeps) return sortByLoadOrder(names);
+
+  // Topological sort (Kahn's algorithm)
+  const nameSet = new Set(names);
+  const resolved = [];
+  const remaining = new Set(names);
+
+  // Warn about missing deps, treat them as satisfied
+  for (const [name, depList] of deps) {
+    for (const dep of depList) {
+      if (!nameSet.has(dep)) {
+        console.warn(`[extensions-loader] "${name}" depends on "${dep}" which does not exist — ignoring`);
+      }
+    }
+  }
+
+  // Iteratively pull extensions whose deps are all resolved
+  while (remaining.size > 0) {
+    // Find all ready extensions (deps satisfied)
+    const ready = [];
+    for (const name of remaining) {
+      const unmet = deps.get(name).filter(d => nameSet.has(d) && remaining.has(d));
+      if (unmet.length === 0) ready.push(name);
+    }
+
+    if (ready.length === 0) {
+      // Cycle detected — append remaining in priority order
+      const stuck = sortByLoadOrder([...remaining]);
+      console.warn(`[extensions-loader] Dependency cycle detected among: ${stuck.join(', ')}. Loading in priority order.`);
+      resolved.push(...stuck);
+      break;
+    }
+
+    // Sort ready extensions by priority (tie-break)
+    const sorted = sortByLoadOrder(ready);
+    for (const name of sorted) {
+      resolved.push(name);
+      remaining.delete(name);
+    }
+  }
+
+  return resolved;
+}
+
+/**
  * @param {string} dataDir
  * @param {string} appDir  — directory of the app root (where main.js lives)
  * @returns {Array<{entry: string, url: string}>}
@@ -73,8 +152,8 @@ export function getExtensionUrls(dataDir, appDir) {
   const userExtras = entries.filter(isUserEntry);
   const allBuiltIn = new Set([...discovered, ...entries.filter(e => !isUserEntry(e))]);
 
-  // Sort built-ins by load order, then append user extras
-  const sorted = sortByLoadOrder([...allBuiltIn]);
+  // Sort built-ins using dependency resolution, then append user extras
+  const sorted = resolveDependencyOrder([...allBuiltIn], appDir);
   const final = [...sorted, ...userExtras];
 
   return final.map((entry) => {

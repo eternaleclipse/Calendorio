@@ -15,13 +15,14 @@ Synchronization between devices is handled by an external program (e.g. Syncthin
 
 4. **Everything controllable by keyboard.** For PC, the mouse should not be necessary. Every action, navigation, and editing operation has a keyboard shortcut. Keyboard shortcuts are the primary interface; mouse is the secondary/alternative interface.
 
-4.5. **Maximum user control.** The user should have fine-grained control over the app's behavior. If a value is hardcoded and could reasonably vary between users, it should be a setting. Applies to visual details (formats, suffixes, durations), behavioral choices (snap grids, auto-selection, confirmation prompts), and workflow parameters (search limits, scroll distances, toast timing).
+5. **Maximum user control.** The user should have fine-grained control over the app's behavior. If a value is hardcoded and could reasonably vary between users, it should be a setting. Applies to visual details (formats, suffixes, durations), behavioral choices (snap grids, auto-selection, confirmation prompts), and workflow parameters (search limits, scroll distances, toast timing).
 
-5. **Factorio style GUIs.**
+6. **Factorio style GUIs.**
 - Any GUI popup should be movable.
 - Any GUI with a list of items should have a search box.
 - "CTRL+F" should focus the search box
 - "esc" should de-focus the search box, or close the popup (depending on whether the search box was focused). (On android - "esc" is replaced with the "back" button)
+- the keyboard shortcut that opens the GUI should also close it if it's already open.
 
 ### Core Philosophy - Extra Details
 
@@ -38,14 +39,14 @@ Thus, we'll have only one extension, called "base", which will come with the app
 
 4.1. **Keyboard shortcuts are customizable.** Each action can have multiple shortcuts assigned (append, not replace). Users can add, remove, and reset shortcuts via a dedicated settings dialog. Fine-grained and configurable-step variants exist side by side (e.g. "move 5 min" and "move by configurable step").
 
-5.1. **Factorio style - movable pop-ups.** Similar to Factorio's UI design, every pop-up should be movable (draggable title bar) and resizable (drag edges/corners).
+6.1. **Factorio style - movable pop-ups.** Similar to Factorio's UI design, every pop-up should be movable (draggable title bar) and resizable (drag edges/corners).
 - Moveble - achieved by having all the "empty" space in the title bar, that is, the space in the title bar that has no buttons such as "X" or "search", be a space where click-and-drag will drag the pop-up.
 - In order to assist the user in cases where the pop-up moved "too far", each pop-up will also have a "reset" ( 🔄) button, to reset the pop-up location
 - Additionally, there will be a "settings -> Debug -> Reset all pop-up locations"
 
 This includes event edit pop-ups, settings dialogs, calendar chooser, etc.
 
-5.2. **Factorio style - searchable GUIs.** Any GUI with a list of items should have a search box that filters the items in real time.
+6.2. **Factorio style - searchable GUIs.** Any GUI with a list of items should have a search box that filters the items in real time.
 - Ctrl+F should focus the search box when the GUI is open
 - the search should happen "just in time", i.e. not wait for "enter".
 - the search should highlight the matching elements.
@@ -56,15 +57,15 @@ Examples:
 - event list
 - shortcut list
 
-5.3 **Smart search.** Each search will be case in-sensitive.
+6.3 **Smart search.** Each search will be case in-sensitive.
 Additionally, a setting to use fuzzy-find will be ON by default.
 Additionally, a setting to use regex will be OFF by default.
 (Cannot have both at the same time. It will be a radio button for "None / fzf / regex", as well as a check for "sensitive / insensitive")
 
-5.4 **Search events.** A special search case is "search events", which will have a place in the side-bar for it.
+6.4 **Search events.** A special search case is "search events", which will have a place in the side-bar for it.
 Additionally, pressing "ctrl+p" (common for "open-file") will act as "goto event". It will focus on "search events", and after the user typing the search, and navigating with up/down arrows, pressing "enter" will move the view to the day/N-day/week/month of that event, and will have that event in focus.
 
-5.5 **Search events keys.** While searching for events, add a few checkboxes:
+6.5 **Search events keys.** While searching for events, add a few checkboxes:
 - search in event title
 - search in event description
 - search in event date (both start and end date. The calculated values, i.e. those after taking duration into account)
@@ -73,24 +74,24 @@ Only "title" is available by default.
 In the case where multiple results are found, they will be sorted by start-date.
 The closes start-date to `now()` will be in the middle, and will be defaultly selected. Future events below, Past events above.
 
-5.6 **Search date range.** The search panel has a date range filter: a checkbox toggles between searching all events (default) and restricting to today ± N days. The ± value defaults to `search_date_range_days` (default 7) and is adjustable with ↑/↓ arrow keys when the input is focused. When the filter is off, the "today ± N" controls are grayed out. Keyboard shortcuts exist for toggling the filter and adjusting the range; the adjust shortcuts auto-enable the filter.
+6.6 **Search date range.** The search panel has a date range filter: a checkbox toggles between searching all events (default) and restricting to today ± N days. The ± value defaults to `search_date_range_days` (default 7) and is adjustable with ↑/↓ arrow keys when the input is focused. When the filter is off, the "today ± N" controls are grayed out. Keyboard shortcuts exist for toggling the filter and adjusting the range; the adjust shortcuts auto-enable the filter.
 
 
 ## UI UX - Generic
 
-6. **CTRL+Z.** Undo should be supported for all actions that change data.
+7. **CTRL+Z.** Undo should be supported for all actions that change data.
 (create/edit/delete events and groups, move events, copy day/week, change colors, etc.).
 - Setting option: The undo stack should (or shouldn't) persist across app restarts (e.g. stored in a JSON file alongside the data, such as `undo_stack.json`).
 - UI: Any undo (or redo) action should show a toast notification describing what was undone/redone, and how many steps are in the undo/redo stack. For example: "Undid 'Move event X' (3 undos left)".
 - UX: If the user requests "undo", and the latest action in the undo-stack is X minutes old (configurable in settings, default to 2), then the user will be prompted "are you sure you wish to undo [so and so]? That was done [X] minutes ago, at [yyyy-mm-dd hh:mm:ss]."
 - add a "redo" and "undo" buttons at the top bar of the app.
 
-7. **CTRL+U.** A soft undo. Similar to Sublime Text's.
+8. **CTRL+U.** A soft undo. Similar to Sublime Text's.
 It "undo"s "create/edit/delete" event, as well as "undo"s "shift view to next day/week", or "select another event" (via the arrow keys, or the search-event)
 
 ## UI UX - Events
 
-8. **Event interface.**
+9. **Event interface.**
 - Each event should be RGB customizable - with easy color-picking (both "pick whatever you want", "provide hex RGB", "choose from last used", "choose from most common / saved colors")
 - support for all-day events (they should be defined-by start+stop, and start at 00:00 and end at 23:59)
 - reminders - mobile push notifications / PC desktop notifications
@@ -100,7 +101,7 @@ It "undo"s "create/edit/delete" event, as well as "undo"s "shift view to next da
 - event can be marked "Uncertain / Maybe", having a wobbly edge
 - event can be marked "Background / Theme", being transperent
 
-9. **Event data.** Each event will have:
+10. **Event data.** Each event will have:
 - title
 - description
 - defined by: 2-of-3: start time, end-time, duration.
@@ -109,15 +110,15 @@ It "undo"s "create/edit/delete" event, as well as "undo"s "shift view to next da
 - location (link to google maps)
 - location (link to web page)
 
-10. **Multi-day events.** Multi-day events will have a toggle of "show fully" or "show in all-day" (e.g. an event from 20:00 to 04:00 the day after may be shown either in the all-day-events location over those two days, or in the regular events area)
+11. **Multi-day events.** Multi-day events will have a toggle of "show fully" or "show in all-day" (e.g. an event from 20:00 to 04:00 the day after may be shown either in the all-day-events location over those two days, or in the regular events area)
 
 ### Breaks
 
-11. **2-of-3 time model.** Every event is defined by exactly two of {start, end, duration}. The third is computed at read time.
+12. **2-of-3 time model.** Every event is defined by exactly two of {start, end, duration}. The third is computed at read time.
 The `defined_by` field records which two are authoritative.
 This enables features like "study for 4 hours with a break in the middle" where the break splits the visual representation but the event's duration is unchanged.
 
-12. **Break events and simultaneous events.** An event can be flagged as a "break event" (`is_break: true`).
+13. **Break events and simultaneous events.** An event can be flagged as a "break event" (`is_break: true`).
 When a break overlaps a **duration-defined** event (i.e. defined by start+duration or end+duration, but NOT start+end), the main event visually splits around the break, and its total active time (duration) stays the same -- the rendered end time is pushed later to accommodate the break gap.
 Deleting the break causes the main event to "shrink" (end time moves earlier).
 A start+end event is unaffected by breaks -- it has fixed boundaries.
@@ -127,7 +128,7 @@ The default `defined_by` for new events is `["start", "duration"]`.
 
 ### Actions (copy, move)
 
-13. **Event actions.**
+14. **Event actions.**
 - Right click on an event will have a "duplicate" option, which will create a new event (will not open the "edit" menu)
 - Right click on an event will have a "copy to tomorrow" option, which will create a new event (will not open the "edit" menu)
 - Right click on an event will have a "copy to another date" option, which will create a new event (will open the "edit" menu)
@@ -141,7 +142,7 @@ The default `defined_by` for new events is `["start", "duration"]`.
 - Pressing "esc" while in the middle of click-and-drag will reset the event back.
 - Click and drag an event will pop up two "bars" at the right- and left-edge of the screen. When hovering over those areas for X seconds (configurable, default 3), the view will go to the "next page" (next day for day view or N-day view, next week for week view. Doesn't apply for month-view.)
 
-14. **Day actions.**
+15. **Day actions.**
 (applies in all views: day, N-day, week, month)
 - Right click on a day will have a "copy to tomorrow" option, which will copy all events to that day (will not open any menu)
 - Right click on a day will have a "copy to another date" option, which will ask which date, and then copy all events to that date
@@ -154,12 +155,12 @@ In the case of "one-of-the-copy-events.title in [list of titles of all events in
 -- keep both
 -- "remember action for the next copies" (in this copy-action only)
 
-15. **Week actions.**
+16. **Week actions.**
 (applies only in views: week, month)
 Same right click options as in "Day actions", only now copying the entire week.
 "copy to next week" / "copy to another week" / "save week as template"
 
-16. **Group events.** Allow selecting multiple events, and "grouping" them. Similar to powerpoint.
+17. **Group events.** Allow selecting multiple events, and "grouping" them. Similar to powerpoint.
 - Selecting multiple events (in PC) can be done via holding CTRL, moving with the arrow keys, and selecting via space bar. Or via ctrl-clicking
 - Selecting multiple events (in mobile) can be done via click-and-holdling an event in-place, thus triggering a "select multiple events" mode.
 - right-clicking any item out of the selected ones (on PC) or clicking a "group items" button on the "select-multiple-events" top-bar (on mobile) will group the events.
@@ -173,14 +174,14 @@ Same right click options as in "Day actions", only now copying the entire week.
 
 ### Repeating Events
 
-17. **Occurrence number placeholder (%d) in recurrence titles.** When a recurrence rule's event title contains `%d`, each expanded occurrence replaces `%d` with a 1-based occurrence index. For example: daily repeat, end after 5, title "Lesson %d" → "Lesson 1", "Lesson 2", ... "Lesson 5".
+18. **Occurrence number placeholder (%d) in recurrence titles.** When a recurrence rule's event title contains `%d`, each expanded occurrence replaces `%d` with a 1-based occurrence index. For example: daily repeat, end after 5, title "Lesson %d" → "Lesson 1", "Lesson 2", ... "Lesson 5".
 The recurrence rule stores an optional `starting_index` (default 1). This field is needed when editing a recurring event from the middle of its sequence and choosing "apply changes from this occurrence onward": the new (forked) recurrence retains the original numbering by setting `starting_index` to the occurrence index at the split point. The "apply changes onward" dialog should show the current `starting_index` so the user can adjust it if desired.
 
-17.1 **Smart operations on placeholder.** Support "some title {{%d + 2}}".
+18.1 **Smart operations on placeholder.** Support "some title {{%d + 2}}".
 That is, a simple "%d" will be translated to the index.
 A complex "{{expression}}" will support only "%d", "+-\*/%", and integers. (The \* escaping is for markdown).
 
-17.2 **Special placeholders.** Further support the following:
+18.2 **Special placeholders.** Further support the following:
 - "{{week_number}}"
 - "{{yyyy}}"
 - "{{yy}}"
@@ -193,34 +194,34 @@ A complex "{{expression}}" will support only "%d", "+-\*/%", and integers. (The 
 
 ### Views
 
-18. **Views are extensible.**
+19. **Views are extensible.**
 - Support: Day, N-day, week and month views.
 - All time-grid-based views share the same day-column and event-block components.
 - Additionally, any view, together with the status of shown/hidden calendars, can be saved as a "workspace" that can be switched to later.
 - Allow changing workspaces like Sublime Text (ctrl+alt+p by default), which will pop a fuzzy-find dialog with the list of workspaces, and also allow creating a new workspace by saving the current state.
 
-19. **RTL language support.** The UI should support right-to-left languages like Hebrew. This should apply to each "element" on its own.
+20. **RTL language support.** The UI should support right-to-left languages like Hebrew. This should apply to each "element" on its own.
 For example, if the title is in Hebrew, show it as RTL. And if the description is in English, show it LTR.
 Decide on RTL/LTR based on the first character in the text.
 The fields that may contain Hebrew probably are "title" and "description", but others may be "calendar title", "day name"
 
-20. **Create event.** Left-click on an empty location will open the "create event" popup.
+21. **Create event.** Left-click on an empty location will open the "create event" popup.
 - Defaults to "defined-by: start+duration", configurable in the settings.
 - Defaults to "duration = 1hour", configurable in the settings.
 If left-clicking on an empty location in the "all-day events" area, then the "all-day" event option will be ON by default in the "create event" popup.
 
-20.1 **Keeping space for create-event.** The day-column (both in the all-day-events area, and the regular area) (in every view: day, N-day, week) will have a few pixels empty in the right side (the right side of the entire column. Not the right side of every single event), in order to ease creating events.
+21.1 **Keeping space for create-event.** The day-column (both in the all-day-events area, and the regular area) (in every view: day, N-day, week) will have a few pixels empty in the right side (the right side of the entire column. Not the right side of every single event), in order to ease creating events.
 - For month-view, the day-box will have an empty space in the right.
 - Next to the "1st day of the week is on the: [left]/right" option, we'll have a "day-column empty-space for create-event on the: left/[right]"
 
-21. **Free-scrolling mode.** when disabled, scrolling down will stop at 24:00. When enabled, scrolling down will keep scrolling, so that scrolling enough would be like shifting all the days by one. Same for scrolling up above "00:00".
+22. **Free-scrolling mode.** when disabled, scrolling down will stop at 24:00. When enabled, scrolling down will keep scrolling, so that scrolling enough would be like shifting all the days by one. Same for scrolling up above "00:00".
 The side-area showing the hours should have some visual indication of "these hours are in a different day".
 
-22. **Mobile landscape mode.** for mobile: support landscape mode (rotate screen)
+23. **Mobile landscape mode.** for mobile: support landscape mode (rotate screen)
 
 ### Calendars
 
-23. **Multiple calendars.** Having different calendars for different topics.
+24. **Multiple calendars.** Having different calendars for different topics.
 For example:
 - a "Main" calendar
 - a "Transportations" calendar which will have a default event color
@@ -232,18 +233,18 @@ E.g. having a "Health" group, "Health/Sport", "Health/Cooking", and "Kids".
 Each calendar can be toggled shown/hidden.
 Using the example above, being able to toggle the "Health" group to `hidden` would hide all the events under "Health", "Health/Sport", and "Health/Cooking".
 
-24. **Inheritance via null.**
+25. **Inheritance via null.**
 - `event.color = null` means "inherit from the calendar's default_color".
 - `event.reminders = null` means "inherit from group's default_reminders".
 Resolution: `event.color ?? group.default_color ?? fallbackColor`. This allows mass-changing colors/reminders by updating the group, automatically affecting all events that haven't explicitly overridden.
 
 ## Other
 
-25. **Recycle bin, not hard delete.** Deleted events and groups move to `data/deleted/` rather than being destroyed. Users can restore or permanently delete from a trash view.
+26. **Recycle bin, not hard delete.** Deleted events and groups move to `data/deleted/` rather than being destroyed. Users can restore or permanently delete from a trash view.
 
-26. **No silent auto-refresh.** When the file watcher detects an external change (e.g. Syncthing updated a JSON file), the app shows a notification bar ("External changes detected -- Refresh"). The user decides when to reload. This avoids mid-edit confusion and leaves room for conflict resolution (like Jupyter's "choose disk or current state") in the future.
+27. **No silent auto-refresh.** When the file watcher detects an external change (e.g. Syncthing updated a JSON file), the app shows a notification bar ("External changes detected -- Refresh"). The user decides when to reload. This avoids mid-edit confusion and leaves room for conflict resolution (like Jupyter's "choose disk or current state") in the future.
 
-27. **Command Pallete.** Have a (ctrl+shift+p by default) command pallete, similar to Sublime Text or VSCode, that allows executing any action by name. This is an alternative to keyboard shortcuts and is discoverable by users who don't memorize shortcuts.
+28. **Command Pallete.** Have a (ctrl+shift+p by default) command pallete, similar to Sublime Text or VSCode, that allows executing any action by name. This is an alternative to keyboard shortcuts and is discoverable by users who don't memorize shortcuts.
 
 - The command-pallete will have "goto date", default "CTRL+G", in the command pallet: ":[date]".
 The date format follows the `date_format_order` and `date_format_sep` settings.
@@ -251,19 +252,19 @@ Partial dates are supported: `:DD` (day only, current month+year), `:DD/MM` or `
 No-separator shorthand: 2 digits (day), 4 digits (day+month), 8 digits (full date) — all follow settings order.
 Also accepts `:YYYY-Www-DayName` (ISO week format).
 
-28. **gmail integration.** Allow users to add multiple gmail calendars.
+29. **gmail integration.** Allow users to add multiple gmail calendars.
 Allow each calendar to be "read-write" or "read-only"
 
 ## Implementation Details
 
-29. **Atomic file operations.** All writes use write-to-tmp + rename. Advisory file locking (flock) prevents concurrent writes from CLI/another instance.
+30. **Atomic file operations.** All writes use write-to-tmp + rename. Advisory file locking (flock) prevents concurrent writes from CLI/another instance.
 
 ## Settings
 
-30. **Dark theme by default.** CSS custom properties for all colors, easy to add light theme later.
+31. **Dark theme by default.** CSS custom properties for all colors, easy to add light theme later.
 All colors configurable in settings.
 
-31. **Configurable, not opinionated.**
+32. **Configurable, not opinionated.**
 
 | Setting | Default |
 |---------|---------|
@@ -316,7 +317,7 @@ Shortcuts are fully remappable.
 
 ## Platform Specific
 
-32. **Narrow screens.** Sidebar collapses to hamburger on narrow screens.
+33. **Narrow screens.** Sidebar collapses to hamburger on narrow screens.
 
 ### Extra Notes on Extensions
 
@@ -349,14 +350,14 @@ Most user-facing features are already implemented as extensions. The core only h
 
 ## Local Calendars (Default Organization)
 
-31. **Local group default.** On first install, all users get a hardcoded "Local" group (`id: 'local-default'`).
+34. **Local group default.** On first install, all users get a hardcoded "Local" group (`id: 'local-default'`).
 All new events and new calendar groups default to the "Local" group as their parent. This prepares the calendar hierarchy for future external calendars
 (Gmail, Outlook, etc.) which will live under an "External" group. Users can create sub-calendars under "Local"
 (e.g., "Local/Work", "Local/Personal").
 
 ## Location and Web Link
 
-32. **Event location and web_link.** Every event has optional `location` and `web_link` fields.
+35. **Event location and web_link.** Every event has optional `location` and `web_link` fields.
 - `location` — text field; stores free-text location info (e.g., "Conference Room 3A", "1600 Pennsylvania Ave").
 - `web_link` — URL field; stores a link (e.g., to a Zoom meeting, Google Meet, or event website).
 These fields are exposed via the `location_link` extension, which adds inputs to the event dialog.
@@ -364,7 +365,7 @@ Extensions can parse and linkify these fields (e.g., turn URLs into clickable li
 
 ## Reminders and Notifications
 
-33. **Reminder types and granularity.** Reminders are stored as `{ type, value }` objects where type is one of:
+36. **Reminder types and granularity.** Reminders are stored as `{ type, value }` objects where type is one of:
 - `'minutes_before'` — fires N minutes before event start (value: integer, ±10,000 limit)
 - `'hours_before'` — fires N hours before event start (value: integer, ±1,000 limit)
 - `'days_before'` — fires N days before event start (value: integer, ±1,000 limit)
@@ -373,14 +374,14 @@ Extensions can parse and linkify these fields (e.g., turn URLs into clickable li
 
 Negative values are supported: `{ type: 'minutes_before', value: -30 }` fires 30 minutes after event starts.
 
-34. **Reminder inheritance.** `event.reminders` can be:
+37. **Reminder inheritance.** `event.reminders` can be:
 - `null` — inherit from event's group default (`group.default_reminders`)
 - `[]` — no reminders for this event
 - `[...]` — explicit reminder list overriding the group default
 
 Resolution: `event.reminders ?? group.default_reminders ?? []`.
 
-35. **Reminder notifications.** Reminders are checked every 30 seconds. When a reminder's fire time falls within
+38. **Reminder notifications.** Reminders are checked every 30 seconds. When a reminder's fire time falls within
 the 30-second check window, an OS notification is sent (via `notify-send` on Linux, native API on other platforms).
 - Notifications are keyed by `eventId + occurrenceDate + minutesBefore` to avoid duplicates.
 - Notification auto-dismisses based on event end time (or start time, configurable).
@@ -388,7 +389,7 @@ the 30-second check window, an OS notification is sent (via `notify-send` on Lin
 
 ## Recurring Event Splitting
 
-36. **Occurrence-specific edits for recurring events.** When right-clicking a specific occurrence of a recurring event,
+39. **Occurrence-specific edits for recurring events.** When right-clicking a specific occurrence of a recurring event,
 users see three split options:
 - **Delete this occurrence** — adds the occurrence date to `recurrence.exceptions` (soft delete).
 - **Split: this event stands alone** — adds exception to parent + creates new standalone event for this occurrence.
@@ -396,7 +397,7 @@ users see three split options:
 
 All split operations are undo-able (wrapped in `beginUndoGroup / endUndoGroup`). Users can Ctrl+Z to reunite split series.
 
-37. **Keyboard + mouse UX for recurring events.** When a user selects a recurring event (by clicking or keyboard navigation):
+40. **Keyboard + mouse UX for recurring events.** When a user selects a recurring event (by clicking or keyboard navigation):
 - All instances of that event are visually highlighted (they share the parent's ID).
 - Quick-edits (Shift+↑↓) shift all instances together (they update the parent's start time).
 - Right-click (or Menu key) on a specific occurrence shows split options for that individual occurrence.
@@ -404,7 +405,7 @@ All split operations are undo-able (wrapped in `beginUndoGroup / endUndoGroup`).
 
 ## Dialog Extension Hooks
 
-38. **Event dialog bus events.** The event dialog emits two new bus events to allow extensions to inject custom fields:
+41. **Event dialog bus events.** The event dialog emits two new bus events to allow extensions to inject custom fields:
 - `eventDialog:opened` — fired after dialog is fully built, before change detection snapshot.
   Extensions receive `{ event, modal, formData, isNew }` and can inject DOM elements and set initial values in `formData`.
 - `eventDialog:saving` — fired in the save button handler, after `collectFormValues()`.
@@ -412,7 +413,7 @@ All split operations are undo-able (wrapped in `beginUndoGroup / endUndoGroup`).
 
 ## Logging
 
-39. **Structured logging.** The app writes structured logs to daily files (`calendorio-YYYY-MM-DD.log`) in a configurable directory (default: `<data_dir>/logs/`).
+42. **Structured logging.** The app writes structured logs to daily files (`calendorio-YYYY-MM-DD.log`) in a configurable directory (default: `<data_dir>/logs/`).
 - Five levels: `off`, `minimal`, `normal` (default), `verbose`, `debug`. Errors always logged unless `off`.
 - Backend (`utils/log-ops.js`): append-only file I/O exposed via `storageBackend.appendLog()`.
 - Frontend (`util/logger.js`): `createLogger(module)` returns `{ info, warn, error, debug }`.
@@ -422,7 +423,7 @@ All split operations are undo-able (wrapped in `beginUndoGroup / endUndoGroup`).
 
 ## Event Mark Toggle Shortcuts
 
-40. **Keyboard shortcuts for event marks.** Four boolean event properties ("marks") can be toggled via keyboard shortcut, both when an event is selected and inside the event edit dialog.
+43. **Keyboard shortcuts for event marks.** Four boolean event properties ("marks") can be toggled via keyboard shortcut, both when an event is selected and inside the event edit dialog.
 
 | Shortcut | Mark | Ownership |
 |----------|------|-----------|
@@ -435,37 +436,37 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 ## Navigation Shortcuts
 
-41. **h/l match arrow keys.** Plain `h`/`l` = prev/next day (matches plain arrows). `Shift+H`/`Shift+L` = prev/next view unit (matches Shift+arrows). All four auto-select the first event in the destination view.
+44. **h/l match arrow keys.** Plain `h`/`l` = prev/next day (matches plain arrows). `Shift+H`/`Shift+L` = prev/next view unit (matches Shift+arrows). All four auto-select the first event in the destination view.
 
 ## Search
 
-42. **Search scope toggles are individually customizable.** Each scope (Title, Description, Date, Calendar, Trash) is registered as its own keyboard action. A chord prefix (`Ctrl+B` by default) also provides quick access via `Ctrl+B` then `T/S/D/C/R`. Changed from `Ctrl+K` to avoid collision with scroll-up.
+45. **Search scope toggles are individually customizable.** Each scope (Title, Description, Date, Calendar, Trash) is registered as its own keyboard action. A chord prefix (`Ctrl+B` by default) also provides quick access via `Ctrl+B` then `T/S/D/C/R`. Changed from `Ctrl+K` to avoid collision with scroll-up.
 
-43. **Search results highlight today.** Event dates matching today are rendered in accent color with bold weight (CSS class `.search-result-today`).
+46. **Search results highlight today.** Event dates matching today are rendered in accent color with bold weight (CSS class `.search-result-today`).
 
-48. **Search result navigation selects events.** Arrow-key browsing through search results calls `selectEvent()` and emits `navigate` to jump the view. This makes the highlighted result the app's selected event, so all event shortcuts (edit, delete, quick-edit, context menu, etc.) work on it. Right-click or ContextMenu key on a search result opens the context menu at the result's position. The search panel exposes `onResultNavigate` and `onResultContextMenu` callbacks for this.
+47. **Search result navigation selects events.** Arrow-key browsing through search results calls `selectEvent()` and emits `navigate` to jump the view. This makes the highlighted result the app's selected event, so all event shortcuts (edit, delete, quick-edit, context menu, etc.) work on it. Right-click or ContextMenu key on a search result opens the context menu at the result's position. The search panel exposes `onResultNavigate` and `onResultContextMenu` callbacks for this.
 
-49. **Search date range filter.** A checkbox toggles between "all events" and "today ± N days". The ± days input defaults to `search_date_range_days` (default 7, configurable in Settings). ↑/↓ arrow keys adjust the value when the input is focused. Three keyboard actions are registered: toggle the filter (`search.toggle-date-range`), increase range (`search.date-range-increase`), decrease range (`search.date-range-decrease`). The increase/decrease shortcuts auto-enable the filter if it was off. When disabled, the "today ± N" label and input are visually dimmed.
+48. **Search date range filter.** A checkbox toggles between "all events" and "today ± N days". The ± days input defaults to `search_date_range_days` (default 7, configurable in Settings). ↑/↓ arrow keys adjust the value when the input is focused. Three keyboard actions are registered: toggle the filter (`search.toggle-date-range`), increase range (`search.date-range-increase`), decrease range (`search.date-range-decrease`). The increase/decrease shortcuts auto-enable the filter if it was off. When disabled, the "today ± N" label and input are visually dimmed.
 
-50. **Search date range recurrence mode.** Setting `search_date_range_recurrence` (default `"each"`) controls how recurring events interact with the date range filter. `"each"` expands recurring events into individual occurrences within the range — a daily event from 3 months ago with an occurrence today matches "today ± 1". `"base"` checks only the parent event's start date. Trash/deleted events always use base mode. The expansion uses `getExpandedEvents()` from `state.js`, a general form of `getVisibleEvents()` that accepts an `includeHidden` option.
+49. **Search date range recurrence mode.** Setting `search_date_range_recurrence` (default `"each"`) controls how recurring events interact with the date range filter. `"each"` expands recurring events into individual occurrences within the range — a daily event from 3 months ago with an occurrence today matches "today ± 1". `"base"` checks only the parent event's start date. Trash/deleted events always use base mode. The expansion uses `getExpandedEvents()` from `state.js`, a general form of `getVisibleEvents()` that accepts an `includeHidden` option.
 
-51. **Search includes hidden calendars.** Setting `search_include_hidden_calendars` (default `true`) controls whether events from hidden calendar groups appear in search results. Hidden-calendar results are fully interactive (navigate, edit, right-click) — hidden means "not rendered in the grid", not "inaccessible". They appear with reduced opacity in results. This is distinct from deleted events, which are read-only and in trash.
+50. **Search includes hidden calendars.** Setting `search_include_hidden_calendars` (default `true`) controls whether events from hidden calendar groups appear in search results. Hidden-calendar results are fully interactive (navigate, edit, right-click) — hidden means "not rendered in the grid", not "inaccessible". They appear with reduced opacity in results. This is distinct from deleted events, which are read-only and in trash.
 
 ## Undo
 
-44. **Max undo stack is configurable.** Setting `max_undo_stack` (default 1000, was hardcoded 100). The undo extension reads `calendar.getState('settings')?.max_undo_stack` at push time.
+51. **Max undo stack is configurable.** Setting `max_undo_stack` (default 1000, was hardcoded 100). The undo extension reads `calendar.getState('settings')?.max_undo_stack` at push time.
 
-45. **Ctrl+Z auto-focuses restored events.** When undoing a delete, the restored event is selected and the view navigates to its date. Implemented via `selectAfterUndo` field on delete undo entries.
+52. **Ctrl+Z auto-focuses restored events.** When undoing a delete, the restored event is selected and the view navigates to its date. Implemented via `selectAfterUndo` field on delete undo entries.
 
 ## Multi-day Events
 
-46. **Day index suffix.** Multi-day events can show "(day X/Y)" after the title. Two independent boolean settings control this:
+53. **Day index suffix.** Multi-day events can show "(day X/Y)" after the title. Two independent boolean settings control this:
 - `allday_section_day_suffix` — for events rendered in the all-day row
 - `regular_section_day_suffix` — for events rendered in the time grid
 
 ## Calendar Defaults
 
-47. **Default event duration lives on the Local calendar group.** The root "Local" group seeds with `default_duration_minutes: 60`. New calendars inherit duration from their parent via `resolveGroupDuration()`. No hardcoded 60-minute default in the settings dialog. The group dialog resolves the displayed duration from the parent hierarchy when the group itself has no override.
+54. **Default event duration lives on the Local calendar group.** The root "Local" group seeds with `default_duration_minutes: 60`. New calendars inherit duration from their parent via `resolveGroupDuration()`. No hardcoded 60-minute default in the settings dialog. The group dialog resolves the displayed duration from the parent hierarchy when the group itself has no override.
 
 ## Not in Scope (Explicitly Deferred)
 

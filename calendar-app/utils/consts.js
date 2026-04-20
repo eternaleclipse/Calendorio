@@ -74,30 +74,16 @@ function createWelcomeEvent() {
   });
 }
 
-// ── Built-in extensions ─────────────────────────────────────────────────────
-// Order matters: loaded sequentially; undo early so it captures all data events.
-// The loader ensures these are always loaded, even if missing from the user's extensions.json.
+// ── Built-in extension load order ────────────────────────────────────────────
+// Extensions are auto-discovered from frontend/js/extensions/ by the loader.
+// Only extensions that genuinely need to load early are listed here.
+// Everything else loads at default priority, sorted alphabetically.
 
-export const BUILT_IN_EXTENSIONS = [
-  'undo',
-  'navigation',
-  'quick_edit',
-  'drag',
-  'context_menu',
-  'view_shortcuts',
-  'event_ops',
-  'event_navigation',
-  'event_toggles',
-  'ui_shortcuts',
-  'search_panel',
-  'command_palette',
-  'event_modifiers',
-  'location_link',
-  'recurring_split',
-  'reminders',
-  'templates',
-  'refresh_watcher',
-];
+export const EXTENSION_LOAD_ORDER = {
+  undo: 10,   // must register bus listeners before other extensions emit data events
+};
+
+export const EXTENSION_DEFAULT_PRIORITY = 100;
 
 /**
  * Returns data files to seed on first run (relative paths → JSON content).
@@ -140,7 +126,7 @@ export function getSeedFiles() {
 
     'extensions.json': JSON.stringify({
       version: DATA_VERSION,
-      extensions: [...BUILT_IN_EXTENSIONS],
+      extensions: Object.keys(EXTENSION_LOAD_ORDER),
     }, null, 2),
 
     'keyboard_shortcuts.json': JSON.stringify({ shortcuts: {}, version: DATA_VERSION }, null, 2),

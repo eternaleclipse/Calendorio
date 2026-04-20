@@ -468,6 +468,14 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 54. **Default event duration lives on the Local calendar group.** The root "Local" group seeds with `default_duration_minutes: 60`. New calendars inherit duration from their parent via `resolveGroupDuration()`. No hardcoded 60-minute default in the settings dialog. The group dialog resolves the displayed duration from the parent hierarchy when the group itself has no override.
 
+## Settings & Extension Settings
+
+55. **Data-driven settings dialog.** Settings are defined declaratively in `SETTINGS_SCHEMA` (`components/settings-schema.js`) — a nested object `{ tabName: { sectionName: [fieldSpecs] } }`. Field types: `select`, `number` (with min/max/suffix clamping), `checkbox`, `text`. Adding a new setting = add to `INITIAL_DATA.settings()` + add to schema. The generic renderer handles DOM creation and value collection. Keyboard: Arrow Left/Right switches tabs, Page Up/Down jumps between section headers, Enter/Space toggles collapse.
+
+56. **Extension settings namespace.** Extensions store settings at `settings.extensions.<ext_name>.<key>`. API: `calendar.getExtensionSetting(key, default)`, `calendar.setExtensionSetting(key, value)`. Extensions register UI fields via `calendar.registerSettings(displayName, fields)` — these render in the Extensions tab of Settings.
+
+57. **User extensions directory.** Setting `user_extensions_dir` (default `""`) — path to load additional extensions from. When set, the loader discovers `.js` files in that directory after built-in extensions.
+
 ## Not in Scope (Explicitly Deferred)
 
 - No accounts, no authentication, no multi-user

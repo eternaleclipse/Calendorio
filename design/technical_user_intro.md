@@ -87,11 +87,15 @@ Configure how the app looks and behaves:
   - Drag movement threshold in px (default 4)
   - Time picker digit entry timeout in ms (default 800)
   - Time picker year range min / max (default 2000 / 2099)
+  - User extensions directory (default empty — path to load additional extensions from)
 - **Logging**: (see Logging section below)
   - Log level: off / minimal / normal / verbose / debug (default normal)
   - Log directory (default logs/)
 - **Extensions**:
-  - View all loaded extensions (name and status)
+  - Extensions that register settings show their controls here (collapsible sections)
+  - Extensions without registered settings show name + status
+
+The Settings dialog is organized into tabs (General, Logging, Extensions). Each tab has collapsible sections with chevron headers. Keyboard: Arrow Left/Right switches tabs, Page Up/Down jumps between section headers, Enter/Space toggles collapse on a focused header.
 
 ### Themes & Colors
 

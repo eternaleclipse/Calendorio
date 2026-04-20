@@ -416,6 +416,18 @@ Select multiple events and group them for bulk operations.
 
 A fuzzy-searchable list of all available actions. Useful for discovering actions and alternatives. Navigate with ↑↓ arrows, execute with Enter.
 
+### Settings Dialog
+**Shortcut:** `Ctrl+,`
+
+Organized into tabs (General, Logging, Extensions) with collapsible sections within each tab. Extensions can register their own settings, which appear in the Extensions tab.
+
+| Shortcut | Action |
+|----------|--------|
+| `Arrow Left/Right` | Switch between tabs |
+| `Page Up/Down` | Jump to previous/next section header |
+| `Enter` or `Space` | Toggle collapse on focused section header |
+| `Escape` | Close dialog |
+
 ### Dialog Management
 All popups are:
 - **Movable**: Click and drag title bar to move

@@ -222,12 +222,10 @@ Renaming happens first because implementing "extension groups" while the code st
 4. **Trash as extension**
    - Move trash UI from the components directory into a new extension
    - The extension registers the trash dialog (using NavigableList from feature 1)
-   - Core keeps the data operations (deleteEvent moves to trash, restoreEvent brings back)
-   - Extension provides: the dialog UI, the "open trash" action, keyboard shortcuts
-   - This demonstrates the core/extension boundary: data ops in core, UI in extension
+   - Also move the data operations (deleteEvent moves to trash, restoreEvent brings back) to the extension. Thus, it should be a core extensions.
 
 5. **User extension path**
-   - New setting: `user_extensions_dir` (string, empty by default)
+   - New setting: `user_extensions_dir` (string, defaults to `[data-dir-parent]/extensions`, which should translate to `~/.config/calendorio`)
    - When set, the loader also discovers `.js` files in that directory
    - Loaded after built-in extensions
 
@@ -236,6 +234,14 @@ Renaming happens first because implementing "extension groups" while the code st
 - The rename is a big search-and-replace, but it's mechanical. Do it methodically: start with the data layer (storage, state), then bus events, then API surface, then UI components, then extensions.
 - For dependencies: keep it simple. No version ranges, no optional deps, no conditional loading. Just "this must be loaded before me."
 - The meta-extensions are a convenience for users who want to disable whole categories. A user could remove `meta_base.js` and only load specific extensions they want.
+
+- split each of the steps to a different commit:
+  - rename (with migration)
+  - deps
+  - meta-extensions
+  - trash extension
+  - user extension path
+and name it `git commit -m "session 36: 1-2: %s"` (with that exact string as %s, no multi-line commit messages.)
 
 ### Starting Points
 
@@ -252,7 +258,7 @@ None new (trash already has its dialog shortcut via `ui.trash`).
 
 | Key | Default | Type | Note |
 |-----|---------|------|------|
-| `user_extensions_dir` | `""` | text | Additional directory to load extensions from |
+| `user_extensions_dir` | `[data-dir-parent]/extensions` | text | Additional directory to load extensions from |
 
 ### Verification
 
@@ -315,6 +321,16 @@ Implement keyboard-driven multi-selection, fix right-click behavior on multi-sel
 - Multi-selection state already exists (`multiSelectedIds` Set in selection.js). The keyboard actions just need to call `selectEvent(id, { addToMulti: true })` with the appropriate next/prev event.
 - Event grouping: when dragging, the drag extension already handles multi-selected events. Make sure it also handles `group_event_id` siblings (find all events with same group_event_id, move them together).
 - Mass edit: this is best as part of an existing extension (event_ops) rather than a new extension, since it's a natural extension of event operations.
+
+
+- split each of the steps to a different commit:
+  - multi-selection keyboard
+- right-click behavior
+- event grouping
+- select all from search
+- mass edit dialog
+and name it `git commit -m "session 38: 1-4: %s"` (with that exact string as %s, no multi-line commit messages.)
+
 
 ### Starting Points
 

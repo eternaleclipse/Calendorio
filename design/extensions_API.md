@@ -118,7 +118,27 @@ calendar.subscribe('currentView', (view) => { ... });
 
 **`calendar.getSettings(key, defaultValue)`** — Preferred way to read settings. Returns the setting value or `defaultValue` if not set. Call without arguments to get the full settings object.
 
-Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `event_nav_cross_view`, `auto_select_event_on_nav`, `tab_wraps_in_day`, `menu_wrap_navigation`, `toast_duration_ms`, `scroll_step_px`, `search_max_results`, `search_date_range_days`, `search_date_range_recurrence`, `search_include_hidden_calendars`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`.
+Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `event_nav_cross_view`, `auto_select_event_on_nav`, `tab_wraps_in_day`, `menu_wrap_navigation`, `toast_duration_ms`, `scroll_step_px`, `search_max_results`, `search_date_range_days`, `search_date_range_recurrence`, `search_include_hidden_calendars`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`, `user_extensions_dir`.
+
+**Extension-scoped settings** — stored at `settings.extensions.<ext_name>.<key>`:
+
+```js
+// Read a setting in your extension's namespace
+const threshold = calendar.getExtensionSetting('threshold', 5);
+
+// Write a setting (saves to disk immediately)
+await calendar.setExtensionSetting('threshold', 10);
+
+// Register settings to appear in the Settings dialog (Extensions tab)
+calendar.registerSettings('My Extension', [
+  { key: 'enabled', label: 'Enable feature', type: 'checkbox', default: true },
+  { key: 'threshold', label: 'Threshold', type: 'number', default: 5, min: 1, max: 100 },
+  { key: 'mode', label: 'Mode', type: 'select', default: 'auto',
+    options: [{ value: 'auto', label: 'Auto' }, { value: 'manual', label: 'Manual' }] },
+]);
+```
+
+Field types for `registerSettings`: `checkbox`, `number` (with `min`/`max`/`suffix`), `select` (with `options`), `text` (with `placeholder`). These use the same renderer as core settings — collapsible section headers, consistent styling.
 
 ---
 
@@ -355,6 +375,7 @@ calendar.registerView('my-view', (container, callbacks) => {
 - Built-in extensions are **auto-discovered** from `frontend/js/extensions/` — adding a new `.js` file is enough, no list to update.
 - Load order is controlled by `EXTENSION_LOAD_ORDER` in `utils/consts.js`. Only extensions that genuinely need to load early are listed (currently just `undo`). Everything else loads at default priority, sorted alphabetically.
 - User-added extensions (paths starting with `./`, `../`, or absolute) from `extensions.json` are appended after built-ins.
+- The `user_extensions_dir` setting (default `""`) provides an additional directory for user extensions. When set, `.js` files in that directory are loaded after built-ins.
 - Each extension gets a fresh API object. If `activate()` throws, the error shows as a toast — other extensions keep loading.
 - No required exports beyond `activate`; dependencies are declared in a manifest. **!not implemented yet!**
 

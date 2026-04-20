@@ -74,9 +74,9 @@
  */
 
 import { bus } from '../util/event-bus.js';
-import { get as stateGet, getSettings as stateGetSettings, getExpandedEvents as stateGetExpandedEvents, subscribe as stateSubscribe } from '../state.js';
+import { get as stateGet, set as stateSet, getSettings as stateGetSettings, getExpandedEvents as stateGetExpandedEvents, subscribe as stateSubscribe } from '../state.js';
 import { registerAction, getActionsByCategory, fireAction, getShortcuts, setExclusiveKeyHandler, startCapture } from '../keyboard.js';
-import { addEvent, updateEvent, deleteEvent, restoreEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener } from '../storage.js';
+import { addEvent, updateEvent, deleteEvent, restoreEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
 import { addEventBlockDecorator } from '../components/event-block.js';
@@ -87,6 +87,7 @@ import { createLogger } from '../util/logger.js';
 
 const loadedExtensions = [];
 const headerWidgets = [];
+const extensionSettingsRegistry = new Map(); // extensionName -> { displayName, fields }
 let headerBarInstance = null;
 let reloadFn = null;
 
@@ -94,7 +95,7 @@ export function setReloadFunction(fn) {
   reloadFn = fn;
 }
 
-export function createExtensionAPI() {
+export function createExtensionAPI(extensionName = '') {
   return {
     // ── Event bus ──
     /** Subscribe. Returns an unsubscribe function. */
@@ -218,6 +219,37 @@ export function createExtensionAPI() {
      * @param {string} name - Extension/module name shown in log lines
      */
     createLogger: (name) => createLogger(name),
+
+    // ── Extension settings ──
+    /**
+     * Read a setting scoped to this extension's namespace.
+     * Stored at settings.extensions[extensionName][key].
+     */
+    getExtensionSetting: (key, defaultValue) => {
+      const settings = stateGetSettings();
+      return settings?.extensions?.[extensionName]?.[key] ?? defaultValue;
+    },
+
+    /**
+     * Write a setting scoped to this extension's namespace. Saves immediately.
+     */
+    setExtensionSetting: async (key, value) => {
+      const settings = { ...stateGetSettings() };
+      if (!settings.extensions) settings.extensions = {};
+      if (!settings.extensions[extensionName]) settings.extensions[extensionName] = {};
+      settings.extensions[extensionName][key] = value;
+      stateSet('settings', settings);
+      await saveSettings(settings);
+    },
+
+    /**
+     * Register settings fields to show in the Settings dialog's Extensions tab.
+     * @param {string} displayName - Human-readable extension name
+     * @param {Array<{key, label, type, options?, min?, max?, default?, suffix?, placeholder?}>} fields
+     */
+    registerSettings: (displayName, fields) => {
+      extensionSettingsRegistry.set(extensionName, { displayName, fields });
+    },
   };
 }
 
@@ -229,7 +261,7 @@ export function setHeaderBarForExtensions(instance) {
 }
 
 export function loadExtension(extensionModule, entryName = '') {
-  const api = createExtensionAPI();
+  const api = createExtensionAPI(entryName);
   if (typeof extensionModule.activate === 'function') {
     try {
       extensionModule.activate(api);
@@ -244,4 +276,8 @@ export function loadExtension(extensionModule, entryName = '') {
 
 export function getLoadedExtensions() {
   return [...loadedExtensions];
+}
+
+export function getRegisteredExtensionSettings() {
+  return new Map(extensionSettingsRegistry);
 }

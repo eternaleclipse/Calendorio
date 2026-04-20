@@ -25,6 +25,7 @@ import { eventToCombo, getShortcuts } from '../keyboard.js';
  * @param {string} [opts.searchable.placeholder] - placeholder text for the search input
  * @param {function} [opts.searchable.onFilter] - called with the trimmed lowercase query
  * @param {string} [opts.toggleAction] - keyboard action ID (e.g. 'ui.settings') whose combos close the modal
+ * @param {Array<{label: string, render: function(HTMLElement):void}>} [opts.tabs] - tab configuration; if provided, body contains tab bar + panels
  * @returns {{ modal: HTMLElement, body: HTMLElement, close: function, tryClose: function, searchInput: HTMLElement|null }}
  */
 export function openModal(opts = {}) {
@@ -72,6 +73,36 @@ export function openModal(opts = {}) {
     body.appendChild(searchInput);
   }
 
+  // ── Tabs ──
+  let tabBar = null;
+  if (opts.tabs && opts.tabs.length > 1) {
+    tabBar = el('div', { class: 'modal-tabs' });
+    const panels = [];
+    for (let i = 0; i < opts.tabs.length; i++) {
+      const tab = opts.tabs[i];
+      const panel = el('div', { class: 'modal-tab-panel' });
+      const btn = el('button', { class: 'modal-tab-btn', textContent: tab.label });
+      if (i === 0) {
+        btn.classList.add('active');
+        panel.classList.add('active');
+      }
+      btn.addEventListener('click', () => {
+        tabBar.querySelectorAll('.modal-tab-btn').forEach(b => b.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        panel.classList.add('active');
+      });
+      tabBar.appendChild(btn);
+      panels.push(panel);
+      tab.render(panel);
+    }
+    body.appendChild(tabBar);
+    for (const panel of panels) body.appendChild(panel);
+  } else if (opts.tabs && opts.tabs.length === 1) {
+    // Single tab: no tab bar, just render content directly into body
+    opts.tabs[0].render(body);
+  }
+
   // Notify extensions a popup was created
   bus.emit('popup:created', { element: modal, title: opts.title || '' });
 
@@ -94,6 +125,38 @@ export function openModal(opts = {}) {
   function onKeyDown(e) {
     // Let caller handle keys first (e.g. shortcut capture)
     if (opts.onKeyDown?.(e) === false) return;
+    // Tab switching via ArrowLeft/Right (only when tabs exist and not in input)
+    if (tabBar && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      const tag = document.activeElement?.tagName;
+      if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        const btns = [...tabBar.querySelectorAll('.modal-tab-btn')];
+        const activeIdx = btns.findIndex(b => b.classList.contains('active'));
+        const next = e.key === 'ArrowRight'
+          ? (activeIdx + 1) % btns.length
+          : (activeIdx - 1 + btns.length) % btns.length;
+        btns[next]?.click();
+      }
+    }
+    // PageUp/PageDown jumps between section headers
+    if (e.key === 'PageUp' || e.key === 'PageDown') {
+      const headers = [...modal.querySelectorAll('.settings-section-header')];
+      if (headers.length > 0) {
+        const tag = document.activeElement?.tagName;
+        if (tag !== 'SELECT') {
+          e.preventDefault();
+          const current = headers.indexOf(document.activeElement);
+          let target;
+          if (e.key === 'PageDown') {
+            target = current < 0 ? 0 : Math.min(current + 1, headers.length - 1);
+          } else {
+            target = current <= 0 ? 0 : current - 1;
+          }
+          headers[target]?.focus();
+          headers[target]?.scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }
     // Reset popup position (respects user-remapped shortcut)
     const combo = eventToCombo(e);
     if (combo && getShortcuts('ui.reset-popup-position').includes(combo)) {

@@ -78,6 +78,7 @@ export const INITIAL_DATA = {
     recent_colors: [],
     keyboard_shortcuts: {},
     saved_views: [],
+    user_extensions_dir: '',
     log_level: 'normal',
     log_dir: 'logs',
     version: DATA_VERSION,

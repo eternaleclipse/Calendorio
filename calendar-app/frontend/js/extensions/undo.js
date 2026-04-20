@@ -44,12 +44,12 @@ export function activate(calendar) {
   let activeGroup = null; // { description, timestamp, undos: [], redos: [] }
 
   calendar.on('undoGroup:begin', ({ description }) => {
-    activeGroup = { description, timestamp: Date.now(), undos: [], redos: [] };
+    activeGroup = { description, timestamp: Date.now(), undos: [], redos: [], deletedIds: [] };
   });
 
   calendar.on('undoGroup:end', () => {
     if (!activeGroup) return;
-    const { description, timestamp, undos, redos } = activeGroup;
+    const { description, timestamp, undos, redos, deletedIds } = activeGroup;
     activeGroup = null;
     if (undos.length === 0) return;
     pushUndo({
@@ -57,6 +57,7 @@ export function activate(calendar) {
       timestamp,
       undo: async () => { for (const fn of undos) await fn(); },
       redo: async () => { for (const fn of redos) await fn(); },
+      selectAfterUndo: deletedIds.length > 0 ? deletedIds : undefined,
     });
     redoStack.length = 0;
   });
@@ -121,6 +122,7 @@ export function activate(calendar) {
     if (activeGroup) {
       activeGroup.undos.push(() => calendar.restoreEvent(eventId));
       activeGroup.redos.push(() => calendar.deleteEvent(eventId));
+      activeGroup.deletedIds.push(eventId);
       return;
     }
     pushUndo({
@@ -283,13 +285,16 @@ export function activate(calendar) {
 
     calendar.emit('data:reload');
     if (entry.selectAfterUndo) {
-      // Navigate to the restored event's date and select it
+      // Re-select restored events (single ID or array of IDs)
+      const ids = Array.isArray(entry.selectAfterUndo) ? entry.selectAfterUndo : [entry.selectAfterUndo];
       const events = calendar.getState('events');
-      const restored = events.find(e => e.id === entry.selectAfterUndo);
-      if (restored?.start) {
-        calendar.emit('navigate', { date: new Date(restored.start) });
+      const first = events.find(e => ids.includes(e.id));
+      if (first?.start) {
+        calendar.emit('navigate', { date: new Date(first.start) });
       }
-      calendar.selectEvent(entry.selectAfterUndo);
+      for (const id of ids) {
+        calendar.selectEvent(id, { forceAdd: true });
+      }
     }
     calendar.showToast(
       `Undid "${entry.description}" (${undoStack.length} undo${undoStack.length !== 1 ? 's' : ''} left)`,

@@ -216,14 +216,22 @@ await calendar.reloadData();
 **Selection:**
 
 ```js
-calendar.selectEvent(id);                                  // select an event
+calendar.selectEvent(id);                                  // select an event (clears multi-selection)
 calendar.selectEvent(id, { recurrenceDate: '2026-04-18' }); // select a specific occurrence
+calendar.selectEvent(id, { addToMulti: true });            // toggle event in/out of multi-selection
+calendar.selectEvent(id, { forceAdd: true });              // add to multi-selection (never toggles off)
+calendar.selectEvent(id, { preserveMulti: true });         // set primary without changing multi-selection
 calendar.getSelectedEvent();                               // returns the selected event object or null
 calendar.getVisibleEventsSorted();                         // events in current view, sorted by day then time
 calendar.selectNextEvent();                                // move selection to next event
 calendar.selectPrevEvent();                                // move selection to previous event
 calendar.getMultiSelectedIds();                            // Set of multi-selected event IDs
+calendar.forEachSelected(fn, undoDescription);             // apply async fn(event) to each selected event
 ```
+
+`forEachSelected` is the standard way to make an operation multi-selection-aware.
+When 2+ events are selected it wraps in an undo group automatically.
+It does NOT reload data — call `reloadData()` after.
 
 **Dialogs and context menus:**
 

@@ -393,18 +393,31 @@ Uses the date format from Settings (date order + separator). Partial dates suppo
 Select multiple events and group them for bulk operations.
 
 **Multi-Select:**
-- `Ctrl+Click` individual events
-- Hold `Ctrl` + use arrow keys + press `Space` to add to selection **!not implemented yet!**
-- Right-click → "Group" (on PC) or "Group Items" button (on mobile)
+- `Ctrl+Click` individual events to toggle them in/out
+- `Alt+↓`/`Alt+↑` to hover over events without changing selection
+- `Alt+Space` to toggle the hovered event into/out of selection
+- `Alt+Shift+↓`/`Alt+Shift+↑` to extend selection to next/previous event
+- `Ctrl+Enter` (in search) to select all search results
+- Right-click a multi-selected event for bulk menu (Mass Edit, Duplicate All, Delete All)
+
+**All operations are multi-selection-aware:** when multiple events are selected, existing shortcuts (move, resize, delete, duplicate, toggle flags, drag) apply to ALL selected events at once. Undo reverses the entire batch.
 
 **Group Operations:**
-- Move entire group at once (preserves internal structure)
-- Duplicate, copy to tomorrow, save as template
-- Right-click grouped event → "Ungroup"
+- `Ctrl+G` to group selected events (linked via `group_event_id`)
+- Move/drag a grouped event and all siblings move together
+- Right-click grouped event → "Ungroup", or `Ctrl+Shift+G`
+
+**Mass Edit Dialog:**
+- Right-click multi-selection → "Mass Edit", or fire `event.mass-edit` from command palette
+- Shift time, move to calendar, toggle flags, override color, delete all
 
 | Shortcut | Action |
 |----------|--------|
-| — | Group selected events **!not implemented yet!** |
+| `Alt+↓` / `Alt+↑` | Hover next/prev event (preserve selection) |
+| `Alt+Space` | Toggle event in multi-selection |
+| `Alt+Shift+↓` / `Alt+Shift+↑` | Extend selection to next/prev |
+| `Ctrl+Enter` | Select all search results |
+| `Ctrl+G` | Group selected events |
 | `Ctrl+Shift+G` | Ungroup selected events |
 
 ---

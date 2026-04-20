@@ -421,9 +421,13 @@ All split operations are undo-able (wrapped in `beginUndoGroup / endUndoGroup`).
 - Extensions use `calendar.createLogger(name)` for scoped logging.
 - Settings: `log_level` and `log_dir` in `settings.json`, editable in Settings > Logging tab.
 
+## Multi-Selection
+
+42. **Multi-selection is first-class.** All event operations (delete, duplicate, quick-edit moves, toggle marks, drag) are multi-selection-aware via `calendar.forEachSelected()`. When 2+ events are selected, the operation applies to all and wraps in an undo group. Navigation uses file-manager semantics: `Alt+Arrow` hovers without selecting, `Alt+Space` toggles into selection, `Alt+Shift+Arrow` extends the selection. Right-click inside an existing multi-selection preserves it and shows bulk menu items (Mass Edit, Duplicate All, Delete All). `Ctrl+Enter` in search selects all results. A Mass Edit dialog provides shift-time, move-calendar, toggle-flags, and color-override in one batch.
+
 ## Event Mark Toggle Shortcuts
 
-43. **Keyboard shortcuts for event marks.** Four boolean event properties ("marks") can be toggled via keyboard shortcut, both when an event is selected and inside the event edit dialog.
+43. **Keyboard shortcuts for event marks.** Four boolean event properties ("marks") can be toggled via keyboard shortcut, both when an event is selected and inside the event edit dialog. When multiple events are selected, the toggle uses the primary event's state to determine the new value for all.
 
 | Shortcut | Mark | Ownership |
 |----------|------|-----------|

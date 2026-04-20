@@ -6,9 +6,163 @@
  */
 
 import { el } from '../util/dom.js';
-import { getDateFormat, formatDateByFormat, parseDateByFormat } from '../util/date.js';
+import { getDateFormat, formatDateByFormat, parseDateByFormat, toLocalISO } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { openModal } from '../components/modal.js';
+import { createColorPicker } from '../components/color-picker.js';
+
+function openMassEditDialog(calendar) {
+  const ids = [...calendar.getMultiSelectedIds()];
+  const count = ids.length;
+  const calendars = calendar.getState('calendars') || [];
+
+  const { modal, body, close } = openModal({
+    title: `Mass Edit (${count} events)`,
+    className: 'mass-edit-modal',
+  });
+
+  // ── Shift time ──
+  const shiftSign = el('select', {}, [
+    el('option', { value: '+', textContent: '+' }),
+    el('option', { value: '-', textContent: '-' }),
+  ]);
+  const shiftInput = el('input', {
+    type: 'text', placeholder: 'HH:MM', value: '',
+    autocomplete: 'off', style: { width: '80px' },
+  });
+  body.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Shift time' }),
+    el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } }, [shiftSign, shiftInput]),
+  ]));
+
+  // ── Move to calendar ──
+  const calSelect = el('select', {}, [
+    el('option', { value: '', textContent: '(no change)' }),
+    ...calendars.map(c => el('option', { value: c.id, textContent: c.name || c.path || c.id })),
+  ]);
+  body.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Move to calendar' }),
+    calSelect,
+  ]));
+
+  // ── Toggle flags ──
+  const flagDefs = [
+    { key: 'all_day', label: 'All-day' },
+    { key: 'is_break', label: 'Break' },
+    { key: 'uncertain', label: 'Uncertain' },
+    { key: 'background', label: 'Background' },
+  ];
+  const flagSelects = {};
+  const flagsRow = el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Toggle flags' }),
+  ]);
+  for (const { key, label } of flagDefs) {
+    const sel = el('select', {}, [
+      el('option', { value: '', textContent: 'No change' }),
+      el('option', { value: 'true', textContent: 'Set ON' }),
+      el('option', { value: 'false', textContent: 'Set OFF' }),
+    ]);
+    flagSelects[key] = sel;
+    flagsRow.appendChild(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' } }, [
+      el('span', { textContent: label, style: { minWidth: '80px' } }),
+      sel,
+    ]));
+  }
+  body.appendChild(flagsRow);
+
+  // ── Override color ──
+  let selectedColor = undefined; // undefined = no change
+  const colorGroup = el('div', { class: 'form-group' });
+  colorGroup.appendChild(el('label', { textContent: 'Override color' }));
+  const noChangeBtn = el('button', {
+    class: 'btn btn-sm active', textContent: 'No change', type: 'button',
+    onClick: () => { selectedColor = undefined; noChangeBtn.classList.add('active'); clearBtn.classList.remove('active'); },
+  });
+  const clearBtn = el('button', {
+    class: 'btn btn-sm', textContent: 'Clear (inherit)', type: 'button',
+    onClick: () => { selectedColor = null; clearBtn.classList.add('active'); noChangeBtn.classList.remove('active'); },
+  });
+  colorGroup.appendChild(el('div', { style: { display: 'flex', gap: '4px', marginBottom: '6px' } }, [noChangeBtn, clearBtn]));
+  const picker = createColorPicker({
+    currentColor: null,
+    allowInherit: false,
+    onChange: (color) => {
+      selectedColor = color;
+      noChangeBtn.classList.remove('active');
+      clearBtn.classList.remove('active');
+    },
+  });
+  colorGroup.appendChild(picker);
+  body.appendChild(colorGroup);
+
+  // ── Actions ──
+  modal.appendChild(el('div', { class: 'modal-actions' }, [
+    el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
+    el('button', { class: 'btn btn-danger', textContent: `Delete All (${count})`, onClick: handleDeleteAll }),
+    el('button', { class: 'btn btn-primary', textContent: 'Apply', onClick: handleApply }),
+  ]));
+
+  async function handleApply() {
+    const shiftMinutes = parseShiftTime(shiftSign.value, shiftInput.value);
+    const targetCalendar = calSelect.value || null;
+    const flags = {};
+    for (const { key } of flagDefs) {
+      const val = flagSelects[key].value;
+      if (val === 'true') flags[key] = true;
+      else if (val === 'false') flags[key] = false;
+    }
+
+    // Check if anything to do
+    if (shiftMinutes === 0 && !targetCalendar && Object.keys(flags).length === 0 && selectedColor === undefined) {
+      close();
+      return;
+    }
+
+    close();
+    await calendar.forEachSelected(async (event) => {
+      const changes = {};
+
+      if (shiftMinutes !== 0) {
+        const resolved = resolveTime(event);
+        changes.start = toLocalISO(new Date(resolved.start.getTime() + shiftMinutes * 60000));
+        changes.end = toLocalISO(new Date(resolved.end.getTime() + shiftMinutes * 60000));
+      }
+      if (targetCalendar) changes.calendar_id = targetCalendar;
+      if (selectedColor !== undefined) changes.color = selectedColor;
+      Object.assign(changes, flags);
+
+      if (Object.keys(changes).length > 0) {
+        await calendar.updateEvent(event.id, changes);
+      }
+    }, `Mass edit ${count} events`);
+    await calendar.reloadData();
+  }
+
+  async function handleDeleteAll() {
+    if (!confirm(`Permanently delete ${count} events?`)) return;
+    close();
+    await calendar.forEachSelected(async (event) => {
+      await calendar.deleteEvent(event.id);
+    }, `Delete ${count} events`);
+    calendar.selectEvent(null);
+    await calendar.reloadData();
+  }
+}
+
+function parseShiftTime(sign, value) {
+  if (!value.trim()) return 0;
+  const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) {
+    // Try plain minutes
+    const mins = parseInt(value.trim());
+    if (!isNaN(mins)) return sign === '-' ? -mins : mins;
+    return 0;
+  }
+  const hours = parseInt(match[1]);
+  const mins = parseInt(match[2]);
+  const total = hours * 60 + mins;
+  return sign === '-' ? -total : total;
+}
 
 function copyEventToDate(calendar, event) {
   const resolved = resolveTime(event);
@@ -102,21 +256,21 @@ export function activate(calendar) {
     name: 'Delete selected event', category: 'Event Actions',
     defaults: ['Delete', 'Backspace'],
     handler: async () => {
-      const event = calendar.getSelectedEvent();
-      if (!event) return;
+      const ids = [...calendar.getMultiSelectedIds()];
+      if (ids.length === 0) return;
       if (calendar.getSettings('confirm_delete', false)) {
-        if (!confirm(`Delete "${event.title || '(no title)'}"?`)) return;
+        const msg = ids.length === 1
+          ? `Delete "${calendar.getSelectedEvent()?.title || '(no title)'}"?`
+          : `Delete ${ids.length} events?`;
+        if (!confirm(msg)) return;
       }
       const sorted = calendar.getVisibleEventsSorted();
-      const idx = sorted.findIndex(e => e.id === event.id);
-      const nextEvent = sorted[idx + 1] || sorted[idx - 1] || null;
-      try {
+      const nextEvent = sorted.find(e => !ids.includes(e.id));
+      await calendar.forEachSelected(async (event) => {
         await calendar.deleteEvent(event.id);
-        await calendar.reloadData();
-        calendar.selectEvent(nextEvent ? nextEvent.id : null, { recurrenceDate: nextEvent?._recurrenceDate || null });
-      } catch (err) {
-        console.error('Delete failed:', err);
-      }
+      }, `Delete ${ids.length} events`);
+      await calendar.reloadData();
+      calendar.selectEvent(nextEvent?.id || null, { recurrenceDate: nextEvent?._recurrenceDate || null });
     },
   });
 
@@ -124,17 +278,16 @@ export function activate(calendar) {
     name: 'Duplicate selected event', category: 'Event Actions',
     defaults: ['Ctrl+d'],
     handler: async () => {
-      const event = calendar.getSelectedEvent();
-      if (!event) return;
+      const ids = [...calendar.getMultiSelectedIds()];
+      if (ids.length === 0) return;
       const suffix = calendar.getSettings('duplicate_suffix_copy', true) !== false ? ` ${calendar.getSettings('duplicate_suffix_text', '(copy)')}` : '';
-      const { id, created_at, updated_at, deleted_at, ...rest } = event;
-      try {
-        const dup = await calendar.addEvent({ ...rest, title: event.title + suffix });
-        await calendar.reloadData();
-        calendar.selectEvent(dup.id);
-      } catch (err) {
-        console.error('Duplicate failed:', err);
-      }
+      let lastDup = null;
+      await calendar.forEachSelected(async (event) => {
+        const { id, created_at, updated_at, deleted_at, ...rest } = event;
+        lastDup = await calendar.addEvent({ ...rest, title: (event.title || '') + suffix });
+      }, `Duplicate ${ids.length} events`);
+      await calendar.reloadData();
+      if (lastDup) calendar.selectEvent(lastDup.id);
     },
   });
 
@@ -170,12 +323,17 @@ export function activate(calendar) {
       const ids = [...calendar.getMultiSelectedIds()];
       if (ids.length < 2) return;
       const groupEventId = crypto.randomUUID();
+      calendar.beginUndoGroup(`Group ${ids.length} events`);
       try {
         for (const id of ids) {
           await calendar.updateEvent(id, { group_event_id: groupEventId });
         }
+        calendar.endUndoGroup();
         await calendar.reloadData();
-      } catch (err) { console.error('Group failed:', err); }
+      } catch (err) {
+        calendar.endUndoGroup();
+        console.error('Group failed:', err);
+      }
     },
   });
 
@@ -188,14 +346,32 @@ export function activate(calendar) {
       const selectedEvents = events.filter(e => multiSelectedIds.has(e.id));
       const groupIds = new Set(selectedEvents.map(e => e.group_event_id).filter(Boolean));
       if (groupIds.size === 0) return;
+      const toUngroup = events.filter(e => e.group_event_id && groupIds.has(e.group_event_id));
+      calendar.beginUndoGroup(`Ungroup ${toUngroup.length} events`);
       try {
-        for (const event of events) {
-          if (event.group_event_id && groupIds.has(event.group_event_id)) {
-            await calendar.updateEvent(event.id, { group_event_id: null });
-          }
+        for (const event of toUngroup) {
+          await calendar.updateEvent(event.id, { group_event_id: null });
         }
+        calendar.endUndoGroup();
         await calendar.reloadData();
-      } catch (err) { console.error('Ungroup failed:', err); }
+      } catch (err) {
+        calendar.endUndoGroup();
+        console.error('Ungroup failed:', err);
+      }
+    },
+  });
+
+  calendar.registerAction('event.mass-edit', {
+    name: 'Mass edit selected events', category: 'Event Actions',
+    description: 'Open bulk edit dialog for all multi-selected events',
+    defaults: [],
+    handler: () => {
+      const ids = calendar.getMultiSelectedIds();
+      if (ids.size < 2) {
+        calendar.showToast('Select multiple events first', { type: 'info', duration: 2000 });
+        return;
+      }
+      openMassEditDialog(calendar);
     },
   });
 }

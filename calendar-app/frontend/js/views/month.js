@@ -26,16 +26,9 @@ export function createMonthView(container, callbacks = {}) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  function render() {
-    clearChildren(container);
-    cellMap.clear();
+  // ── DOM builders ──────────────────────────────────────────────────────────
 
-    const anchorDate = get('currentDate');
-    currentMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
-
-    const weekStartDay = getSettings('week_start_day', 0);
-
-    // Mode toggle bar
+  function buildModeBar() {
     const toggleBar = el('div', { class: 'month-mode-bar' });
     const allBtn = el('button', {
       class: `btn month-mode-btn${mode === 'all' ? ' active' : ''}`,
@@ -49,8 +42,10 @@ export function createMonthView(container, callbacks = {}) {
     });
     toggleBar.appendChild(allBtn);
     toggleBar.appendChild(alldayBtn);
+    return toggleBar;
+  }
 
-    // Build the grid of weeks
+  function buildGrid(anchorDate, weekStartDay) {
     const gridStart = startOfWeek(currentMonth, weekStartDay);
     const lastDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
     const gridEndMin = startOfWeek(lastDay, weekStartDay);
@@ -114,8 +109,21 @@ export function createMonthView(container, callbacks = {}) {
       grid.appendChild(weekRow);
     }
 
-    container.appendChild(toggleBar);
-    container.appendChild(grid);
+    return grid;
+  }
+
+  // ── Lifecycle ─────────────────────────────────────────────────────────────
+
+  function render() {
+    clearChildren(container);
+    cellMap.clear();
+
+    const anchorDate = get('currentDate');
+    currentMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+    const weekStartDay = getSettings('week_start_day', 0);
+
+    container.appendChild(buildModeBar());
+    container.appendChild(buildGrid(anchorDate, weekStartDay));
     container.classList.add('month-view-container');
 
     populateEvents();
@@ -209,4 +217,3 @@ function formatShortTime(date) {
   const m = date.getMinutes();
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
-

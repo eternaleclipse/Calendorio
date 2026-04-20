@@ -341,12 +341,16 @@ Most user-facing features are already implemented as extensions. The core only h
 - views: the four built-in views (day, nday, week, month) are registered via the same `registerView` API extensions use, but their registration lives in core's view-manager.
 - gmail integration: naturally an extension ("just another calendar").
 
+**Auto-discovery.** Built-in extensions are auto-discovered from `frontend/js/extensions/`. Adding a new `.js` file is enough — no list to update. Load order is controlled by `EXTENSION_LOAD_ORDER` in `utils/consts.js`; only extensions that genuinely need to load early are listed (currently just `undo`). Everything else loads at default priority, sorted alphabetically.
+
 **Future: extension groups.** Once extension dependencies are implemented, a `core` meta-extension (no code, only dependencies) can ensure essential extensions always load together. A separate `base` group would cover optional features like templates or reminders.
+
+**Future: unified menu interface.** Multiple components (command palette, context menu, shortcuts dialog, trash dialog) independently implement keyboard-navigable lists (↑↓/Enter/Esc). A future session will extract a shared "navigable list" component as the common kernel, while preserving each consumer's unique behavior (fuzzy search, positioning, scope toggles, etc.).
 
 ## Local Calendars (Default Organization)
 
 31. **Local group default.** On first install, all users get a hardcoded "Local" group (`id: 'local-default'`).
-All new events default to the "Local" group. This prepares the calendar hierarchy for future external calendars
+All new events and new calendar groups default to the "Local" group as their parent. This prepares the calendar hierarchy for future external calendars
 (Gmail, Outlook, etc.) which will live under an "External" group. Users can create sub-calendars under "Local"
 (e.g., "Local/Work", "Local/Personal").
 

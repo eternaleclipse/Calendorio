@@ -351,9 +351,10 @@ calendar.registerView('my-view', (container, callbacks) => {
 
 ## Extension Loading
 
-- Loaded at startup in order, each with a fresh API object.
-- Built-in extensions always load (even if missing from the user's `extensions.json`), in the order defined in `BUILT_IN_EXTENSIONS`. User-added extensions are appended after.
-- If `activate()` throws, the error shows as a toast — other extensions keep loading.
+- Built-in extensions are **auto-discovered** from `frontend/js/extensions/` — adding a new `.js` file is enough, no list to update.
+- Load order is controlled by `EXTENSION_LOAD_ORDER` in `utils/consts.js`. Only extensions that genuinely need to load early are listed (currently just `undo`). Everything else loads at default priority, sorted alphabetically.
+- User-added extensions (paths starting with `./`, `../`, or absolute) from `extensions.json` are appended after built-ins.
+- Each extension gets a fresh API object. If `activate()` throws, the error shows as a toast — other extensions keep loading.
 - No required exports beyond `activate`; dependencies are declared in a manifest. **!not implemented yet!**
 
 ---

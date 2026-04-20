@@ -215,7 +215,7 @@ Currently supported views:
 
 **Local calendars**
 
-- Create multiple calendars (e.g., "Personal", "Work", "Health")
+- Create multiple calendars (e.g., "Personal", "Work", "Health"). New calendars are created under the root "Local" group by default.
 - Each calendar has its own default values (inherited from parent calendars if not set)
   - color
   - event duration (default: 60 min, set on the root "Local" calendar)

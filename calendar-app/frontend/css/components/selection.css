@@ -26,11 +26,18 @@
   pointer-events: none;
 }
 
-/* ── Primary occurrence of recurring event ── */
+/* ── Primary / focused event ── */
 
 .event-block.selected-primary {
   outline-width: 3px;
   box-shadow: 0 0 0 5px rgba(74, 158, 255, 0.5);
+}
+
+/* ── Focus cursor (hover navigation indicator) ── */
+
+.event-block.event-focus {
+  border-left: 3px solid var(--color-accent, #4a9eff);
+  margin-left: -3px;
 }
 
 .event-block.group-hover {

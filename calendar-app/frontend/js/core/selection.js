@@ -70,6 +70,7 @@ export function updateSelectionVisuals() {
   document.querySelectorAll('.event-block.selected').forEach(el => el.classList.remove('selected'));
   document.querySelectorAll('.event-block.multi-selected').forEach(el => el.classList.remove('multi-selected'));
   document.querySelectorAll('.event-block.selected-primary').forEach(el => el.classList.remove('selected-primary'));
+  document.querySelectorAll('.event-block.event-focus').forEach(el => el.classList.remove('event-focus'));
   for (const selId of multiSelectedIds) {
     const blocks = document.querySelectorAll(`.event-block[data-event-id="${selId}"]`);
     blocks.forEach(el => {
@@ -81,12 +82,19 @@ export function updateSelectionVisuals() {
   const primaryId = get('selectedEventId');
   const recurrenceDate = get('selectedRecurrenceDate');
 
-  // Mark the specific occurrence as primary (for recurring events)
-  if (primaryId && recurrenceDate) {
-    const primaryBlock = document.querySelector(
-      `.event-block[data-event-id="${primaryId}"][data-recurrence-date="${recurrenceDate}"]`
-    );
-    if (primaryBlock) primaryBlock.classList.add('selected-primary');
+  // Mark the focused/primary event (always visible, even during hover navigation)
+  if (primaryId) {
+    const selector = recurrenceDate
+      ? `.event-block[data-event-id="${primaryId}"][data-recurrence-date="${recurrenceDate}"]`
+      : `.event-block[data-event-id="${primaryId}"]`;
+    const primaryBlock = document.querySelector(selector);
+    if (primaryBlock) {
+      primaryBlock.classList.add('selected-primary');
+      // Add focus indicator when hovering outside the selection set
+      if (!multiSelectedIds.has(primaryId) || multiSelectedIds.size > 1) {
+        primaryBlock.classList.add('event-focus');
+      }
+    }
   }
 
   if (primaryId) {

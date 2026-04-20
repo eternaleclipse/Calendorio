@@ -85,7 +85,7 @@ async function loadAllExtensions() {
 function initBusHandlers() {
   bus.on('selection:restore', () => {
     const selId = get('selectedEventId');
-    if (selId) selectEvent(selId, { recurrenceDate: get('selectedRecurrenceDate') });
+    if (selId) selectEvent(selId, { preserveMulti: true, recurrenceDate: get('selectedRecurrenceDate') });
   });
 
   bus.on('softUndo:navigate', ({ date, view }) => {

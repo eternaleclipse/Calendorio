@@ -81,19 +81,3 @@ git commit -m "Session %d: %s"
 
 Where `%d` is the session number (provided by user), and `%s` is 1-5 words describing the feature.
 No multi-line commits. That's exactly the format.
-
-### 3. Regression Check
-
-Quick manual verification:
-
-- Create an event, edit it, delete it
-- Undo and redo
-- Switch between all 4 views (day, nday, week, month)
-- Open settings, shortcuts, trash, command palette
-- Check browser console for errors
-
-### 4. Cleanup
-
-- Remove any `console.log` debugging left behind
-- Remove commented-out exploration code
-- Final `git diff` review — read every changed line

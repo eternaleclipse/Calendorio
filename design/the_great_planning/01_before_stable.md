@@ -82,6 +82,7 @@ None.
 - Trash: open trash, press ↓ to focus first item, Enter to restore
 - Escape closes all of the above
 - No regressions in existing menu behavior (mouse still works, separators are skipped)
+- make sure you didn't skip any menu. Make sure all menus in the app were covered.
 
 ---
 

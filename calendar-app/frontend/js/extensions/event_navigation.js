@@ -82,4 +82,96 @@ export function activate(calendar) {
       }
     },
   });
+
+  // ── Multi-selection navigation ──
+
+  function findCurrentIndex(sorted) {
+    const currentId = calendar.getState('selectedEventId');
+    const currentRecDate = calendar.getState('selectedRecurrenceDate');
+    if (!currentId) return -1;
+    let idx = sorted.findIndex(e =>
+      e.id === currentId && (e._recurrenceDate || null) === (currentRecDate || null)
+    );
+    if (idx === -1) idx = sorted.findIndex(e => e.id === currentId);
+    return idx;
+  }
+
+  calendar.registerAction('event.multi-hover-next', {
+    name: 'Hover next event (preserve selection)', category: 'Multi-Selection',
+    defaults: ['Alt+ArrowDown'],
+    handler: () => {
+      const sorted = calendar.getVisibleEventsSorted();
+      if (sorted.length === 0) return;
+      const idx = findCurrentIndex(sorted);
+      if (idx === -1) {
+        const e = sorted[0];
+        calendar.selectEvent(e.id, { preserveMulti: true, recurrenceDate: e._recurrenceDate || null });
+      } else if (idx < sorted.length - 1) {
+        const next = sorted[idx + 1];
+        calendar.selectEvent(next.id, { preserveMulti: true, recurrenceDate: next._recurrenceDate || null });
+      }
+    },
+  });
+
+  calendar.registerAction('event.multi-hover-prev', {
+    name: 'Hover previous event (preserve selection)', category: 'Multi-Selection',
+    defaults: ['Alt+ArrowUp'],
+    handler: () => {
+      const sorted = calendar.getVisibleEventsSorted();
+      if (sorted.length === 0) return;
+      const idx = findCurrentIndex(sorted);
+      if (idx === -1) {
+        const e = sorted[sorted.length - 1];
+        calendar.selectEvent(e.id, { preserveMulti: true, recurrenceDate: e._recurrenceDate || null });
+      } else if (idx > 0) {
+        const prev = sorted[idx - 1];
+        calendar.selectEvent(prev.id, { preserveMulti: true, recurrenceDate: prev._recurrenceDate || null });
+      }
+    },
+  });
+
+  calendar.registerAction('event.multi-select-toggle', {
+    name: 'Toggle event in multi-selection', category: 'Multi-Selection',
+    defaults: ['Alt+Space'],
+    handler: () => {
+      const currentId = calendar.getState('selectedEventId');
+      if (!currentId) return;
+      const recurrenceDate = calendar.getState('selectedRecurrenceDate');
+      calendar.selectEvent(currentId, { addToMulti: true, recurrenceDate });
+    },
+  });
+
+  calendar.registerAction('event.multi-select-next', {
+    name: 'Extend selection to next event', category: 'Multi-Selection',
+    defaults: ['Alt+Shift+ArrowDown'],
+    handler: () => {
+      const sorted = calendar.getVisibleEventsSorted();
+      if (sorted.length === 0) return;
+      const idx = findCurrentIndex(sorted);
+      if (idx === -1) {
+        const e = sorted[0];
+        calendar.selectEvent(e.id, { forceAdd: true, recurrenceDate: e._recurrenceDate || null });
+      } else if (idx < sorted.length - 1) {
+        const next = sorted[idx + 1];
+        calendar.selectEvent(next.id, { forceAdd: true, recurrenceDate: next._recurrenceDate || null });
+      }
+    },
+  });
+
+  calendar.registerAction('event.multi-select-prev', {
+    name: 'Extend selection to previous event', category: 'Multi-Selection',
+    defaults: ['Alt+Shift+ArrowUp'],
+    handler: () => {
+      const sorted = calendar.getVisibleEventsSorted();
+      if (sorted.length === 0) return;
+      const idx = findCurrentIndex(sorted);
+      if (idx === -1) {
+        const e = sorted[sorted.length - 1];
+        calendar.selectEvent(e.id, { forceAdd: true, recurrenceDate: e._recurrenceDate || null });
+      } else if (idx > 0) {
+        const prev = sorted[idx - 1];
+        calendar.selectEvent(prev.id, { forceAdd: true, recurrenceDate: prev._recurrenceDate || null });
+      }
+    },
+  });
 }

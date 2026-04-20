@@ -31,8 +31,15 @@ export function getMultiSelectedIds() {
   return multiSelectedIds;
 }
 
-export function selectEvent(id, { addToMulti = false, recurrenceDate = null } = {}) {
-  if (addToMulti && id) {
+export function selectEvent(id, { addToMulti = false, forceAdd = false, preserveMulti = false, recurrenceDate = null } = {}) {
+  if (preserveMulti && id) {
+    // Set primary without touching multiSelectedIds (right-click, hover-navigate)
+    set('selectedEventId', id);
+  } else if (forceAdd && id) {
+    // Always add, never toggle (Alt+Shift+Arrow extend-selection)
+    multiSelectedIds.add(id);
+    set('selectedEventId', id);
+  } else if (addToMulti && id) {
     if (multiSelectedIds.has(id)) {
       multiSelectedIds.delete(id);
     } else {

@@ -128,6 +128,30 @@ export function createExtensionAPI(extensionName = '') {
     selectPrevEvent: () => selectPrevEvent(),
     getMultiSelectedIds: () => getMultiSelectedIds(),
 
+    /**
+     * Iterate over all multi-selected events, applying an async operation to each.
+     * Automatically wraps in an undo group when 2+ events are selected.
+     * Does NOT reload data — caller should call reloadData() after.
+     *
+     * @param {function(Object): Promise<void>} fn - operation to apply to each event
+     * @param {string} [undoDescription] - description for the undo group
+     */
+    forEachSelected: async (fn, undoDescription) => {
+      const ids = [...getMultiSelectedIds()];
+      if (ids.length === 0) return;
+      const events = stateGet('events') || [];
+      const useUndoGroup = ids.length > 1;
+      if (useUndoGroup) bus.emit('undoGroup:begin', { description: undoDescription || `Edit ${ids.length} events` });
+      try {
+        for (const id of ids) {
+          const event = events.find(e => e.id === id);
+          if (event) await fn(event);
+        }
+      } finally {
+        if (useUndoGroup) bus.emit('undoGroup:end', {});
+      }
+    },
+
     // ── Event dialog ──
     showEventDialog: (event, overrides, onSave) => showEventDialog(event, overrides, onSave),
 

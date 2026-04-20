@@ -1,14 +1,14 @@
 /**
  * Extension URL resolution.
  *
- * Reads extensions.json and resolves each entry to a file:// URL that the
- * renderer can dynamically import.
+ * Loading is dependency-driven: extensions.json specifies root extensions to
+ * load (typically just "meta_base"), and the dependency resolver pulls in
+ * everything they depend on recursively.
  *
- * Built-in extensions are auto-discovered from frontend/js/extensions/ and
- * always loaded (even if missing from extensions.json). Load order is
- * determined by dependency declarations and EXTENSION_LOAD_ORDER in consts.js.
+ * Built-in extensions are discovered from frontend/js/extensions/ to build
+ * a name→path index. Only extensions reachable from the roots are loaded.
  *
- * Entry formats:
+ * Entry formats in extensions.json:
  *   "name"         → built-in: <appDir>/frontend/js/extensions/<name>.js
  *   "./rel.js"     → user extension relative to dataDir
  *   "/abs/path.js" → absolute path
@@ -37,7 +37,7 @@ function discoverBuiltInExtensions(appDir) {
 
 /**
  * Sort extension names by EXTENSION_LOAD_ORDER priority.
- * Unknown extensions get EXTENSION_DEFAULT_PRIORITY and sort alphabetically among themselves.
+ * Used as tie-breaker in dependency resolution.
  */
 function sortByLoadOrder(names) {
   return [...names].sort((a, b) => {
@@ -64,60 +64,62 @@ function parseDependencies(absPath) {
 }
 
 /**
- * Resolve load order using dependency declarations.
- * Extensions with deps are topologically sorted; those without use priority order.
- * On cycle: logs a warning and falls back to priority order for stuck extensions.
+ * Resolve which extensions to load by walking the dependency tree from roots.
+ * Returns a topologically sorted list of extension names.
  *
- * @param {string[]} names - all built-in extension names
+ * @param {string[]} roots - extensions listed in extensions.json
+ * @param {Set<string>} available - set of all discovered built-in names
  * @param {string} appDir - app root directory
- * @returns {string[]} sorted extension names
+ * @returns {string[]} sorted extension names to load
  */
-function resolveDependencyOrder(names, appDir) {
+function resolveFromRoots(roots, available, appDir) {
   const extDir = path.join(appDir, 'frontend', 'js', 'extensions');
 
-  // Parse dependencies for all extensions
+  // Collect the full set of extensions to load (roots + all transitive deps)
+  const toLoad = new Set();
   const deps = new Map();
-  for (const name of names) {
+
+  function collect(name) {
+    if (toLoad.has(name)) return;
+    if (!available.has(name)) {
+      console.warn(`[extensions-loader] Extension "${name}" not found — skipping`);
+      return;
+    }
+    toLoad.add(name);
     const absPath = path.join(extDir, name + '.js');
-    deps.set(name, parseDependencies(absPath));
-  }
-
-  // Check if ANY extension declares dependencies
-  const hasDeps = [...deps.values()].some(d => d.length > 0);
-  if (!hasDeps) return sortByLoadOrder(names);
-
-  // Topological sort (Kahn's algorithm)
-  const nameSet = new Set(names);
-  const resolved = [];
-  const remaining = new Set(names);
-
-  // Warn about missing deps, treat them as satisfied
-  for (const [name, depList] of deps) {
+    const depList = parseDependencies(absPath);
+    deps.set(name, depList);
     for (const dep of depList) {
-      if (!nameSet.has(dep)) {
-        console.warn(`[extensions-loader] "${name}" depends on "${dep}" which does not exist — ignoring`);
-      }
+      collect(dep);
     }
   }
 
-  // Iteratively pull extensions whose deps are all resolved
+  for (const root of roots) {
+    if (available.has(root)) {
+      collect(root);
+    }
+    // Non-built-in roots (user extensions) are handled separately
+  }
+
+  // Topological sort (Kahn's algorithm)
+  const resolved = [];
+  const remaining = new Set(toLoad);
+
   while (remaining.size > 0) {
-    // Find all ready extensions (deps satisfied)
     const ready = [];
     for (const name of remaining) {
-      const unmet = deps.get(name).filter(d => nameSet.has(d) && remaining.has(d));
+      const unmet = (deps.get(name) || []).filter(d => remaining.has(d));
       if (unmet.length === 0) ready.push(name);
     }
 
     if (ready.length === 0) {
       // Cycle detected — append remaining in priority order
       const stuck = sortByLoadOrder([...remaining]);
-      console.warn(`[extensions-loader] Dependency cycle detected among: ${stuck.join(', ')}. Loading in priority order.`);
+      console.warn(`[extensions-loader] Dependency cycle among: ${stuck.join(', ')}. Loading in priority order.`);
       resolved.push(...stuck);
       break;
     }
 
-    // Sort ready extensions by priority (tie-break)
     const sorted = sortByLoadOrder(ready);
     for (const name of sorted) {
       resolved.push(name);
@@ -144,16 +146,18 @@ export function getExtensionUrls(dataDir, appDir) {
     console.warn('Could not read extensions.json:', e.message);
   }
 
-  // Auto-discover built-in extensions from the extensions directory.
-  const discovered = discoverBuiltInExtensions(appDir);
+  // Build index of available built-in extensions
+  const available = new Set(discoverBuiltInExtensions(appDir));
 
-  // Merge: all discovered built-ins + any user-added entries from extensions.json
+  // Separate user entries (paths) from built-in names
   const isUserEntry = e => e.startsWith('./') || e.startsWith('../') || path.isAbsolute(e);
   const userExtras = entries.filter(isUserEntry);
-  const allBuiltIn = new Set([...discovered, ...entries.filter(e => !isUserEntry(e))]);
+  const builtInRoots = entries.filter(e => !isUserEntry(e));
 
-  // Sort built-ins using dependency resolution, then append user extras
-  const sorted = resolveDependencyOrder([...allBuiltIn], appDir);
+  // Resolve built-in load set from roots via dependency tree
+  const sorted = resolveFromRoots(builtInRoots, available, appDir);
+
+  // Append user extensions after built-ins
   const final = [...sorted, ...userExtras];
 
   return final.map((entry) => {

@@ -373,6 +373,8 @@ function buildWeekItems(calendar, items, wkStart) {
 
 // ── Activate ───────────────────────────────────────────────────────────────
 
+export const dependencies = ['context_menu', 'undo'];
+
 export function activate(calendar) {
 
   // ── Shared event items builder (used by context menu and dialog hamburger) ──

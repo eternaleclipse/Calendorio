@@ -20,6 +20,8 @@ function computeOccurrenceTimes(event, recurrenceDate) {
   return { occStart, occEnd: new Date(occStart.getTime() + durationMs) };
 }
 
+export const dependencies = ['context_menu', 'undo'];
+
 export function activate(calendar) {
   calendar.on('contextMenu:opening', ({ context, event, recurrenceDate, recurrenceIndex, items }) => {
     // Only show for event context with a specific recurrence instance

@@ -80,7 +80,9 @@ function createWelcomeEvent() {
 // Everything else loads at default priority, sorted alphabetically.
 
 export const EXTENSION_LOAD_ORDER = {
-  undo: 10,   // must register bus listeners before other extensions emit data events
+  undo: 10,         // must register bus listeners before other extensions emit data events
+  context_menu: 20, // must load before extensions that listen to contextMenu:opening
+  meta_base: 200,   // loads after all individual extensions
 };
 
 export const EXTENSION_DEFAULT_PRIORITY = 100;
@@ -126,7 +128,7 @@ export function getSeedFiles() {
 
     'extensions.json': JSON.stringify({
       version: DATA_VERSION,
-      extensions: Object.keys(EXTENSION_LOAD_ORDER),
+      extensions: ['meta_base'],
     }, null, 2),
 
     'keyboard_shortcuts.json': JSON.stringify({ shortcuts: {}, version: DATA_VERSION }, null, 2),

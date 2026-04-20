@@ -49,7 +49,15 @@ contextBridge.exposeInMainWorld('storageBackend', {
   removeFileChangedListener,
 
   // Extension loading
-  getExtensionUrls: () => getExtensionUrls(dataDir, __dirname),
+  getExtensionUrls: () => {
+    // Read user_extensions_dir from settings (if it exists)
+    let userExtDir = '';
+    try {
+      const raw = readFile(dataDir, 'settings.json');
+      if (raw) userExtDir = JSON.parse(raw).user_extensions_dir || '';
+    } catch { /* ignore */ }
+    return getExtensionUrls(dataDir, __dirname, userExtDir);
+  },
 
   // Notifications
   notify,

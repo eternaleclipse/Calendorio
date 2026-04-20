@@ -8,7 +8,6 @@
 
 import { showShortcutsDialog } from '../components/shortcuts-dialog.js';
 import { showSettingsDialog } from '../components/settings-dialog.js';
-import { showTrashDialog } from '../components/trash-panel.js';
 import { resetModalPosition } from '../util/dom.js';
 
 export function activate(calendar) {
@@ -42,12 +41,6 @@ export function activate(calendar) {
     name: 'Settings', category: 'UI',
     defaults: ['Ctrl+,'],
     handler: () => showSettingsDialog(() => calendar.reloadData()),
-  });
-
-  calendar.registerAction('ui.trash', {
-    name: 'Open trash', category: 'UI',
-    defaults: [],
-    handler: () => showTrashDialog(() => calendar.reloadData()),
   });
 
   calendar.registerAction('ui.refresh', {

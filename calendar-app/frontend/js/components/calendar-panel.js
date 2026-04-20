@@ -1,6 +1,5 @@
 import { el, clearChildren } from '../util/dom.js';
 import { DEFAULT_COLOR } from '../util/color.js';
-import { showTrashDialog } from './trash-panel.js';
 import { showCalendarDialog } from './calendar-dialog.js';
 import { get, set, subscribe } from '../state.js';
 import { addCalendar, updateCalendar, toggleCalendarVisibility, load } from '../storage.js';
@@ -126,17 +125,6 @@ export function createCalendarPanel(container, onCalendarsChanged) {
       }
     }
 
-    const trashCount = (get('deletedEvents') || []).length + (get('deletedCalendars') || []).length;
-    const trashBtn = el('div', { class: 'calendar-panel-footer' }, [
-      el('button', {
-        class: 'btn trash-btn',
-        textContent: `Trash${trashCount > 0 ? ` (${trashCount})` : ''}`,
-        onClick: () => showTrashDialog(async () => {
-          await refresh();
-        }),
-      }),
-    ]);
-    wrapper.appendChild(trashBtn);
   }
 
   function renderTreeItems(list, nodes, depth, filterFn, onVisible) {
@@ -270,10 +258,6 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   }
 
   render();
-
-  // Re-render trash button text when deleted items change
-  subscribe('deletedEvents', render);
-  subscribe('deletedCalendars', render);
 
   return { update: render };
 }

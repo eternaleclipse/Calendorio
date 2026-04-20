@@ -24,5 +24,6 @@ export const dependencies = [
   'location_link',
   'reminders',
   'refresh_watcher',
+  'trash',
 ];
 export function activate() {}

@@ -1,19 +1,49 @@
 /**
- * Trash panel -- shows soft-deleted events and calendars with restore/purge actions.
+ * Trash extension — soft-deleted events and calendars with restore/purge.
+ *
+ * Registers the ui.trash action and listens to the trash:open bus event
+ * (emitted by the sidebar's trash button).
  */
 
 import { el, clearChildren } from '../util/dom.js';
-import { getContrastColor } from '../util/color.js';
-import { openModal } from './modal.js';
-import { createNavigableList } from './navigable-list.js';
-import { get, set, batchSet, resolveEventColor, getSettings } from '../state.js';
+import { openModal } from '../components/modal.js';
+import { createNavigableList } from '../components/navigable-list.js';
+import { get, set, batchSet, resolveEventColor } from '../state.js';
 import { restoreEvent, permanentlyDeleteEvent, restoreCalendar, load, saveDeletedCalendars, saveDeletedEvents } from '../storage.js';
 
-/**
- * Show the trash dialog.
- * @param {Function} onDone - called after restore/delete to refresh
- */
-export function showTrashDialog(onDone) {
+export const dependencies = ['undo'];
+
+export function activate(calendar) {
+  calendar.registerAction('ui.trash', {
+    name: 'Open trash', category: 'UI',
+    defaults: [],
+    handler: () => showTrashDialog(calendar),
+  });
+
+  // Own the sidebar trash button
+  const sidebar = document.getElementById('calendar-panel');
+  if (sidebar) {
+    const footer = el('div', { class: 'calendar-panel-footer' });
+    const btn = el('button', {
+      class: 'btn trash-btn',
+      onClick: () => showTrashDialog(calendar),
+    });
+
+    function updateCount() {
+      const count = (get('deletedEvents') || []).length + (get('deletedCalendars') || []).length;
+      btn.textContent = `Trash${count > 0 ? ` (${count})` : ''}`;
+    }
+
+    updateCount();
+    calendar.subscribe('deletedEvents', updateCount);
+    calendar.subscribe('deletedCalendars', updateCount);
+
+    footer.appendChild(btn);
+    sidebar.appendChild(footer);
+  }
+}
+
+function showTrashDialog(calendar) {
   let filterQuery = '';
   let navList;
 
@@ -43,7 +73,7 @@ export function showTrashDialog(onDone) {
   navList = createNavigableList({
     focusClass: 'trash-item-focused',
     scrollIntoView: true,
-    wrap: getSettings('menu_wrap_navigation', false),
+    wrap: calendar.getSettings('menu_wrap_navigation', false),
     onSelect(idx) {
       const rows = contentEl.querySelectorAll('.trash-item');
       rows[idx]?._onRestore?.();
@@ -94,18 +124,15 @@ export function showTrashDialog(onDone) {
       return;
     }
 
-    // Deleted calendars
     if (deletedCalendars.length > 0) {
       contentEl.appendChild(el('div', { class: 'trash-section-header', textContent: 'Calendars' }));
-      for (const calendar of deletedCalendars) {
-        contentEl.appendChild(renderCalendarItem(calendar));
+      for (const cal of deletedCalendars) {
+        contentEl.appendChild(renderCalendarItem(cal));
       }
     }
 
-    // Deleted events
     if (deletedEvents.length > 0) {
       contentEl.appendChild(el('div', { class: 'trash-section-header', textContent: 'Events' }));
-      // Sort by deletion date, newest first
       const sorted = [...deletedEvents].sort((a, b) =>
         new Date(b.deleted_at || 0) - new Date(a.deleted_at || 0)
       );
@@ -124,10 +151,7 @@ export function showTrashDialog(onDone) {
       : 'unknown';
 
     const row = el('div', { class: 'trash-item' }, [
-      el('div', {
-        class: 'trash-item-dot',
-        style: { backgroundColor: color },
-      }),
+      el('div', { class: 'trash-item-dot', style: { backgroundColor: color } }),
       el('div', { class: 'trash-item-info' }, [
         el('div', { class: 'trash-item-title', textContent: event.title || '(no title)' }),
         el('div', { class: 'trash-item-meta', textContent: `Deleted ${deletedAt}` }),
@@ -137,15 +161,12 @@ export function showTrashDialog(onDone) {
         el('span', { textContent: 'Del \u00d7' }),
       ]),
       el('button', {
-        class: 'btn',
-        textContent: 'Restore',
+        class: 'btn', textContent: 'Restore',
         style: { fontSize: 'var(--font-size-sm)', padding: '2px 8px' },
         onClick: () => handleRestoreEvent(event.id),
       }),
       el('button', {
-        class: 'btn btn-danger',
-        textContent: '\u00d7',
-        title: 'Permanently delete',
+        class: 'btn btn-danger', textContent: '\u00d7', title: 'Permanently delete',
         style: { fontSize: 'var(--font-size-sm)', padding: '2px 6px' },
         onClick: () => handlePermanentDeleteEvent(event.id),
       }),
@@ -155,18 +176,15 @@ export function showTrashDialog(onDone) {
     return row;
   }
 
-  function renderCalendarItem(calendar) {
-    const deletedAt = calendar.deleted_at
-      ? formatDeleteDate(new Date(calendar.deleted_at))
+  function renderCalendarItem(cal) {
+    const deletedAt = cal.deleted_at
+      ? formatDeleteDate(new Date(cal.deleted_at))
       : 'unknown';
 
     const row = el('div', { class: 'trash-item' }, [
-      el('div', {
-        class: 'trash-item-dot',
-        style: { backgroundColor: calendar.default_color || '#888' },
-      }),
+      el('div', { class: 'trash-item-dot', style: { backgroundColor: cal.default_color || '#888' } }),
       el('div', { class: 'trash-item-info' }, [
-        el('div', { class: 'trash-item-title', textContent: calendar.name }),
+        el('div', { class: 'trash-item-title', textContent: cal.name }),
         el('div', { class: 'trash-item-meta', textContent: `Calendar \u2022 Deleted ${deletedAt}` }),
       ]),
       el('div', { class: 'trash-item-hints' }, [
@@ -174,21 +192,18 @@ export function showTrashDialog(onDone) {
         el('span', { textContent: 'Del \u00d7' }),
       ]),
       el('button', {
-        class: 'btn',
-        textContent: 'Restore',
+        class: 'btn', textContent: 'Restore',
         style: { fontSize: 'var(--font-size-sm)', padding: '2px 8px' },
-        onClick: () => handleRestoreCalendar(calendar.id),
+        onClick: () => handleRestoreCalendar(cal.id),
       }),
       el('button', {
-        class: 'btn btn-danger',
-        textContent: '\u00d7',
-        title: 'Permanently delete',
+        class: 'btn btn-danger', textContent: '\u00d7', title: 'Permanently delete',
         style: { fontSize: 'var(--font-size-sm)', padding: '2px 6px' },
-        onClick: () => handlePermanentDeleteCalendar(calendar.id),
+        onClick: () => handlePermanentDeleteCalendar(cal.id),
       }),
     ]);
-    row._onRestore = () => handleRestoreCalendar(calendar.id);
-    row._onDelete = () => handlePermanentDeleteCalendar(calendar.id);
+    row._onRestore = () => handleRestoreCalendar(cal.id);
+    row._onDelete = () => handlePermanentDeleteCalendar(cal.id);
     return row;
   }
 
@@ -215,10 +230,8 @@ export function showTrashDialog(onDone) {
 
   async function handlePermanentDeleteCalendar(id) {
     try {
-      const deletedCalendars = get('deletedCalendars').filter(c => c.id !== id);
-      set('deletedCalendars', deletedCalendars);
-      const data = await load();
-      const filtered = data.deletedCalendars.filter(c => c.id !== id);
+      const filtered = get('deletedCalendars').filter(c => c.id !== id);
+      set('deletedCalendars', filtered);
       await saveDeletedCalendars(filtered);
       await refresh();
     } catch (err) { console.error('Failed to permanently delete calendar:', err); }
@@ -242,7 +255,6 @@ export function showTrashDialog(onDone) {
       deletedCalendars: data.deletedCalendars,
     });
     renderTrashItems();
-    onDone?.();
   }
 }
 

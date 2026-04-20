@@ -134,19 +134,19 @@
   text-align: center;
 }
 
-/* ── Collapsible section headers (settings dialog) ── */
+/* ── Collapsible sections (generic — used in settings, shortcuts, etc.) ── */
 
-.settings-section {
+.modal-section {
   margin-bottom: 4px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--color-border);
 }
 
-.settings-section:last-child {
+.modal-section:last-child {
   border-bottom: none;
 }
 
-.settings-section-header {
+.modal-section-header {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -163,24 +163,35 @@
   text-align: left;
 }
 
-.settings-section-header:focus-visible {
+.modal-section-header:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
-.settings-section-chevron {
+.modal-section-chevron {
   font-size: 10px;
   color: var(--color-text-muted);
   transition: transform 0.15s;
 }
 
-.settings-section-header.collapsed .settings-section-chevron {
+.modal-section-header.collapsed .modal-section-chevron {
   transform: rotate(-90deg);
 }
 
-.settings-section-content.collapsed {
+.modal-section-content.collapsed {
   display: none;
+}
+
+.modal-section-divider {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.form-group-disabled {
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 /* ── Modal actions (sticky footer) ── */

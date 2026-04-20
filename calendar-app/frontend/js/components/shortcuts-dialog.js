@@ -107,9 +107,12 @@ export function showShortcutsDialog(onClose) {
       if (filtered.length === 0) continue;
       totalVisible += filtered.length;
 
-      container.appendChild(el('div', { class: 'shortcuts-category' }, [
-        el('h3', {}, [highlightMatch(category, searchQuery)]),
-      ]));
+      // Collapsible section per category
+      const header = el('button', { class: 'modal-section-header', type: 'button' }, [
+        el('span', { class: 'modal-section-chevron', textContent: '\u25bc' }),
+        el('span', {}, [highlightMatch(category, searchQuery)]),
+      ]);
+      const content = el('div', { class: 'modal-section-content' });
 
       for (const action of filtered) {
         const row = el('div', { class: 'shortcut-row' });
@@ -177,11 +180,21 @@ export function showShortcutsDialog(onClose) {
           }));
         }
 
-        container.appendChild(row);
+        content.appendChild(row);
       }
+
+      header.addEventListener('click', () => {
+        header.classList.toggle('collapsed');
+        content.classList.toggle('collapsed');
+        // Refresh NavigableList with only visible rows
+        navList.setItems(container.querySelectorAll('.modal-section-content:not(.collapsed) .shortcut-row'));
+      });
+
+      const section = el('div', { class: 'modal-section' }, [header, content]);
+      container.appendChild(section);
     }
 
-    navList.setItems(container.querySelectorAll('.shortcut-row'));
+    navList.setItems(container.querySelectorAll('.modal-section-content:not(.collapsed) .shortcut-row'));
     noResults.style.display = totalVisible === 0 && searchQuery ? '' : 'none';
   }
 

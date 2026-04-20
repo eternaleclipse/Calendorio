@@ -140,17 +140,34 @@ export function openModal(opts = {}) {
     }
     // PageUp/PageDown jumps between section headers
     if (e.key === 'PageUp' || e.key === 'PageDown') {
-      const headers = [...modal.querySelectorAll('.settings-section-header')];
+      const headers = [...modal.querySelectorAll('.modal-section-header')];
       if (headers.length > 0) {
         const tag = document.activeElement?.tagName;
         if (tag !== 'SELECT') {
           e.preventDefault();
-          const current = headers.indexOf(document.activeElement);
+          const onHeader = headers.indexOf(document.activeElement);
+          // Find which section contains focus
+          const parentSection = document.activeElement?.closest?.('.modal-section');
+          const sections = [...modal.querySelectorAll('.modal-section')];
+          const inSectionIdx = sections.indexOf(parentSection);
+
           let target;
           if (e.key === 'PageDown') {
-            target = current < 0 ? 0 : Math.min(current + 1, headers.length - 1);
+            if (onHeader >= 0) {
+              // On a header → go to next header
+              target = Math.min(onHeader + 1, headers.length - 1);
+            } else {
+              // Inside a section → go to the NEXT section's header
+              target = inSectionIdx >= 0 ? Math.min(inSectionIdx + 1, headers.length - 1) : 0;
+            }
           } else {
-            target = current <= 0 ? 0 : current - 1;
+            if (onHeader >= 0) {
+              // On a header → go to previous header
+              target = Math.max(onHeader - 1, 0);
+            } else {
+              // Inside a section → go to THIS section's header
+              target = inSectionIdx >= 0 ? inSectionIdx : 0;
+            }
           }
           headers[target]?.focus();
           headers[target]?.scrollIntoView({ block: 'nearest' });

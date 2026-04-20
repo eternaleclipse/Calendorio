@@ -101,23 +101,46 @@ function renderField(field, value) {
     ]);
   }
 
-  return { element, getValue };
+  return { element, getValue, inputEl };
 }
 
 /**
  * Render a collapsible section with header and fields.
+ * Wires up `dependsOn` relationships: when a dependency field's value is falsy,
+ * the dependent field is visually dimmed and its input disabled.
  */
 function renderSection(sectionName, fields, settings, fieldRefs) {
-  const header = el('button', { class: 'settings-section-header', type: 'button' }, [
-    el('span', { class: 'settings-section-chevron', textContent: '\u25bc' }),
+  const header = el('button', { class: 'modal-section-header', type: 'button' }, [
+    el('span', { class: 'modal-section-chevron', textContent: '\u25bc' }),
     el('span', { textContent: sectionName }),
   ]);
-  const content = el('div', { class: 'settings-section-content' });
+  const content = el('div', { class: 'modal-section-content' });
+
+  // Track rendered elements for dependsOn wiring
+  const fieldElements = new Map(); // key -> { element, inputEl }
 
   for (const field of fields) {
-    const { element, getValue } = renderField(field, settings[field.key]);
+    const { element, getValue, inputEl } = renderField(field, settings[field.key]);
     content.appendChild(element);
     fieldRefs.set(field.key, getValue);
+    fieldElements.set(field.key, { element, inputEl });
+  }
+
+  // Wire up dependsOn: disable dependent fields when their dependency is falsy
+  for (const field of fields) {
+    if (!field.dependsOn) continue;
+    const dep = fieldElements.get(field.dependsOn);
+    const self = fieldElements.get(field.key);
+    if (!dep || !self) continue;
+
+    function updateDependency() {
+      const enabled = dep.inputEl.type === 'checkbox' ? dep.inputEl.checked : !!dep.inputEl.value;
+      self.element.classList.toggle('form-group-disabled', !enabled);
+      self.inputEl.disabled = !enabled;
+    }
+    dep.inputEl.addEventListener('change', updateDependency);
+    dep.inputEl.addEventListener('input', updateDependency);
+    updateDependency(); // set initial state
   }
 
   header.addEventListener('click', () => {
@@ -125,7 +148,7 @@ function renderSection(sectionName, fields, settings, fieldRefs) {
     content.classList.toggle('collapsed');
   });
 
-  return el('div', { class: 'settings-section' }, [header, content]);
+  return el('div', { class: 'modal-section' }, [header, content]);
 }
 
 /**
@@ -164,6 +187,10 @@ export function showSettingsDialog(onDone) {
     title: 'Settings',
     style: { width: '420px' },
     toggleAction: 'ui.settings',
+    searchable: {
+      placeholder: 'Filter settings\u2026 (Ctrl+F)',
+      onFilter(q) { filterSettings(modal, q); },
+    },
     tabs: [
       {
         label: 'General',
@@ -193,22 +220,26 @@ export function showSettingsDialog(onDone) {
   ]));
 
   async function handleSave() {
+    // Re-read current settings to preserve values not in the schema
+    // (saved_colors, keyboard_shortcuts, etc.) and extension settings
+    // that may have been written while the dialog was open.
     const updated = { ...getSettings() };
 
-    // Collect core settings
+    // Collect core settings from form
     for (const [key, getValue] of fieldRefs) {
       updated[key] = getValue();
     }
 
-    // Collect extension settings
+    // Merge extension settings from form ON TOP of current values
+    // (preserves keys set by setExtensionSetting while dialog was open)
     if (extFieldRefs.size > 0) {
-      if (!updated.extensions) updated.extensions = {};
+      const currentExt = getSettings()?.extensions || {};
+      updated.extensions = { ...currentExt };
       for (const [compositeKey, getValue] of extFieldRefs) {
         const dotIdx = compositeKey.indexOf('.');
         const extName = compositeKey.slice(0, dotIdx);
         const fieldKey = compositeKey.slice(dotIdx + 1);
-        if (!updated.extensions[extName]) updated.extensions[extName] = {};
-        updated.extensions[extName][fieldKey] = getValue();
+        updated.extensions[extName] = { ...(currentExt[extName] || {}), [fieldKey]: getValue() };
       }
     }
 
@@ -222,6 +253,71 @@ export function showSettingsDialog(onDone) {
     } catch (err) {
       console.error('Failed to save settings:', err);
     }
+  }
+}
+
+// ── Search/filter ───────────────────────────────────────────────────────────
+
+/**
+ * Filter settings by query — hides non-matching form groups, collapses empty
+ * sections, and switches to the tab containing matches.
+ */
+function filterSettings(modal, query) {
+  const panels = modal.querySelectorAll('.modal-tab-panel');
+  const tabBtns = modal.querySelectorAll('.modal-tab-btn');
+  let firstMatchPanel = -1;
+
+  panels.forEach((panel, panelIdx) => {
+    const sections = panel.querySelectorAll('.modal-section');
+    let panelHasMatch = false;
+
+    sections.forEach(section => {
+      const header = section.querySelector('.modal-section-header');
+      const content = section.querySelector('.modal-section-content');
+      if (!content) return;
+
+      // When filtering, expand all sections so we can search their contents
+      // (collapsed sections would hide matches otherwise)
+      if (query) {
+        header?.classList.remove('collapsed');
+        content.classList.remove('collapsed');
+      }
+
+      const groups = content.querySelectorAll('.form-group');
+      let sectionHasMatch = false;
+
+      groups.forEach(group => {
+        const label = group.textContent.toLowerCase();
+        const matches = !query || label.includes(query);
+        group.style.display = matches ? '' : 'none';
+        if (matches) sectionHasMatch = true;
+      });
+
+      // Hide sections with no matches; collapse them visually
+      section.style.display = sectionHasMatch ? '' : 'none';
+      if (sectionHasMatch) panelHasMatch = true;
+    });
+
+    // Track which tab has the first match
+    if (panelHasMatch && firstMatchPanel < 0) firstMatchPanel = panelIdx;
+  });
+
+  // Switch to the tab with matches (if current tab has none)
+  if (query && firstMatchPanel >= 0 && tabBtns.length > 0) {
+    const activeIdx = [...tabBtns].findIndex(b => b.classList.contains('active'));
+    const activePanel = panels[activeIdx];
+    const activeHasVisible = activePanel?.querySelector('.modal-section[style=""], .modal-section:not([style])');
+    if (!activeHasVisible) {
+      tabBtns[firstMatchPanel]?.click();
+    }
+  }
+
+  // When query is cleared, restore everything (show all, preserve user collapse state)
+  if (!query) {
+    panels.forEach(panel => {
+      panel.querySelectorAll('.modal-section').forEach(s => { s.style.display = ''; });
+      panel.querySelectorAll('.form-group').forEach(g => { g.style.display = ''; });
+    });
   }
 }
 
@@ -252,11 +348,11 @@ function renderExtensionsTab(panel, settings, extFieldRefs) {
   // Render extensions with settings
   for (const { ext, registration } of withSettings) {
     const extSettings = settings.extensions?.[ext.name] || {};
-    const header = el('button', { class: 'settings-section-header', type: 'button' }, [
-      el('span', { class: 'settings-section-chevron', textContent: '\u25bc' }),
+    const header = el('button', { class: 'modal-section-header', type: 'button' }, [
+      el('span', { class: 'modal-section-chevron', textContent: '\u25bc' }),
       el('span', { textContent: registration.displayName || ext.name }),
     ]);
-    const content = el('div', { class: 'settings-section-content' });
+    const content = el('div', { class: 'modal-section-content' });
 
     for (const field of registration.fields) {
       const value = extSettings[field.key] ?? field.default;
@@ -270,15 +366,13 @@ function renderExtensionsTab(panel, settings, extFieldRefs) {
       content.classList.toggle('collapsed');
     });
 
-    panel.appendChild(el('div', { class: 'settings-section' }, [header, content]));
+    panel.appendChild(el('div', { class: 'modal-section' }, [header, content]));
   }
 
   // Render extensions without settings as a simple list
   if (withoutSettings.length > 0) {
     if (withSettings.length > 0) {
-      panel.appendChild(el('div', {
-        style: { marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--color-border)' },
-      }));
+      panel.appendChild(el('div', { class: 'modal-section-divider' }));
     }
     const list = el('div', { class: 'extensions-list' });
     for (const ext of withoutSettings) {

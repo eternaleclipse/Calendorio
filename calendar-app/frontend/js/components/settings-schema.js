@@ -59,7 +59,7 @@ export const SETTINGS_SCHEMA = {
       { key: 'menu_wrap_navigation', label: 'Wrap around in menus (arrow keys cycle top \u2194 bottom)', type: 'checkbox' },
       { key: 'show_timezone_selector', label: 'Show timezone selector in event dialog', type: 'checkbox' },
       { key: 'duplicate_suffix_copy', label: 'Add suffix when duplicating events', type: 'checkbox' },
-      { key: 'duplicate_suffix_text', label: 'Duplicate suffix text', type: 'text', placeholder: '(copy)' },
+      { key: 'duplicate_suffix_text', label: 'Duplicate suffix text', type: 'text', placeholder: '(copy)', dependsOn: 'duplicate_suffix_copy' },
       { key: 'break_display', label: 'Break event display', type: 'select',
         options: [
           { value: 'title', label: 'Show event title on all segments' },

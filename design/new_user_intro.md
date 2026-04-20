@@ -419,14 +419,15 @@ A fuzzy-searchable list of all available actions. Useful for discovering actions
 ### Settings Dialog
 **Shortcut:** `Ctrl+,`
 
-Organized into tabs (General, Logging, Extensions) with collapsible sections within each tab. Extensions can register their own settings, which appear in the Extensions tab.
+Organized into tabs (General, Logging, Extensions) with collapsible sections within each tab. Searchable — type to filter settings by label. Extensions can register their own settings, which appear in the Extensions tab.
 
 | Shortcut | Action |
 |----------|--------|
+| `Ctrl+F` | Focus the filter input |
 | `Arrow Left/Right` | Switch between tabs |
 | `Page Up/Down` | Jump to previous/next section header |
 | `Enter` or `Space` | Toggle collapse on focused section header |
-| `Escape` | Close dialog |
+| `Escape` | Close dialog (or clear filter if active) |
 
 ### Dialog Management
 All popups are:

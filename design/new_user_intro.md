@@ -104,7 +104,7 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
   - **Right-click on empty space** (in time grid):
     - New event here
     - New all-day event
-  - New events default to the defined-by mode set in Settings (default: start+duration). They also inherit duration, color, and reminders from the selected calendar group's defaults. Changing the calendar group in the dialog updates these automatically — unless you've already manually edited them.
+  - New events default to the defined-by mode set in Settings (default: start+duration). They also inherit duration, color, and reminders from the selected calendar's defaults. Changing the calendar in the dialog updates these automatically — unless you've already manually edited them.
 - **Event Editing**:
   - With an event selected, **press `Enter` or `e`**.
   - **Left click on an event**.
@@ -215,7 +215,7 @@ Currently supported views:
 
 **Local calendars**
 
-- Create multiple calendars (e.g., "Personal", "Work", "Health"). New calendars are created under the root "Local" group by default.
+- Create multiple calendars (e.g., "Personal", "Work", "Health"). New calendars are created under the root "Local" calendar by default.
 - Each calendar has its own default values (inherited from parent calendars if not set)
   - color
   - event duration (default: 60 min, set on the root "Local" calendar)

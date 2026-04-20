@@ -144,7 +144,7 @@ Errors and crashes are always logged regardless of level (unless Off).
 **Hidden ≠ deleted.** Hidden-calendar events are fully functional — just not rendered in the grid. They can be navigated to, edited, and right-clicked from search results. Deleted events are in trash: read-only, no navigation, no context menu.
 
 **Recurring events in date range search.** Two modes (setting: `search_date_range_recurrence`):
-- `"each"` (default): expands recurring events into individual occurrences within the range. Uses `getExpandedEvents()` — a general form of `getVisibleEvents()` without the group-visibility filter. Each occurrence appears as a separate result with its own date and expanded title (e.g., "Lesson 5").
+- `"each"` (default): expands recurring events into individual occurrences within the range. Uses `getExpandedEvents()` — a general form of `getVisibleEvents()` without the calendar-visibility filter. Each occurrence appears as a separate result with its own date and expanded title (e.g., "Lesson 5").
 - `"base"`: checks only the parent event's start date. Faster but misses occurrences that fall in the range when the parent started outside it.
 - Trash/deleted events always use base mode (trash is for recovery, not browsing).
 

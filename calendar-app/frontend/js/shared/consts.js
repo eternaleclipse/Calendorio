@@ -10,11 +10,11 @@ export const APP_VERSION = '0.1.5';
 /** Data format version — bumped when the on-disk schema changes. */
 export const DATA_VERSION = 1;
 
-/** ID of the default "Local" group created on first install. */
-export const LOCAL_GROUP_ID = 'local-default';
+/** ID of the default "Local" calendar created on first install. */
+export const LOCAL_CALENDAR_ID = 'local-default';
 
-/** Display name / path of the default "Local" group. */
-export const LOCAL_GROUP_NAME = 'Local';
+/** Display name / path of the default "Local" calendar. */
+export const LOCAL_CALENDAR_NAME = 'Local';
 
 /**
  * Named constants for the event defined_by field
@@ -33,7 +33,7 @@ export const DEFINED_BY = Object.freeze({
  */
 export const DEFAULT_EVENT = Object.freeze({
   title:             '',
-  group_id:          LOCAL_GROUP_ID,
+  calendar_id:       LOCAL_CALENDAR_ID,
   start:             null,
   end:               null,
   duration_minutes:  null,

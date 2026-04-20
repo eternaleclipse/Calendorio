@@ -69,7 +69,7 @@ Additionally, pressing "ctrl+p" (common for "open-file") will act as "goto event
 - search in event title
 - search in event description
 - search in event date (both start and end date. The calculated values, i.e. those after taking duration into account)
-- search in event calendar name (i.e. the "calendar" the event belongs to).
+- search in event calendar name (i.e. the calendar the event belongs to).
 Only "title" is available by default.
 In the case where multiple results are found, they will be sorted by start-date.
 The closes start-date to `now()` will be in the middle, and will be defaultly selected. Future events below, Past events above.
@@ -80,7 +80,7 @@ The closes start-date to `now()` will be in the middle, and will be defaultly se
 ## UI UX - Generic
 
 7. **CTRL+Z.** Undo should be supported for all actions that change data.
-(create/edit/delete events and groups, move events, copy day/week, change colors, etc.).
+(create/edit/delete events and calendars, move events, copy day/week, change colors, etc.).
 - Setting option: The undo stack should (or shouldn't) persist across app restarts (e.g. stored in a JSON file alongside the data, such as `undo_stack.json`).
 - UI: Any undo (or redo) action should show a toast notification describing what was undone/redone, and how many steps are in the undo/redo stack. For example: "Undid 'Move event X' (3 undos left)".
 - UX: If the user requests "undo", and the latest action in the undo-stack is X minutes old (configurable in settings, default to 2), then the user will be prompted "are you sure you wish to undo [so and so]? That was done [X] minutes ago, at [yyyy-mm-dd hh:mm:ss]."
@@ -228,19 +228,19 @@ For example:
 - a "Work" calendar with its own color
 - a "kids" calendar with its own default color as well as a default notification of half an hour.
 This may be reflected as a folder hirarchy in the datastructure, but nontheless, in the interface, it should look "like" folders.
-E.g. having a "Health" group, "Health/Sport", "Health/Cooking", and "Kids".
+E.g. having a "Health" calendar, "Health/Sport", "Health/Cooking", and "Kids".
 
 Each calendar can be toggled shown/hidden.
-Using the example above, being able to toggle the "Health" group to `hidden` would hide all the events under "Health", "Health/Sport", and "Health/Cooking".
+Using the example above, being able to toggle the "Health" calendar to `hidden` would hide all the events under "Health", "Health/Sport", and "Health/Cooking".
 
 25. **Inheritance via null.**
 - `event.color = null` means "inherit from the calendar's default_color".
-- `event.reminders = null` means "inherit from group's default_reminders".
-Resolution: `event.color ?? group.default_color ?? fallbackColor`. This allows mass-changing colors/reminders by updating the group, automatically affecting all events that haven't explicitly overridden.
+- `event.reminders = null` means "inherit from calendar's default_reminders".
+Resolution: `event.color ?? calendar.default_color ?? fallbackColor`. This allows mass-changing colors/reminders by updating the calendar, automatically affecting all events that haven't explicitly overridden.
 
 ## Other
 
-26. **Recycle bin, not hard delete.** Deleted events and groups move to `data/deleted/` rather than being destroyed. Users can restore or permanently delete from a trash view.
+26. **Recycle bin, not hard delete.** Deleted events and calendars move to `data/deleted/` rather than being destroyed. Users can restore or permanently delete from a trash view.
 
 27. **No silent auto-refresh.** When the file watcher detects an external change (e.g. Syncthing updated a JSON file), the app shows a notification bar ("External changes detected -- Refresh"). The user decides when to reload. This avoids mid-edit confusion and leaves room for conflict resolution (like Jupyter's "choose disk or current state") in the future.
 
@@ -350,9 +350,9 @@ Most user-facing features are already implemented as extensions. The core only h
 
 ## Local Calendars (Default Organization)
 
-34. **Local group default.** On first install, all users get a hardcoded "Local" group (`id: 'local-default'`).
-All new events and new calendar groups default to the "Local" group as their parent. This prepares the calendar hierarchy for future external calendars
-(Gmail, Outlook, etc.) which will live under an "External" group. Users can create sub-calendars under "Local"
+34. **Local calendar default.** On first install, all users get a hardcoded "Local" calendar (`id: 'local-default'`).
+All new events and new calendars default to the "Local" calendar as their parent. This prepares the calendar hierarchy for future external calendars
+(Gmail, Outlook, etc.) which will live under an "External" calendar. Users can create sub-calendars under "Local"
 (e.g., "Local/Work", "Local/Personal").
 
 ## Location and Web Link
@@ -375,11 +375,11 @@ Extensions can parse and linkify these fields (e.g., turn URLs into clickable li
 Negative values are supported: `{ type: 'minutes_before', value: -30 }` fires 30 minutes after event starts.
 
 37. **Reminder inheritance.** `event.reminders` can be:
-- `null` — inherit from event's group default (`group.default_reminders`)
+- `null` — inherit from event's calendar default (`calendar.default_reminders`)
 - `[]` — no reminders for this event
-- `[...]` — explicit reminder list overriding the group default
+- `[...]` — explicit reminder list overriding the calendar default
 
-Resolution: `event.reminders ?? group.default_reminders ?? []`.
+Resolution: `event.reminders ?? calendar.default_reminders ?? []`.
 
 38. **Reminder notifications.** Reminders are checked every 30 seconds. When a reminder's fire time falls within
 the 30-second check window, an OS notification is sent (via `notify-send` on Linux, native API on other platforms).
@@ -450,7 +450,7 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 49. **Search date range recurrence mode.** Setting `search_date_range_recurrence` (default `"each"`) controls how recurring events interact with the date range filter. `"each"` expands recurring events into individual occurrences within the range — a daily event from 3 months ago with an occurrence today matches "today ± 1". `"base"` checks only the parent event's start date. Trash/deleted events always use base mode. The expansion uses `getExpandedEvents()` from `state.js`, a general form of `getVisibleEvents()` that accepts an `includeHidden` option.
 
-50. **Search includes hidden calendars.** Setting `search_include_hidden_calendars` (default `true`) controls whether events from hidden calendar groups appear in search results. Hidden-calendar results are fully interactive (navigate, edit, right-click) — hidden means "not rendered in the grid", not "inaccessible". They appear with reduced opacity in results. This is distinct from deleted events, which are read-only and in trash.
+50. **Search includes hidden calendars.** Setting `search_include_hidden_calendars` (default `true`) controls whether events from hidden calendars appear in search results. Hidden-calendar results are fully interactive (navigate, edit, right-click) — hidden means "not rendered in the grid", not "inaccessible". They appear with reduced opacity in results. This is distinct from deleted events, which are read-only and in trash.
 
 ## Undo
 
@@ -466,7 +466,7 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 ## Calendar Defaults
 
-54. **Default event duration lives on the Local calendar group.** The root "Local" group seeds with `default_duration_minutes: 60`. New calendars inherit duration from their parent via `resolveGroupDuration()`. No hardcoded 60-minute default in the settings dialog. The group dialog resolves the displayed duration from the parent hierarchy when the group itself has no override.
+54. **Default event duration lives on the Local calendar.** The root "Local" calendar seeds with `default_duration_minutes: 60`. New calendars inherit duration from their parent via `resolveCalendarDuration()`. No hardcoded 60-minute default in the settings dialog. The calendar dialog resolves the displayed duration from the parent hierarchy when the calendar itself has no override.
 
 ## Settings & Extension Settings
 

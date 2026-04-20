@@ -1,24 +1,24 @@
 import { el, clearChildren } from '../util/dom.js';
 import { DEFAULT_COLOR } from '../util/color.js';
 import { showTrashDialog } from './trash-panel.js';
-import { showGroupDialog } from './group-dialog.js';
+import { showCalendarDialog } from './calendar-dialog.js';
 import { get, set, subscribe } from '../state.js';
-import { addGroup, updateGroup, toggleGroupVisibility, load } from '../storage.js';
+import { addCalendar, updateCalendar, toggleCalendarVisibility, load } from '../storage.js';
 
 // ── Pure tree helpers (no closure state needed) ──────────────────────────────
 
-function buildTree(groups) {
+function buildTree(calendars) {
   const roots = [];
   const childMap = new Map();
 
-  for (const g of groups) {
-    if (!childMap.has(g.id)) childMap.set(g.id, []);
+  for (const c of calendars) {
+    if (!childMap.has(c.id)) childMap.set(c.id, []);
   }
-  for (const g of groups) {
-    if (g.parent_id && childMap.has(g.parent_id)) {
-      childMap.get(g.parent_id).push(g);
+  for (const c of calendars) {
+    if (c.parent_id && childMap.has(c.parent_id)) {
+      childMap.get(c.parent_id).push(c);
     } else {
-      roots.push(g);
+      roots.push(c);
     }
   }
 
@@ -27,15 +27,15 @@ function buildTree(groups) {
     children.sort((a, b) => a.sort_order - b.sort_order);
   }
 
-  function toNode(g) {
-    return { group: g, children: (childMap.get(g.id) || []).map(toNode) };
+  function toNode(c) {
+    return { calendar: c, children: (childMap.get(c.id) || []).map(toNode) };
   }
   return roots.map(toNode);
 }
 
 function matchesTree(node, q) {
-  if (node.group.name.toLowerCase().includes(q)) return true;
-  if (node.group.path && node.group.path.toLowerCase().includes(q)) return true;
+  if (node.calendar.name.toLowerCase().includes(q)) return true;
+  if (node.calendar.path && node.calendar.path.toLowerCase().includes(q)) return true;
   return node.children.some(child => matchesTree(child, q));
 }
 
@@ -51,17 +51,17 @@ function highlightName(text, q) {
   return frag;
 }
 
-// ── Group panel component ────────────────────────────────────────────────────
+// ── Calendar panel component ─────────────────────────────────────────────────
 
 /**
- * Render the group panel (sidebar) with group tree and visibility toggles.
+ * Render the calendar panel (sidebar) with calendar tree and visibility toggles.
  *
- * @param {HTMLElement} container - #group-panel
- * @param {Function} onGroupsChanged - called after add/edit/delete/toggle
+ * @param {HTMLElement} container - #calendar-panel
+ * @param {Function} onCalendarsChanged - called after add/edit/delete/toggle
  * @returns {{ update }}
  */
-export function createGroupPanel(container, onGroupsChanged) {
-  const wrapper = el('div', { class: 'group-panel-wrapper' });
+export function createCalendarPanel(container, onCalendarsChanged) {
+  const wrapper = el('div', { class: 'calendar-panel-wrapper' });
   container.appendChild(wrapper);
 
   let searchQuery = '';
@@ -69,19 +69,19 @@ export function createGroupPanel(container, onGroupsChanged) {
   function render() {
     clearChildren(wrapper);
 
-    const header = el('div', { class: 'group-panel-header' }, [
+    const header = el('div', { class: 'calendar-panel-header' }, [
       el('h3', { textContent: 'Calendars' }),
       el('button', {
         class: 'btn btn-icon',
         textContent: '+',
-        title: 'Add calendar group',
-        onClick: handleAddGroup,
+        title: 'Add calendar',
+        onClick: handleAddCalendar,
       }),
     ]);
     wrapper.appendChild(header);
 
-    const groups = get('groups');
-    if (groups.length > 3) {
+    const calendars = get('calendars');
+    if (calendars.length > 3) {
       const searchInput = el('input', {
         type: 'text',
         class: 'searchable-list-input',
@@ -105,15 +105,15 @@ export function createGroupPanel(container, onGroupsChanged) {
       wrapper.appendChild(searchInput);
     }
 
-    const listWrapper = el('div', { class: 'group-list-wrapper' });
+    const listWrapper = el('div', { class: 'calendar-list-wrapper' });
     wrapper.appendChild(listWrapper);
 
     renderList();
 
     function renderList() {
       clearChildren(listWrapper);
-      const tree = buildTree(groups);
-      const list = el('ul', { class: 'group-list' });
+      const tree = buildTree(calendars);
+      const list = el('ul', { class: 'calendar-list' });
       let visibleCount = 0;
       renderTreeItems(list, tree, 0, (node) => {
         if (!searchQuery) return true;
@@ -126,8 +126,8 @@ export function createGroupPanel(container, onGroupsChanged) {
       }
     }
 
-    const trashCount = (get('deletedEvents') || []).length + (get('deletedGroups') || []).length;
-    const trashBtn = el('div', { class: 'group-panel-footer' }, [
+    const trashCount = (get('deletedEvents') || []).length + (get('deletedCalendars') || []).length;
+    const trashBtn = el('div', { class: 'calendar-panel-footer' }, [
       el('button', {
         class: 'btn trash-btn',
         textContent: `Trash${trashCount > 0 ? ` (${trashCount})` : ''}`,
@@ -142,32 +142,32 @@ export function createGroupPanel(container, onGroupsChanged) {
   function renderTreeItems(list, nodes, depth, filterFn, onVisible) {
     for (const node of nodes) {
       if (filterFn && !filterFn(node)) continue;
-      const g = node.group;
+      const cal = node.calendar;
 
-      const nameSpan = el('span', { class: 'group-name', onClick: () => showGroupDialog(g, refresh) });
-      nameSpan.appendChild(highlightName(g.name, searchQuery));
+      const nameSpan = el('span', { class: 'calendar-name', onClick: () => showCalendarDialog(cal, refresh) });
+      nameSpan.appendChild(highlightName(cal.name, searchQuery));
 
       const item = el('li', {
-        class: ['group-item', `depth-${depth}`, !g.visible ? 'hidden-group' : ''].filter(Boolean).join(' '),
+        class: ['calendar-item', `depth-${depth}`, !cal.visible ? 'hidden-calendar' : ''].filter(Boolean).join(' '),
       }, [
         el('div', {
-          class: 'group-color-dot',
-          style: { backgroundColor: g.default_color, cursor: 'pointer' },
+          class: 'calendar-color-dot',
+          style: { backgroundColor: cal.default_color, cursor: 'pointer' },
           title: 'Change color',
-          onClick: (e) => { e.stopPropagation(); handleChangeColor(g, e.target); },
+          onClick: (e) => { e.stopPropagation(); handleChangeColor(cal, e.target); },
         }),
         nameSpan,
         el('button', {
-          class: 'group-edit-btn',
+          class: 'calendar-edit-btn',
           textContent: '\u2699',
-          title: 'Edit group',
-          onClick: (e) => { e.stopPropagation(); showGroupDialog(g, refresh); },
+          title: 'Edit calendar',
+          onClick: (e) => { e.stopPropagation(); showCalendarDialog(cal, refresh); },
         }),
         el('button', {
-          class: 'group-visibility-btn',
-          textContent: g.visible ? '\u{1F441}' : '\u{1F441}\u{200D}\u{1F5E8}',
-          title: g.visible ? 'Hide' : 'Show',
-          onClick: () => handleToggleVisibility(g),
+          class: 'calendar-visibility-btn',
+          textContent: cal.visible ? '\u{1F441}' : '\u{1F441}\u{200D}\u{1F5E8}',
+          title: cal.visible ? 'Hide' : 'Show',
+          onClick: () => handleToggleVisibility(cal),
         }),
       ]);
       list.appendChild(item);
@@ -179,17 +179,17 @@ export function createGroupPanel(container, onGroupsChanged) {
     }
   }
 
-  function handleAddGroup() {
-    const list = container.querySelector('.group-list') || container;
-    const existing = container.querySelector('.group-inline-input');
+  function handleAddCalendar() {
+    const list = container.querySelector('.calendar-list') || container;
+    const existing = container.querySelector('.calendar-inline-input');
     if (existing) { existing.querySelector('input')?.focus(); return; }
 
-    const row = el('li', { class: 'group-item group-inline-input' }, [
-      el('div', { class: 'group-color-dot', style: { backgroundColor: DEFAULT_COLOR } }),
+    const row = el('li', { class: 'calendar-item calendar-inline-input' }, [
+      el('div', { class: 'calendar-color-dot', style: { backgroundColor: DEFAULT_COLOR } }),
     ]);
     const input = el('input', {
       type: 'text',
-      placeholder: 'Group name...',
+      placeholder: 'Calendar name...',
       style: { flex: '1', padding: '2px 6px', background: 'var(--color-bg)', color: 'var(--color-text)', border: '1px solid var(--color-accent)', borderRadius: 'var(--radius-sm)', fontSize: 'var(--font-size-sm)', outline: 'none' },
     });
     row.appendChild(input);
@@ -201,10 +201,10 @@ export function createGroupPanel(container, onGroupsChanged) {
       cleanup();
       if (!name) return;
       try {
-        await addGroup({ name });
+        await addCalendar({ name });
         await refresh();
       } catch (err) {
-        console.error('Failed to add group:', err);
+        console.error('Failed to add calendar:', err);
       }
     }
 
@@ -228,10 +228,10 @@ export function createGroupPanel(container, onGroupsChanged) {
     input.addEventListener('blur', onBlur);
   }
 
-  function handleChangeColor(group, dotEl) {
+  function handleChangeColor(cal, dotEl) {
     const picker = el('input', {
       type: 'color',
-      value: group.default_color || DEFAULT_COLOR,
+      value: cal.default_color || DEFAULT_COLOR,
       style: { position: 'absolute', opacity: '0', pointerEvents: 'none' },
     });
     container.appendChild(picker);
@@ -240,10 +240,10 @@ export function createGroupPanel(container, onGroupsChanged) {
     });
     picker.addEventListener('change', async () => {
       try {
-        await updateGroup(group.id, { default_color: picker.value });
+        await updateCalendar(cal.id, { default_color: picker.value });
         await refresh();
       } catch (err) {
-        console.error('Failed to change group color:', err);
+        console.error('Failed to change calendar color:', err);
       }
       picker.remove();
     });
@@ -253,9 +253,9 @@ export function createGroupPanel(container, onGroupsChanged) {
     picker.click();
   }
 
-  async function handleToggleVisibility(group) {
+  async function handleToggleVisibility(cal) {
     try {
-      await toggleGroupVisibility(group.id, !group.visible);
+      await toggleCalendarVisibility(cal.id, !cal.visible);
       await refresh();
     } catch (err) {
       console.error('Failed to toggle visibility:', err);
@@ -264,16 +264,16 @@ export function createGroupPanel(container, onGroupsChanged) {
 
   async function refresh() {
     const data = await load();
-    set('groups', data.groups);
+    set('calendars', data.calendars);
     render();
-    onGroupsChanged?.();
+    onCalendarsChanged?.();
   }
 
   render();
 
   // Re-render trash button text when deleted items change
   subscribe('deletedEvents', render);
-  subscribe('deletedGroups', render);
+  subscribe('deletedCalendars', render);
 
   return { update: render };
 }

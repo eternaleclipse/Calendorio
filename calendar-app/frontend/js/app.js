@@ -6,7 +6,7 @@ import { showToast } from './util/toast.js';
 import { log, initLogger, setupBusLogging, captureGlobalErrors } from './util/logger.js';
 import { APP_VERSION } from './consts.js';
 import { createHeaderBar } from './components/header-bar.js';
-import { createGroupPanel } from './components/group-panel.js';
+import { createCalendarPanel } from './components/calendar-panel.js';
 import { renderView, refreshView, setHeaderBar } from './core/view-manager.js';
 
 import { selectEvent } from './core/selection.js';
@@ -21,17 +21,17 @@ async function reloadAndRefresh() {
   const data = await load();
   batchSet({
     events: data.events,
-    groups: data.groups,
+    calendars: data.calendars,
     settings: data.settings,
     deletedEvents: data.deletedEvents,
-    deletedGroups: data.deletedGroups,
+    deletedCalendars: data.deletedCalendars,
   });
   bus.emit('data:reloaded', {
     events: data.events,
-    groups: data.groups,
+    calendars: data.calendars,
     settings: data.settings,
     deletedEvents: data.deletedEvents,
-    deletedGroups: data.deletedGroups,
+    deletedCalendars: data.deletedCalendars,
   });
 }
 
@@ -40,7 +40,7 @@ function doRenderView() {
 }
 
 function toggleSidebar() {
-  const sidebar = document.getElementById('group-panel');
+  const sidebar = document.getElementById('calendar-panel');
   if (window.innerWidth <= 768) {
     sidebar.classList.toggle('open');
   } else {
@@ -111,13 +111,13 @@ function initBusHandlers() {
   // External data reload request (e.g. from undo extension)
   bus.on('data:reload', () => reloadAndRefresh());
 
-  // Automatically refresh when events/groups change (loads from disk to ensure consistency)
+  // Automatically refresh when events/calendars change (loads from disk to ensure consistency)
   bus.on('event:created', () => reloadAndRefresh());
   bus.on('event:updated', () => reloadAndRefresh());
   bus.on('event:deleted', () => reloadAndRefresh());
-  bus.on('group:created', () => reloadAndRefresh());
-  bus.on('group:updated', () => reloadAndRefresh());
-  bus.on('group:deleted', () => reloadAndRefresh());
+  bus.on('calendar:created', () => reloadAndRefresh());
+  bus.on('calendar:updated', () => reloadAndRefresh());
+  bus.on('calendar:deleted', () => reloadAndRefresh());
 
   // refresh_watcher extension emits this after user clicks Refresh
   bus.on('navigate:refresh', () => doRenderView());
@@ -127,8 +127,8 @@ function initBusHandlers() {
 
 function initSubscriptions() {
   subscribe('events', () => refreshView());
-  subscribe('groups', () => {
-    // group panel re-renders itself via its own subscription; just refresh calendar
+  subscribe('calendars', () => {
+    // calendar panel re-renders itself via its own subscription; just refresh calendar
     refreshView();
   });
 
@@ -170,17 +170,17 @@ async function init() {
   // this sets the correct level for the renderer side)
   initLogger(s);
   log.info(`Calendorio v${APP_VERSION} starting — platform: ${platform}`);
-  log.info(`Data loaded: ${data.events.length} events, ${data.groups.length} groups`);
+  log.info(`Data loaded: ${data.events.length} events, ${data.calendars.length} calendars`);
 
   const restoredView = s.save_last_view && s.last_view ? s.last_view : (s.default_view || 'week');
   const restoredDate = s.save_last_date && s.last_date ? new Date(s.last_date) : new Date();
 
   batchSet({
     events: data.events,
-    groups: data.groups,
+    calendars: data.calendars,
     settings: s,
     deletedEvents: data.deletedEvents,
-    deletedGroups: data.deletedGroups,
+    deletedCalendars: data.deletedCalendars,
     currentView: restoredView,
     currentDate: restoredDate,
     selectedEventId: null,
@@ -214,9 +214,9 @@ async function init() {
   setHeaderBar(headerBar);
   setHeaderBarForExtensions(headerBar);
 
-  // Group panel (search panel is prepended by search_panel extension above this)
-  const sidebarEl = document.getElementById('group-panel');
-  createGroupPanel(sidebarEl, () => refreshView());
+  // Calendar panel (search panel is prepended by search_panel extension above this)
+  const sidebarEl = document.getElementById('calendar-panel');
+  createCalendarPanel(sidebarEl, () => refreshView());
 
   initBusHandlers();
 

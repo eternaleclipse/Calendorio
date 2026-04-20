@@ -6,15 +6,15 @@ Reads and writes the same JSON files as the Electron GUI. No server needed.
 Uses advisory file locking to coordinate with the GUI.
 
 Config:  ~/.config/calendorio/config.json  (data_dir, default_timezone)
-Data:    <data_dir>/events.json, groups.json, settings.json, deleted/
+Data:    <data_dir>/events.json, calendars.json, settings.json, deleted/
 
 Usage:
-    calendorio list [--from DATE] [--to DATE] [--group NAME]
-    calendorio add TITLE --start DATETIME [--end DATETIME | --duration MINUTES] [--group NAME]
+    calendorio list [--from DATE] [--to DATE] [--calendar NAME]
+    calendorio add TITLE --start DATETIME [--end DATETIME | --duration MINUTES] [--calendar NAME]
     calendorio edit ID [--title TITLE] [--start DATETIME] [--end DATETIME] [...]
     calendorio delete ID
     calendorio restore ID
-    calendorio groups [list | add NAME | edit ID | delete ID]
+    calendorio calendars [list | add NAME | edit ID | delete ID]
     calendorio settings [show | set KEY VALUE]
     calendorio trash [list | empty | restore ID]
     calendorio config [show | set KEY VALUE]
@@ -125,19 +125,19 @@ class CalendarData:
     def save_deleted_events(self, events):
         write_json_atomic(self._path("deleted/events.json"), {"events": events, "version": 1})
 
-    # -- Groups --
+    # -- Calendars --
 
-    def load_groups(self):
-        return read_json(self._path("groups.json")).get("groups", [])
+    def load_calendars(self):
+        return read_json(self._path("calendars.json")).get("calendars", [])
 
-    def save_groups(self, groups):
-        write_json_atomic(self._path("groups.json"), {"groups": groups, "version": 1})
+    def save_calendars(self, calendars):
+        write_json_atomic(self._path("calendars.json"), {"calendars": calendars, "version": 1})
 
-    def load_deleted_groups(self):
-        return read_json(self._path("deleted/groups.json")).get("groups", [])
+    def load_deleted_calendars(self):
+        return read_json(self._path("deleted/calendars.json")).get("calendars", [])
 
-    def save_deleted_groups(self, groups):
-        write_json_atomic(self._path("deleted/groups.json"), {"groups": groups, "version": 1})
+    def save_deleted_calendars(self, calendars):
+        write_json_atomic(self._path("deleted/calendars.json"), {"calendars": calendars, "version": 1})
 
     # -- Settings --
 
@@ -151,28 +151,28 @@ class CalendarData:
 
     # -- Helpers --
 
-    def find_group_by_name(self, name):
-        """Find a group by name (case-insensitive)."""
-        for g in self.load_groups():
-            if g["name"].lower() == name.lower():
-                return g
+    def find_calendar_by_name(self, name):
+        """Find a calendar by name (case-insensitive)."""
+        for c in self.load_calendars():
+            if c["name"].lower() == name.lower():
+                return c
         return None
 
 
 # ── Formatters ──
 
-def format_event_short(event, groups=None):
+def format_event_short(event, calendars=None):
     """One-line event summary."""
     title = event.get("title") or "(no title)"
     start = event.get("start", "?")[:16].replace("T", " ")
     end = event.get("end", "?")[:16].replace("T", " ")
-    group_name = ""
-    if groups and event.get("group_id"):
-        g = next((g for g in groups if g["id"] == event["group_id"]), None)
-        if g:
-            group_name = f" [{g['name']}]"
+    calendar_name = ""
+    if calendars and event.get("calendar_id"):
+        cal = next((c for c in calendars if c["id"] == event["calendar_id"]), None)
+        if cal:
+            calendar_name = f" [{cal['name']}]"
     all_day = " (all-day)" if event.get("all_day") else ""
-    return f"{event['id'][:8]}  {start} - {end}{all_day}  {title}{group_name}"
+    return f"{event['id'][:8]}  {start} - {end}{all_day}  {title}{calendar_name}"
 
 
 def parse_datetime(s):
@@ -193,9 +193,9 @@ def to_local_iso(dt):
 # ── Commands ──
 
 def cmd_list(args, data):
-    """List events, optionally filtered by date range and group."""
+    """List events, optionally filtered by date range and calendar."""
     events = data.load_events()
-    groups = data.load_groups()
+    calendars = data.load_calendars()
 
     # Filter by date range
     if args.from_date:
@@ -205,13 +205,13 @@ def cmd_list(args, data):
         end = parse_datetime(args.to_date)
         events = [e for e in events if e.get("start") and datetime.fromisoformat(e["start"]) <= end]
 
-    # Filter by group
-    if args.group:
-        group = data.find_group_by_name(args.group)
-        if not group:
-            print(f"Group not found: {args.group}", file=sys.stderr)
+    # Filter by calendar
+    if args.calendar:
+        cal = data.find_calendar_by_name(args.calendar)
+        if not cal:
+            print(f"Calendar not found: {args.calendar}", file=sys.stderr)
             return 1
-        events = [e for e in events if e.get("group_id") == group["id"]]
+        events = [e for e in events if e.get("calendar_id") == cal["id"]]
 
     # Sort by start time
     events.sort(key=lambda e: e.get("start") or "")
@@ -221,7 +221,7 @@ def cmd_list(args, data):
         return 0
 
     for event in events:
-        print(format_event_short(event, groups))
+        print(format_event_short(event, calendars))
     return 0
 
 
@@ -245,19 +245,19 @@ def cmd_add(args, data):
         duration = 60
         end = start + timedelta(minutes=60)
 
-    group_id = None
-    if args.group:
-        group = data.find_group_by_name(args.group)
-        if not group:
-            print(f"Group not found: {args.group}", file=sys.stderr)
+    calendar_id = None
+    if args.calendar:
+        cal = data.find_calendar_by_name(args.calendar)
+        if not cal:
+            print(f"Calendar not found: {args.calendar}", file=sys.stderr)
             return 1
-        group_id = group["id"]
+        calendar_id = cal["id"]
 
     now = now_iso()
     event = {
         "id": generate_id(),
         "title": args.title,
-        "group_id": group_id,
+        "calendar_id": calendar_id,
         "start": to_local_iso(start),
         "end": to_local_iso(end),
         "duration_minutes": duration,
@@ -312,12 +312,12 @@ def cmd_edit(args, data):
     if args.duration is not None:
         event["duration_minutes"] = args.duration
         changed = True
-    if args.group is not None:
-        group = data.find_group_by_name(args.group)
-        if not group:
-            print(f"Group not found: {args.group}", file=sys.stderr)
+    if args.calendar is not None:
+        cal = data.find_calendar_by_name(args.calendar)
+        if not cal:
+            print(f"Calendar not found: {args.calendar}", file=sys.stderr)
             return 1
-        event["group_id"] = group["id"]
+        event["calendar_id"] = cal["id"]
         changed = True
     if args.description is not None:
         event["description"] = args.description
@@ -383,55 +383,55 @@ def cmd_restore(args, data):
     return 0
 
 
-def cmd_groups(args, data):
-    """List, add, edit, or delete groups."""
-    sub = args.groups_action or "list"
+def cmd_calendars(args, data):
+    """List, add, edit, or delete calendars."""
+    sub = args.calendars_action or "list"
 
     if sub == "list":
-        groups = data.load_groups()
-        if not groups:
-            print("No groups.")
+        calendars = data.load_calendars()
+        if not calendars:
+            print("No calendars.")
             return 0
-        for g in sorted(groups, key=lambda x: x.get("sort_order", 0)):
-            vis = "visible" if g.get("visible", True) else "hidden"
-            print(f"  {g['id'][:8]}  {g.get('path') or g['name']}  ({vis})  {g.get('default_color', '')}")
+        for c in sorted(calendars, key=lambda x: x.get("sort_order", 0)):
+            vis = "visible" if c.get("visible", True) else "hidden"
+            print(f"  {c['id'][:8]}  {c.get('path') or c['name']}  ({vis})  {c.get('default_color', '')}")
         return 0
 
     elif sub == "add":
         name = args.name
         if not name:
-            print("Group name required.", file=sys.stderr)
+            print("Calendar name required.", file=sys.stderr)
             return 1
-        groups = data.load_groups()
-        new_group = {
+        calendars = data.load_calendars()
+        new_calendar = {
             "id": generate_id(),
             "name": name,
             "parent_id": None,
             "path": name,
             "default_color": args.color or "#4a9eff",
             "default_reminders": None,
-            "sort_order": len(groups),
+            "sort_order": len(calendars),
             "visible": True,
         }
-        groups.append(new_group)
-        data.save_groups(groups)
-        print(f"Created group: {new_group['id'][:8]}  {name}")
+        calendars.append(new_calendar)
+        data.save_calendars(calendars)
+        print(f"Created calendar: {new_calendar['id'][:8]}  {name}")
         return 0
 
     elif sub == "delete":
-        groups = data.load_groups()
-        matches = [g for g in groups if g["id"].startswith(args.id)]
+        calendars = data.load_calendars()
+        matches = [c for c in calendars if c["id"].startswith(args.id)]
         if len(matches) != 1:
-            print("Group not found or ambiguous ID.", file=sys.stderr)
+            print("Calendar not found or ambiguous ID.", file=sys.stderr)
             return 1
-        group = matches[0]
-        groups.remove(group)
-        group["deleted_at"] = now_iso()
-        deleted = data.load_deleted_groups()
-        deleted.append(group)
-        data.save_groups(groups)
-        data.save_deleted_groups(deleted)
-        print(f"Deleted group: {group['id'][:8]}  {group['name']}")
+        cal = matches[0]
+        calendars.remove(cal)
+        cal["deleted_at"] = now_iso()
+        deleted = data.load_deleted_calendars()
+        deleted.append(cal)
+        data.save_calendars(calendars)
+        data.save_deleted_calendars(deleted)
+        print(f"Deleted calendar: {cal['id'][:8]}  {cal['name']}")
         return 0
 
     return 0
@@ -465,23 +465,23 @@ def cmd_trash(args, data):
 
     if sub == "list":
         events = data.load_deleted_events()
-        groups = data.load_deleted_groups()
-        if not events and not groups:
+        calendars = data.load_deleted_calendars()
+        if not events and not calendars:
             print("Trash is empty.")
             return 0
         if events:
             print(f"Events ({len(events)}):")
             for e in events:
                 print(f"  {e['id'][:8]}  {e.get('title', '')}  (deleted {e.get('deleted_at', '?')[:16]})")
-        if groups:
-            print(f"Groups ({len(groups)}):")
-            for g in groups:
-                print(f"  {g['id'][:8]}  {g.get('name', '')}  (deleted {g.get('deleted_at', '?')[:16]})")
+        if calendars:
+            print(f"Calendars ({len(calendars)}):")
+            for c in calendars:
+                print(f"  {c['id'][:8]}  {c.get('name', '')}  (deleted {c.get('deleted_at', '?')[:16]})")
         return 0
 
     elif sub == "empty":
         data.save_deleted_events([])
-        data.save_deleted_groups([])
+        data.save_deleted_calendars([])
         print("Trash emptied.")
         return 0
 
@@ -524,7 +524,7 @@ def build_parser():
     p_list = sub.add_parser("list", aliases=["ls"], help="List events")
     p_list.add_argument("--from", dest="from_date", help="Start date (YYYY-MM-DD or YYYY-MM-DDTHH:MM)")
     p_list.add_argument("--to", dest="to_date", help="End date")
-    p_list.add_argument("--group", "-g", help="Filter by group name")
+    p_list.add_argument("--calendar", "-c", help="Filter by calendar name")
 
     # add
     p_add = sub.add_parser("add", help="Add a new event")
@@ -532,7 +532,7 @@ def build_parser():
     p_add.add_argument("--start", "-s", required=True, help="Start datetime")
     p_add.add_argument("--end", "-e", help="End datetime")
     p_add.add_argument("--duration", "-d", type=int, help="Duration in minutes")
-    p_add.add_argument("--group", "-g", help="Group name")
+    p_add.add_argument("--calendar", "-c", help="Calendar name")
     p_add.add_argument("--all-day", action="store_true", help="Mark as all-day event")
     p_add.add_argument("--description", help="Event description")
 
@@ -543,7 +543,7 @@ def build_parser():
     p_edit.add_argument("--start", "-s", help="New start datetime")
     p_edit.add_argument("--end", "-e", help="New end datetime")
     p_edit.add_argument("--duration", "-d", type=int, help="New duration in minutes")
-    p_edit.add_argument("--group", "-g", help="New group name")
+    p_edit.add_argument("--calendar", "-c", help="New calendar name")
     p_edit.add_argument("--description", help="New description")
 
     # delete
@@ -554,15 +554,15 @@ def build_parser():
     p_restore = sub.add_parser("restore", help="Restore an event from trash")
     p_restore.add_argument("id", help="Event ID (prefix match)")
 
-    # groups
-    p_groups = sub.add_parser("groups", help="Manage calendar groups")
-    g_sub = p_groups.add_subparsers(dest="groups_action")
-    g_sub.add_parser("list", help="List groups")
-    g_add = g_sub.add_parser("add", help="Add a group")
-    g_add.add_argument("name", help="Group name")
-    g_add.add_argument("--color", help="Default color (hex)")
-    g_del = g_sub.add_parser("delete", help="Delete a group")
-    g_del.add_argument("id", help="Group ID (prefix match)")
+    # calendars
+    p_calendars = sub.add_parser("calendars", help="Manage calendars")
+    c_sub = p_calendars.add_subparsers(dest="calendars_action")
+    c_sub.add_parser("list", help="List calendars")
+    c_add = c_sub.add_parser("add", help="Add a calendar")
+    c_add.add_argument("name", help="Calendar name")
+    c_add.add_argument("--color", help="Default color (hex)")
+    c_del = c_sub.add_parser("delete", help="Delete a calendar")
+    c_del.add_argument("id", help="Calendar ID (prefix match)")
 
     # settings
     p_settings = sub.add_parser("settings", help="Show or modify settings")
@@ -582,11 +582,11 @@ def build_parser():
 
     # config
     p_config = sub.add_parser("config", help="Show or modify CLI/app config")
-    c_sub = p_config.add_subparsers(dest="config_action")
-    c_sub.add_parser("show", help="Show config")
-    c_set = c_sub.add_parser("set", help="Set a config value")
-    c_set.add_argument("key", help="Config key (e.g. data_dir, default_timezone)")
-    c_set.add_argument("value", help="Config value")
+    cfg_sub = p_config.add_subparsers(dest="config_action")
+    cfg_sub.add_parser("show", help="Show config")
+    cfg_set = cfg_sub.add_parser("set", help="Set a config value")
+    cfg_set.add_argument("key", help="Config key (e.g. data_dir, default_timezone)")
+    cfg_set.add_argument("value", help="Config value")
 
     return parser
 
@@ -609,7 +609,7 @@ def main():
         "edit": cmd_edit,
         "delete": cmd_delete, "rm": cmd_delete,
         "restore": cmd_restore,
-        "groups": cmd_groups,
+        "calendars": cmd_calendars,
         "settings": cmd_settings,
         "trash": cmd_trash,
         "config": cmd_config,

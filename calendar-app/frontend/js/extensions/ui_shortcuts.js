@@ -18,7 +18,7 @@ export function activate(calendar) {
     name: 'Toggle sidebar', category: 'UI',
     defaults: ['b'],
     handler: () => {
-      const sidebar = document.getElementById('group-panel');
+      const sidebar = document.getElementById('calendar-panel');
       if (window.innerWidth <= 768) {
         sidebar.classList.toggle('open');
       } else {

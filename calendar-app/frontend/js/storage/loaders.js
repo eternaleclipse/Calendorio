@@ -37,8 +37,8 @@ export function loadEvents() {
   return readJSON(DATA_FILES.events).events;
 }
 
-export function loadGroups() {
-  return readJSON(DATA_FILES.groups).groups;
+export function loadCalendars() {
+  return readJSON(DATA_FILES.calendars).calendars;
 }
 
 export function loadSettings() {
@@ -50,8 +50,8 @@ export function loadDeletedEvents() {
   return readJSON(DATA_FILES.deletedEvents).events;
 }
 
-export function loadDeletedGroups() {
-  return readJSON(DATA_FILES.deletedGroups).groups;
+export function loadDeletedCalendars() {
+  return readJSON(DATA_FILES.deletedCalendars).calendars;
 }
 
 // ── Typed savers ──────────────────────────────────────────────────────────────
@@ -60,8 +60,8 @@ export async function saveEvents(events) {
   await writeJSON(DATA_FILES.events, { events, version: DATA_VERSION });
 }
 
-export async function saveGroups(groups) {
-  await writeJSON(DATA_FILES.groups, { groups, version: DATA_VERSION });
+export async function saveCalendars(calendars) {
+  await writeJSON(DATA_FILES.calendars, { calendars, version: DATA_VERSION });
 }
 
 export async function saveSettings(settings) {
@@ -72,8 +72,8 @@ export async function saveDeletedEvents(events) {
   await writeJSON(DATA_FILES.deletedEvents, { events, version: DATA_VERSION });
 }
 
-export async function saveDeletedGroups(groups) {
-  await writeJSON(DATA_FILES.deletedGroups, { groups, version: DATA_VERSION });
+export async function saveDeletedCalendars(calendars) {
+  await writeJSON(DATA_FILES.deletedCalendars, { calendars, version: DATA_VERSION });
 }
 
 export function loadKeyboardShortcuts() {

@@ -57,7 +57,7 @@ export function activate(calendar) {
   // ── Search keyboard shortcuts ──
 
   function ensureSidebarOpen() {
-    const sidebar = document.getElementById('group-panel');
+    const sidebar = document.getElementById('calendar-panel');
     if (sidebar.classList.contains('collapsed')) sidebar.classList.remove('collapsed');
     if (window.innerWidth <= 768 && !sidebar.classList.contains('open')) sidebar.classList.add('open');
   }

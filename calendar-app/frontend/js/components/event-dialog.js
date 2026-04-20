@@ -6,8 +6,8 @@ import { showContextMenu } from './context-menu.js';
 import { createColorPicker } from './color-picker.js';
 import { createTimePicker } from './time-picker.js';
 import { buildRecurrenceUI } from './recurrence-ui.js';
-import { LOCAL_GROUP_ID, DEFINED_BY } from '../consts.js';
-import { get, getSettings, resolveGroupDuration } from '../state.js';
+import { LOCAL_CALENDAR_ID, DEFINED_BY } from '../consts.js';
+import { get, getSettings, resolveCalendarDuration } from '../state.js';
 import { deleteEvent, addEvent, updateEvent } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { selectEvent } from '../core/selection.js';
@@ -21,8 +21,8 @@ import { selectEvent } from '../core/selection.js';
  */
 export function showEventDialog(event, defaults = {}, onDone) {
   const isNew = !event;
-  const groups = get('groups');
-  const formData = buildFormData(event, defaults, groups);
+  const calendars = get('calendars');
+  const formData = buildFormData(event, defaults, calendars);
 
   const { modal, body, close, tryClose } = openModal({
     title: isNew ? 'New Event' : 'Edit Event',
@@ -111,31 +111,31 @@ export function showEventDialog(event, defaults = {}, onDone) {
   allDayCheckbox.addEventListener('change', updateAllDayVisibility);
   updateAllDayVisibility(); // Apply initial state
 
-  // ── Group selector ──
-  if (groups.length > 0) {
-    const groupSelect = el('div', { class: 'form-group' }, [
-      el('label', { textContent: 'Calendar group' }),
-      el('select', { id: 'evt-group' },
-        groups.map(g => el('option', { value: g.id, textContent: g.path || g.name }))
+  // ── Calendar selector ──
+  if (calendars.length > 0) {
+    const calendarSelect = el('div', { class: 'form-group' }, [
+      el('label', { textContent: 'Calendar' }),
+      el('select', { id: 'evt-calendar' },
+        calendars.map(c => el('option', { value: c.id, textContent: c.path || c.name }))
       ),
     ]);
-    groupSelect.querySelector('select').value = formData.group_id || LOCAL_GROUP_ID;
-    body.appendChild(groupSelect);
+    calendarSelect.querySelector('select').value = formData.calendar_id || LOCAL_CALENDAR_ID;
+    body.appendChild(calendarSelect);
   }
 
   // ── Color picker ──
-  let currentGroup = groups.find(g => g.id === formData.group_id);
-  const colorGroup = el('div', { class: 'form-group' }, [
+  let currentCalendar = calendars.find(c => c.id === formData.calendar_id);
+  const colorFormGroup = el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Color' }),
   ]);
   function rebuildColorPicker() {
     // Remove old picker, keep the <label>
-    const oldPicker = colorGroup.querySelector('.color-picker');
+    const oldPicker = colorFormGroup.querySelector('.color-picker');
     if (oldPicker) oldPicker.remove();
-    colorGroup.appendChild(createColorPicker({
+    colorFormGroup.appendChild(createColorPicker({
       currentColor: formData.color,
       allowInherit: true,
-      groupColor: currentGroup?.default_color || null,
+      groupColor: currentCalendar?.default_color || null,
       onChange: (c) => {
         formData.color = c;
         if (isNew) formData._touched?.add('color');
@@ -143,15 +143,15 @@ export function showEventDialog(event, defaults = {}, onDone) {
     }));
   }
   rebuildColorPicker();
-  body.appendChild(colorGroup);
+  body.appendChild(colorFormGroup);
 
-  // ── Group change → update inheritable defaults ──
+  // ── Calendar change → update inheritable defaults ──
   if (isNew) {
-    const groupSelectEl = modal.querySelector('#evt-group');
-    groupSelectEl?.addEventListener('change', () => {
-      const newGroupId = groupSelectEl.value;
-      formData.group_id = newGroupId;
-      currentGroup = groups.find(g => g.id === newGroupId);
+    const calendarSelectEl = modal.querySelector('#evt-calendar');
+    calendarSelectEl?.addEventListener('change', () => {
+      const newCalendarId = calendarSelectEl.value;
+      formData.calendar_id = newCalendarId;
+      currentCalendar = calendars.find(c => c.id === newCalendarId);
 
       // Color: reset to inherit unless user explicitly chose one
       if (!formData._touched?.has('color')) {
@@ -161,7 +161,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
 
       // Duration: update unless user manually edited time fields
       if (!formData._touched?.has('time') && !formData._touched?.has('duration')) {
-        const newDur = resolveGroupDuration(newGroupId);
+        const newDur = resolveCalendarDuration(newCalendarId);
         formData.duration_minutes = newDur;
         // Recompute end from start + new duration
         if (formData.start) {
@@ -175,7 +175,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
       // Reminders: reset to inherit unless user explicitly set them
       if (!formData._touched?.has('reminders')) {
         formData.reminders = null;
-        bus.emit('eventDialog:groupChanged', { modal, formData, groupId: newGroupId });
+        bus.emit('eventDialog:calendarChanged', { modal, formData, calendarId: newCalendarId });
       }
     });
   }
@@ -211,11 +211,11 @@ export function showEventDialog(event, defaults = {}, onDone) {
 
 // ── Helpers ──
 
-function buildFormData(event, defaults, groups) {
+function buildFormData(event, defaults, calendars) {
   if (!event) {
-    const groupId = defaults.group_id !== undefined
-      ? defaults.group_id
-      : (groups.find(g => g.id === LOCAL_GROUP_ID)?.id ?? groups[0]?.id ?? null);
+    const calendarId = defaults.calendar_id !== undefined
+      ? defaults.calendar_id
+      : (calendars.find(c => c.id === LOCAL_CALENDAR_ID)?.id ?? calendars[0]?.id ?? null);
 
     let startDate, endDate, definedBy, durationMinutes;
     if (defaults.all_day) {
@@ -228,15 +228,15 @@ function buildFormData(event, defaults, groups) {
       durationMinutes = defaults.duration_minutes || Math.round((endDate - startDate) / 60000);
     } else {
       startDate = defaults.start ? new Date(defaults.start) : new Date();
-      // Resolve duration from explicit default → group default → 60
-      durationMinutes = defaults.duration_minutes || resolveGroupDuration(groupId);
+      // Resolve duration from explicit default → calendar default → 60
+      durationMinutes = defaults.duration_minutes || resolveCalendarDuration(calendarId);
       const settingsDefinedBy = DEFINED_BY[getSettings('default_defined_by', 'START_DURATION')];
       definedBy = defaults.defined_by || settingsDefinedBy;
       endDate = defaults.end ? new Date(defaults.end) : new Date(startDate.getTime() + durationMinutes * 60000);
     }
 
     // Track which inheritable fields the caller explicitly set (vs. resolved
-    // from the group).  The dialog uses this to decide whether a group change
+    // from the calendar).  The dialog uses this to decide whether a calendar change
     // should overwrite the value.
     const _touched = new Set();
     if (defaults.duration_minutes != null) _touched.add('duration');
@@ -247,7 +247,7 @@ function buildFormData(event, defaults, groups) {
 
     return {
       title: defaults.title || '',
-      group_id: groupId,
+      calendar_id: calendarId,
       start: toLocalISO(startDate),
       end: toLocalISO(endDate),
       duration_minutes: durationMinutes,
@@ -271,7 +271,7 @@ function buildFormData(event, defaults, groups) {
   const resolved = resolveTime(event);
   return {
     title: event.title,
-    group_id: event.group_id,
+    calendar_id: event.calendar_id,
     start: toLocalISO(resolved.start),
     end: toLocalISO(resolved.end),
     duration_minutes: resolved.duration_minutes,
@@ -593,7 +593,7 @@ function collectFormValues(modal, formData) {
     start,
     end,
     duration_minutes,
-    group_id: modal.querySelector('#evt-group')?.value || LOCAL_GROUP_ID,
+    calendar_id: modal.querySelector('#evt-calendar')?.value || LOCAL_CALENDAR_ID,
     color: formData.color,
     description: modal.querySelector('#evt-desc').value,
     recurrence: formData.recurrence,
@@ -649,7 +649,7 @@ function snapshotForm(modal, formData) {
     in_allday_row: modal.querySelector('#evt-in-allday-row')?.checked ?? false,
     color: formData.color,
     description: modal.querySelector('#evt-desc')?.value ?? '',
-    group_id: modal.querySelector('#evt-group')?.value || LOCAL_GROUP_ID,
+    calendar_id: modal.querySelector('#evt-calendar')?.value || LOCAL_CALENDAR_ID,
     location: formData.location ?? '',
     web_link: formData.web_link ?? '',
   });

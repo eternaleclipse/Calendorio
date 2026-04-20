@@ -14,12 +14,12 @@
  *   event:deleted    { eventId, event }
  *   event:restored   { event }
  *
- *   group:created    { group }
- *   group:willUpdate { id, before }
- *   group:updated    { group, before }
- *   group:willDelete { group }
- *   group:deleted    { groupId, group }
- *   group:restored   { group }
+ *   calendar:created    { calendar }
+ *   calendar:willUpdate { id, before }
+ *   calendar:updated    { calendar, before }
+ *   calendar:willDelete { calendar }
+ *   calendar:deleted    { calendarId, calendar }
+ *   calendar:restored   { calendar }
  *
  * UI events:
  *   popup:created    { element, title }          — from modal.js
@@ -31,7 +31,7 @@
  *   eventDialog:opened    { event, modal, formData, isNew }
  *   eventDialog:saving    { event, changes, modal, formData, isNew }
  *   eventDialog:hamburger { event, items }       — push items to add menu entries
- *   eventDialog:groupChanged { modal, formData }  — when user changes the calendar group
+ *   eventDialog:calendarChanged { modal, formData }  — when user changes the calendar
  *
  * Context menu:
  *   contextMenu:opening  { context, items, ... }
@@ -76,7 +76,7 @@
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, set as stateSet, getSettings as stateGetSettings, getExpandedEvents as stateGetExpandedEvents, subscribe as stateSubscribe } from '../state.js';
 import { registerAction, getActionsByCategory, fireAction, getShortcuts, setExclusiveKeyHandler, startCapture } from '../keyboard.js';
-import { addEvent, updateEvent, deleteEvent, restoreEvent, addGroup, updateGroup, deleteGroup, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
+import { addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
 import { addEventBlockDecorator } from '../components/event-block.js';
@@ -142,9 +142,11 @@ export function createExtensionAPI(extensionName = '') {
     updateEvent: (id, changes) => updateEvent(id, changes),
     deleteEvent: (id) => deleteEvent(id),
     restoreEvent: (id) => restoreEvent(id),
-    addGroup:    (overrides) => addGroup(overrides),
-    updateGroup: (id, changes) => updateGroup(id, changes),
-    deleteGroup: (id) => deleteGroup(id),
+    permanentlyDeleteEvent: (id) => permanentlyDeleteEvent(id),
+    addCalendar:    (overrides) => addCalendar(overrides),
+    updateCalendar: (id, changes) => updateCalendar(id, changes),
+    deleteCalendar: (id) => deleteCalendar(id),
+    restoreCalendar: (id) => restoreCalendar(id),
 
     /**
      * Safely merge data into event.extra_data under a namespace.
@@ -196,12 +198,12 @@ export function createExtensionAPI(extensionName = '') {
 
     // ── Sidebar panels ──
     /**
-     * Insert an element at the top of the sidebar (#group-panel).
+     * Insert an element at the top of the sidebar (#calendar-panel).
      * Call from within activate() — the sidebar exists by the time extensions load.
      * @param {HTMLElement} element
      */
     registerSidebarPanel: (element) => {
-      const sidebar = document.getElementById('group-panel');
+      const sidebar = document.getElementById('calendar-panel');
       if (sidebar) sidebar.prepend(element);
     },
 

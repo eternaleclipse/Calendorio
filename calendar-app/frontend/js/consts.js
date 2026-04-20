@@ -3,28 +3,28 @@
  * ES module.
  */
 
-// APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, DEFINED_BY live in the shared
+// APP_VERSION, DATA_VERSION, LOCAL_CALENDAR_ID, DEFINED_BY live in the shared
 // file so the Node.js backend can import them too without duplication.
-import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, DEFAULT_EVENT } from './shared/consts.js';
-export { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, DEFAULT_EVENT };
+import { APP_VERSION, DATA_VERSION, LOCAL_CALENDAR_ID, LOCAL_CALENDAR_NAME, DEFINED_BY, DEFAULT_EVENT } from './shared/consts.js';
+export { APP_VERSION, DATA_VERSION, LOCAL_CALENDAR_ID, LOCAL_CALENDAR_NAME, DEFINED_BY, DEFAULT_EVENT };
 
 export const DATA_FILES = {
   events:             'events.json',
-  groups:             'groups.json',
+  calendars:          'calendars.json',
   settings:           'settings.json',
   deletedEvents:      'deleted/events.json',
-  deletedGroups:      'deleted/groups.json',
+  deletedCalendars:   'deleted/calendars.json',
   templates:          'templates.json',
   keyboardShortcuts:  'keyboard_shortcuts.json',
 };
 
 export const INITIAL_DATA = {
   events:        () => ({ events: [], version: DATA_VERSION }),
-  groups:        () => ({ groups: [{
-    id: LOCAL_GROUP_ID,
-    name: LOCAL_GROUP_NAME,
+  calendars:     () => ({ calendars: [{
+    id: LOCAL_CALENDAR_ID,
+    name: LOCAL_CALENDAR_NAME,
     parent_id: null,
-    path: LOCAL_GROUP_NAME,
+    path: LOCAL_CALENDAR_NAME,
     default_color: '#4a9eff',
     default_duration_minutes: 60,
     default_reminders: null,
@@ -84,15 +84,15 @@ export const INITIAL_DATA = {
     version: DATA_VERSION,
   }),
   deletedEvents:      () => ({ events: [], version: DATA_VERSION }),
-  deletedGroups:      () => ({ groups: [], version: DATA_VERSION }),
+  deletedCalendars:   () => ({ calendars: [], version: DATA_VERSION }),
   templates:          () => ({ templates: { events: [], days: [], weeks: [] }, version: DATA_VERSION }),
   keyboardShortcuts:  () => ({ shortcuts: {}, version: DATA_VERSION }),
 };
 
 
-export const DEFAULT_GROUP = {
-  name: 'New Group',
-  parent_id: LOCAL_GROUP_ID,
+export const DEFAULT_CALENDAR = {
+  name: 'New Calendar',
+  parent_id: LOCAL_CALENDAR_ID,
   path: '',
   default_color: '#4a9eff',
   default_duration_minutes: null,

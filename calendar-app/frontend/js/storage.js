@@ -12,19 +12,19 @@
  *   event:deleted    { eventId, event }
  *   event:restored   { event }
  *
- *   group:created    { group }
- *   group:willUpdate { id, before }
- *   group:updated    { group, before }
- *   group:willDelete { group }
- *   group:deleted    { groupId, group }
- *   group:restored   { group }
+ *   calendar:created    { calendar }
+ *   calendar:willUpdate { id, before }
+ *   calendar:updated    { calendar, before }
+ *   calendar:willDelete { calendar }
+ *   calendar:deleted    { calendarId, calendar }
+ *   calendar:restored   { calendar }
  */
 
 import { bus } from './util/event-bus.js';
 import { DATA_FILES, INITIAL_DATA, DATA_VERSION } from './consts.js';
 import {
-  loadEvents, loadGroups, loadSettings,
-  loadDeletedEvents, loadDeletedGroups,
+  loadEvents, loadCalendars, loadSettings,
+  loadDeletedEvents, loadDeletedCalendars,
   saveSettings, writeJSON,
   loadKeyboardShortcuts, saveKeyboardShortcuts,
 } from './storage/loaders.js';
@@ -33,14 +33,14 @@ import {
   deleteEvent, restoreEvent, permanentlyDeleteEvent,
 } from './storage/event-ops.js';
 import {
-  createGroup, addGroup, updateGroup,
-  deleteGroup, restoreGroup, toggleGroupVisibility,
-} from './storage/group-ops.js';
+  createCalendar, addCalendar, updateCalendar,
+  deleteCalendar, restoreCalendar, toggleCalendarVisibility,
+} from './storage/calendar-ops.js';
 
 // Re-exports (grouped by source module)
 export { saveSettings, loadKeyboardShortcuts, saveKeyboardShortcuts };
 export { createEvent, addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent };
-export { createGroup, addGroup, updateGroup, deleteGroup, restoreGroup, toggleGroupVisibility };
+export { createCalendar, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, toggleCalendarVisibility };
 
 const backend = window.storageBackend;
 
@@ -66,11 +66,11 @@ export async function init() {
 
 export async function load() {
   return {
-    events:        loadEvents(),
-    groups:        loadGroups(),
-    settings:      loadSettings(),
-    deletedEvents: loadDeletedEvents(),
-    deletedGroups: loadDeletedGroups(),
+    events:           loadEvents(),
+    calendars:        loadCalendars(),
+    settings:         loadSettings(),
+    deletedEvents:    loadDeletedEvents(),
+    deletedCalendars: loadDeletedCalendars(),
   };
 }
 
@@ -119,6 +119,6 @@ export async function saveDeletedEvents(events) {
   return writeJSON(DATA_FILES.deletedEvents, { events, version: DATA_VERSION });
 }
 
-export async function saveDeletedGroups(groups) {
-  return writeJSON(DATA_FILES.deletedGroups, { groups, version: DATA_VERSION });
+export async function saveDeletedCalendars(calendars) {
+  return writeJSON(DATA_FILES.deletedCalendars, { calendars, version: DATA_VERSION });
 }

@@ -18,12 +18,12 @@ export function createColorPicker({ currentColor, allowInherit = false, groupCol
 
   let selected = currentColor;
 
-  // "Inherit" swatch (null = inherit from group)
+  // "Inherit" swatch (null = inherit from calendar)
   if (allowInherit) {
     const inheritRow = el('div', { class: 'color-picker-row' });
     const inheritSwatch = el('div', {
       class: ['color-swatch', 'inherit', selected === null ? 'selected' : ''].filter(Boolean).join(' '),
-      title: groupColor ? `Inherit from group (${groupColor})` : 'Inherit from group',
+      title: groupColor ? `Inherit from calendar (${groupColor})` : 'Inherit from calendar',
       onClick: () => select(null),
     });
     if (groupColor) {
@@ -31,7 +31,7 @@ export function createColorPicker({ currentColor, allowInherit = false, groupCol
     }
     inheritRow.appendChild(inheritSwatch);
     inheritRow.appendChild(el('span', {
-      textContent: 'Inherit from group',
+      textContent: 'Inherit from calendar',
       style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', alignSelf: 'center' },
     }));
     container.appendChild(inheritRow);

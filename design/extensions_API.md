@@ -53,12 +53,12 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `event:willDelete` | `{ event }` | Before an event is deleted |
 | `event:deleted` | `{ eventId, event }` | After an event is moved to trash |
 | `event:restored` | `{ event }` | After an event is restored from trash |
-| `group:created` | `{ group }` | After a new calendar group is saved |
-| `group:willUpdate` | `{ id, before }` | Before a group is written |
-| `group:updated` | `{ group, before }` | After a group is saved |
-| `group:willDelete` | `{ group }` | Before a group is deleted |
-| `group:deleted` | `{ groupId, group }` | After a group is deleted |
-| `group:restored` | `{ group }` | After a group is restored |
+| `calendar:created` | `{ calendar }` | After a new calendar is saved |
+| `calendar:willUpdate` | `{ id, before }` | Before a calendar is written |
+| `calendar:updated` | `{ calendar, before }` | After a calendar is saved |
+| `calendar:willDelete` | `{ calendar }` | Before a calendar is deleted |
+| `calendar:deleted` | `{ calendarId, calendar }` | After a calendar is deleted |
+| `calendar:restored` | `{ calendar }` | After a calendar is restored |
 
 **UI events**:
 
@@ -70,7 +70,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `eventDialog:opened` | `{ event, modal, formData, isNew }` | After the event edit dialog is built, before snapshot |
 | `eventDialog:saving` | `{ event, changes, modal, formData, isNew }` | When Save is clicked, after core fields collected |
 | `eventDialog:hamburger` | `{ event, items, closeDialog }` | When the event dialog hamburger menu opens |
-| `eventDialog:groupChanged` | `{ modal, formData }` | When the user changes the calendar group in the dialog |
+| `eventDialog:calendarChanged` | `{ modal, formData }` | When the user changes the calendar in the dialog |
 
 **App lifecycle**:
 
@@ -104,9 +104,9 @@ const date = calendar.getState('currentDate');
 const step = calendar.getSettings('quick_edit_step_minutes', 15);
 const crossView = calendar.getSettings('event_nav_cross_view', true);
 
-// Get events with recurrences expanded in a date range (no group visibility filter)
+// Get events with recurrences expanded in a date range (no calendar visibility filter)
 const expanded = calendar.getExpandedEvents(rangeStart, rangeEnd);
-// Same but respecting group visibility:
+// Same but respecting calendar visibility:
 const expanded = calendar.getExpandedEvents(rangeStart, rangeEnd, { includeHidden: false });
 
 // React when state changes
@@ -114,7 +114,7 @@ calendar.subscribe('events', (newEvents) => { ... });
 calendar.subscribe('currentView', (view) => { ... });
 ```
 
-**Useful state keys**: `events`, `groups`, `settings`, `currentDate`, `currentView`, `selectedEventId`, `ndayCount`.
+**Useful state keys**: `events`, `calendars`, `settings`, `currentDate`, `currentView`, `selectedEventId`, `ndayCount`.
 
 **`calendar.getSettings(key, defaultValue)`** — Preferred way to read settings. Returns the setting value or `defaultValue` if not set. Call without arguments to get the full settings object.
 
@@ -204,10 +204,10 @@ await calendar.updateEvent(id, { title: 'Updated' });
 await calendar.deleteEvent(id);   // moves to trash
 await calendar.restoreEvent(id);  // restores from trash
 
-// Groups (calendars)
-await calendar.addGroup({ name: 'My Calendar', ... });
-await calendar.updateGroup(id, { color: '#ff0000' });
-await calendar.deleteGroup(id);
+// Calendars
+await calendar.addCalendar({ name: 'My Calendar', ... });
+await calendar.updateCalendar(id, { color: '#ff0000' });
+await calendar.deleteCalendar(id);
 
 // Force the UI to reload from disk
 await calendar.reloadData();
@@ -308,7 +308,7 @@ btn.addEventListener('click', () => { ... });
 calendar.addHeaderWidget({ element: btn });
 ```
 
-**Sidebar panels** — inject a panel into the left sidebar, above the group list:
+**Sidebar panels** — inject a panel into the left sidebar, above the calendar list:
 ```js
 const wrapper = document.createElement('div');
 // ... build your panel DOM ...

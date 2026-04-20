@@ -145,17 +145,17 @@ const BUS_EVENT_LEVELS = {
   'event:updated':    2,
   'event:deleted':    2,
   'event:restored':   2,
-  'group:created':    2,
-  'group:updated':    2,
-  'group:deleted':    2,
-  'group:restored':   2,
+  'calendar:created':    2,
+  'calendar:updated':    2,
+  'calendar:deleted':    2,
+  'calendar:restored':   2,
   'navigate':         2,
 
   // Level 3 (verbose) — internal lifecycle
   'event:willUpdate': 3,
   'event:willDelete': 3,
-  'group:willUpdate': 3,
-  'group:willDelete': 3,
+  'calendar:willUpdate': 3,
+  'calendar:willDelete': 3,
   'popup:created':    3,
   'popup:closed':     3,
   'data:reload':      3,
@@ -168,8 +168,8 @@ function summarizeBusData(eventName, data) {
   if (!data) return '';
   if (data.event?.title) return `"${data.event.title}" (${data.event.id ?? '?'})`;
   if (data.eventId) return `id: ${data.eventId}`;
-  if (data.group?.name) return `"${data.group.name}" (${data.group.id ?? '?'})`;
-  if (data.groupId) return `id: ${data.groupId}`;
+  if (data.calendar?.name) return `"${data.calendar.name}" (${data.calendar.id ?? '?'})`;
+  if (data.calendarId) return `id: ${data.calendarId}`;
   if (data.date) return `date: ${data.date}`;
   if (data.title) return `"${data.title}"`;
   return '';

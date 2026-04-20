@@ -1,6 +1,6 @@
-/* ── Group Panel (Sidebar) ── */
+/* ── Calendar Panel (Sidebar) ── */
 
-.group-panel-header {
+.calendar-panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -8,17 +8,17 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.group-panel-header h3 {
+.calendar-panel-header h3 {
   font-size: var(--font-size-base);
   font-weight: 600;
 }
 
-.group-list {
+.calendar-list {
   list-style: none;
   padding: 8px 0;
 }
 
-.group-item {
+.calendar-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -27,22 +27,22 @@
   transition: background 0.1s;
 }
 
-.group-item:hover {
+.calendar-item:hover {
   background: var(--color-surface-hover);
 }
 
-.group-item.depth-1 { padding-left: 32px; }
-.group-item.depth-2 { padding-left: 48px; }
-.group-item.depth-3 { padding-left: 64px; }
+.calendar-item.depth-1 { padding-left: 32px; }
+.calendar-item.depth-2 { padding-left: 48px; }
+.calendar-item.depth-3 { padding-left: 64px; }
 
-.group-color-dot {
+.calendar-color-dot {
   width: 12px;
   height: 12px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.group-name {
+.calendar-name {
   flex: 1;
   font-size: var(--font-size-sm);
   overflow: hidden;
@@ -50,7 +50,7 @@
   white-space: nowrap;
 }
 
-.group-edit-btn {
+.calendar-edit-btn {
   background: none;
   border: none;
   color: var(--color-text-muted);
@@ -61,15 +61,15 @@
   transition: opacity 0.15s;
 }
 
-.group-item:hover .group-edit-btn {
+.calendar-item:hover .calendar-edit-btn {
   opacity: 0.6;
 }
 
-.group-edit-btn:hover {
+.calendar-edit-btn:hover {
   opacity: 1 !important;
 }
 
-.group-visibility-btn {
+.calendar-visibility-btn {
   background: none;
   border: none;
   color: var(--color-text-muted);
@@ -80,16 +80,16 @@
   transition: opacity 0.15s;
 }
 
-.group-visibility-btn:hover {
+.calendar-visibility-btn:hover {
   opacity: 1;
 }
 
-.group-item.hidden-group .group-name {
+.calendar-item.hidden-calendar .calendar-name {
   opacity: 0.4;
   text-decoration: line-through;
 }
 
-.group-panel-footer {
+.calendar-panel-footer {
   padding: 8px 16px;
   border-top: 1px solid var(--color-border);
 }

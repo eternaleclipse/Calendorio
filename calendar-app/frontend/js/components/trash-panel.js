@@ -1,5 +1,5 @@
 /**
- * Trash panel -- shows soft-deleted events and groups with restore/purge actions.
+ * Trash panel -- shows soft-deleted events and calendars with restore/purge actions.
  */
 
 import { el, clearChildren } from '../util/dom.js';
@@ -7,7 +7,7 @@ import { getContrastColor } from '../util/color.js';
 import { openModal } from './modal.js';
 import { createNavigableList } from './navigable-list.js';
 import { get, set, batchSet, resolveEventColor, getSettings } from '../state.js';
-import { restoreEvent, permanentlyDeleteEvent, restoreGroup, load, saveDeletedGroups, saveDeletedEvents } from '../storage.js';
+import { restoreEvent, permanentlyDeleteEvent, restoreCalendar, load, saveDeletedCalendars, saveDeletedEvents } from '../storage.js';
 
 /**
  * Show the trash dialog.
@@ -21,7 +21,7 @@ export function showTrashDialog(onDone) {
     title: 'Trash',
     style: { width: '500px', maxHeight: '85vh' },
     searchable: {
-      placeholder: 'Filter trash… (Ctrl+F)',
+      placeholder: 'Filter trash\u2026 (Ctrl+F)',
       onFilter(q) { filterQuery = q; renderTrashItems(); },
     },
     onKeyDown(e) {
@@ -66,17 +66,17 @@ export function showTrashDialog(onDone) {
     clearChildren(contentEl);
 
     const allDeletedEvents = get('deletedEvents') || [];
-    const allDeletedGroups = get('deletedGroups') || [];
+    const allDeletedCalendars = get('deletedCalendars') || [];
 
     const q = filterQuery;
     const deletedEvents = q
       ? allDeletedEvents.filter(e => (e.title || '').toLowerCase().includes(q) || (e.description || '').toLowerCase().includes(q))
       : allDeletedEvents;
-    const deletedGroups = q
-      ? allDeletedGroups.filter(g => g.name.toLowerCase().includes(q))
-      : allDeletedGroups;
+    const deletedCalendars = q
+      ? allDeletedCalendars.filter(c => c.name.toLowerCase().includes(q))
+      : allDeletedCalendars;
 
-    if (allDeletedEvents.length === 0 && allDeletedGroups.length === 0) {
+    if (allDeletedEvents.length === 0 && allDeletedCalendars.length === 0) {
       contentEl.appendChild(el('div', {
         class: 'trash-empty',
         textContent: 'Trash is empty.',
@@ -85,7 +85,7 @@ export function showTrashDialog(onDone) {
       return;
     }
 
-    if (deletedEvents.length === 0 && deletedGroups.length === 0) {
+    if (deletedEvents.length === 0 && deletedCalendars.length === 0) {
       contentEl.appendChild(el('div', {
         class: 'trash-empty',
         textContent: 'No matching items.',
@@ -94,11 +94,11 @@ export function showTrashDialog(onDone) {
       return;
     }
 
-    // Deleted groups
-    if (deletedGroups.length > 0) {
-      contentEl.appendChild(el('div', { class: 'trash-section-header', textContent: 'Groups' }));
-      for (const group of deletedGroups) {
-        contentEl.appendChild(renderGroupItem(group));
+    // Deleted calendars
+    if (deletedCalendars.length > 0) {
+      contentEl.appendChild(el('div', { class: 'trash-section-header', textContent: 'Calendars' }));
+      for (const calendar of deletedCalendars) {
+        contentEl.appendChild(renderCalendarItem(calendar));
       }
     }
 
@@ -155,19 +155,19 @@ export function showTrashDialog(onDone) {
     return row;
   }
 
-  function renderGroupItem(group) {
-    const deletedAt = group.deleted_at
-      ? formatDeleteDate(new Date(group.deleted_at))
+  function renderCalendarItem(calendar) {
+    const deletedAt = calendar.deleted_at
+      ? formatDeleteDate(new Date(calendar.deleted_at))
       : 'unknown';
 
     const row = el('div', { class: 'trash-item' }, [
       el('div', {
         class: 'trash-item-dot',
-        style: { backgroundColor: group.default_color || '#888' },
+        style: { backgroundColor: calendar.default_color || '#888' },
       }),
       el('div', { class: 'trash-item-info' }, [
-        el('div', { class: 'trash-item-title', textContent: group.name }),
-        el('div', { class: 'trash-item-meta', textContent: `Group \u2022 Deleted ${deletedAt}` }),
+        el('div', { class: 'trash-item-title', textContent: calendar.name }),
+        el('div', { class: 'trash-item-meta', textContent: `Calendar \u2022 Deleted ${deletedAt}` }),
       ]),
       el('div', { class: 'trash-item-hints' }, [
         el('span', { textContent: '\u21b5 restore' }),
@@ -177,18 +177,18 @@ export function showTrashDialog(onDone) {
         class: 'btn',
         textContent: 'Restore',
         style: { fontSize: 'var(--font-size-sm)', padding: '2px 8px' },
-        onClick: () => handleRestoreGroup(group.id),
+        onClick: () => handleRestoreCalendar(calendar.id),
       }),
       el('button', {
         class: 'btn btn-danger',
         textContent: '\u00d7',
         title: 'Permanently delete',
         style: { fontSize: 'var(--font-size-sm)', padding: '2px 6px' },
-        onClick: () => handlePermanentDeleteGroup(group.id),
+        onClick: () => handlePermanentDeleteCalendar(calendar.id),
       }),
     ]);
-    row._onRestore = () => handleRestoreGroup(group.id);
-    row._onDelete = () => handlePermanentDeleteGroup(group.id);
+    row._onRestore = () => handleRestoreCalendar(calendar.id);
+    row._onDelete = () => handlePermanentDeleteCalendar(calendar.id);
     return row;
   }
 
@@ -206,33 +206,29 @@ export function showTrashDialog(onDone) {
     } catch (err) { console.error('Failed to permanently delete event:', err); }
   }
 
-  async function handleRestoreGroup(id) {
+  async function handleRestoreCalendar(id) {
     try {
-      await restoreGroup(id);
+      await restoreCalendar(id);
       await refresh();
-    } catch (err) { console.error('Failed to restore group:', err); }
+    } catch (err) { console.error('Failed to restore calendar:', err); }
   }
 
-  async function handlePermanentDeleteGroup(id) {
+  async function handlePermanentDeleteCalendar(id) {
     try {
-      // Need a permanentlyDeleteGroup in storage -- do it inline
-      const deletedGroups = get('deletedGroups').filter(g => g.id !== id);
-      set('deletedGroups', deletedGroups);
-      // Save: load current deleted groups from disk, filter, save
+      const deletedCalendars = get('deletedCalendars').filter(c => c.id !== id);
+      set('deletedCalendars', deletedCalendars);
       const data = await load();
-      const filtered = data.deletedGroups.filter(g => g.id !== id);
-      // Access the internal save -- we need to add this to the API
-      // For now, write directly through storage load/save cycle
-      await saveDeletedGroups(filtered);
+      const filtered = data.deletedCalendars.filter(c => c.id !== id);
+      await saveDeletedCalendars(filtered);
       await refresh();
-    } catch (err) { console.error('Failed to permanently delete group:', err); }
+    } catch (err) { console.error('Failed to permanently delete calendar:', err); }
   }
 
   async function handleEmptyTrash() {
     if (!confirm('Permanently delete all items in trash? This cannot be undone.')) return;
     try {
       await saveDeletedEvents([]);
-      await saveDeletedGroups([]);
+      await saveDeletedCalendars([]);
       await refresh();
     } catch (err) { console.error('Failed to empty trash:', err); }
   }
@@ -241,9 +237,9 @@ export function showTrashDialog(onDone) {
     const data = await load();
     batchSet({
       events: data.events,
-      groups: data.groups,
+      calendars: data.calendars,
       deletedEvents: data.deletedEvents,
-      deletedGroups: data.deletedGroups,
+      deletedCalendars: data.deletedCalendars,
     });
     renderTrashItems();
     onDone?.();

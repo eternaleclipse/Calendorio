@@ -1,5 +1,5 @@
 import { el, clearChildren } from '../util/dom.js';
-import { get, getSettings, getExpandedEvents, resolveEventColor, isGroupVisible } from '../state.js';
+import { get, getSettings, getExpandedEvents, resolveEventColor, isCalendarVisible } from '../state.js';
 import { formatTime, toDateISO, isToday, getDateFormat, formatDateByFormat } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { getTextDir } from '../util/rtl.js';
@@ -240,9 +240,9 @@ export function createSearchPanel(container, callbacks = {}) {
       fields.push(start.toLocaleDateString());
     }
     if (scopeCal) {
-      const groups = get('groups');
-      const group = groups.find(g => g.id === event.group_id);
-      if (group) fields.push(group.name, group.path || '');
+      const calendars = get('calendars');
+      const calendar = calendars.find(c => c.id === event.calendar_id);
+      if (calendar) fields.push(calendar.name, calendar.path || '');
     }
     if (fields.length === 0) fields.push(event.title || '');
 
@@ -306,7 +306,7 @@ export function createSearchPanel(container, callbacks = {}) {
       // Date range OFF, or date range ON + "base" mode: use raw parent events
       candidates = get('events');
       if (!includeHidden) {
-        candidates = candidates.filter(e => isGroupVisible(e.group_id));
+        candidates = candidates.filter(e => isCalendarVisible(e.calendar_id));
       }
     }
 
@@ -362,7 +362,7 @@ export function createSearchPanel(container, callbacks = {}) {
 
       const classes = ['search-result-item'];
       if (event._fromTrash) classes.push('search-result-deleted');
-      if (!event._fromTrash && !isGroupVisible(event.group_id)) classes.push('search-result-hidden-cal');
+      if (!event._fromTrash && !isCalendarVisible(event.calendar_id)) classes.push('search-result-hidden-cal');
 
       const item = el('div', {
         class: classes.join(' '),

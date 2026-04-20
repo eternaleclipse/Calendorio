@@ -2,7 +2,7 @@
  * Shared color utilities.
  */
 
-/** Default fallback color when no group/event color is set. */
+/** Default fallback color when no calendar/event color is set. */
 export const DEFAULT_COLOR = '#4a9eff';
 
 /**

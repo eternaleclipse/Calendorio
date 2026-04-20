@@ -206,11 +206,11 @@ const firedNotifications = new Set(); // "${eventId}:${occDate}:${minutesBefore}
 function checkReminders(calendar) {
   const now = new Date();
   const events = calendar.getState('events') || [];
-  const groups = calendar.getState('groups') || [];
+  const calendars = calendar.getState('calendars') || [];
 
   for (const event of events) {
     // Resolve effective reminders
-    const reminders = resolveEventReminders(event, groups);
+    const reminders = resolveEventReminders(event, calendars);
     if (!reminders || reminders.length === 0) continue;
 
     // Get instances to check (recurring or just this event)
@@ -256,12 +256,12 @@ function checkReminders(calendar) {
   }
 }
 
-function resolveEventReminders(event, groups) {
+function resolveEventReminders(event, calendars) {
   if (event.reminders !== null) return event.reminders;
-  if (!event.group_id) return [];
-  const group = groups.find(g => g.id === event.group_id);
-  if (!group) return [];
-  if (group.default_reminders !== null) return group.default_reminders;
+  if (!event.calendar_id) return [];
+  const cal = calendars.find(c => c.id === event.calendar_id);
+  if (!cal) return [];
+  if (cal.default_reminders !== null) return cal.default_reminders;
   return [];
 }
 
@@ -282,9 +282,9 @@ export function activate(calendar) {
     }
   });
 
-  // When the group changes and reminders aren't touched, reset the UI to "inherit"
-  calendar.on('eventDialog:groupChanged', ({ modal, formData }) => {
-    // formData.reminders is already reset to null by the dialog's group-change handler.
+  // When the calendar changes and reminders aren't touched, reset the UI to "inherit"
+  calendar.on('eventDialog:calendarChanged', ({ modal, formData }) => {
+    // formData.reminders is already reset to null by the dialog's calendar-change handler.
     // Just update the UI: check the inherit checkbox and hide the list.
     const inheritCb = modal?.querySelector('#evt-reminders-inherit');
     const listContainer = modal?.querySelector('#evt-reminders-list');

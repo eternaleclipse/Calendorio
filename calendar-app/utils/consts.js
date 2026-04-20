@@ -5,10 +5,10 @@
 
 import path from 'path';
 import os from 'os';
-import { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY } from '../frontend/js/shared/consts.js';
+import { APP_VERSION, DATA_VERSION, LOCAL_CALENDAR_ID, LOCAL_CALENDAR_NAME, DEFINED_BY } from '../frontend/js/shared/consts.js';
 import { createEvent } from '../frontend/js/shared/event-factory.js';
 
-export { APP_VERSION, DATA_VERSION, LOCAL_GROUP_ID, LOCAL_GROUP_NAME, DEFINED_BY, createEvent };
+export { APP_VERSION, DATA_VERSION, LOCAL_CALENDAR_ID, LOCAL_CALENDAR_NAME, DEFINED_BY, createEvent };
 
 // ── Config ───────────────────────────────────────────────────────────────────
 
@@ -96,12 +96,12 @@ export function getSeedFiles() {
       version: DATA_VERSION,
     }, null, 2),
 
-    'groups.json': JSON.stringify({
-      groups: [{
-        id: LOCAL_GROUP_ID,
-        name: LOCAL_GROUP_NAME,
+    'calendars.json': JSON.stringify({
+      calendars: [{
+        id: LOCAL_CALENDAR_ID,
+        name: LOCAL_CALENDAR_NAME,
         parent_id: null,
-        path: LOCAL_GROUP_NAME,
+        path: LOCAL_CALENDAR_NAME,
         default_color: '#4a9eff',
         default_duration_minutes: 60,
         default_reminders: null,
@@ -122,7 +122,7 @@ export function getSeedFiles() {
     }, null, 2),
 
     'deleted/events.json': JSON.stringify({ events: [], version: DATA_VERSION }, null, 2),
-    'deleted/groups.json': JSON.stringify({ groups: [], version: DATA_VERSION }, null, 2),
+    'deleted/calendars.json': JSON.stringify({ calendars: [], version: DATA_VERSION }, null, 2),
 
     'extensions.json': JSON.stringify({
       version: DATA_VERSION,

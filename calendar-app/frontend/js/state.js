@@ -11,10 +11,10 @@ import { resolveTime } from './util/time-calc.js';
 
 const data = {
   events: [],
-  groups: [],
+  calendars: [],
   settings: {},
   deletedEvents: [],
-  deletedGroups: [],
+  deletedCalendars: [],
   currentView: 'week',    // 'day' | 'nday' | 'week' | 'month'
   currentDate: new Date(), // the anchor date for the current view
   ndayCount: 3,            // number of days in N-day view
@@ -85,57 +85,57 @@ export function batchSet(updates) {
 }
 
 /**
- * Resolve an event's effective color, walking up the group hierarchy.
- * event.color → group.default_color → parent.default_color → … → DEFAULT_COLOR
+ * Resolve an event's effective color, walking up the calendar hierarchy.
+ * event.color → calendar.default_color → parent.default_color → … → DEFAULT_COLOR
  */
 export function resolveEventColor(event) {
   if (event.color) return event.color;
-  let groupId = event.group_id;
-  while (groupId) {
-    const group = data.groups.find(g => g.id === groupId);
-    if (!group) break;
-    if (group.default_color) return group.default_color;
-    groupId = group.parent_id;
+  let calendarId = event.calendar_id;
+  while (calendarId) {
+    const calendar = data.calendars.find(c => c.id === calendarId);
+    if (!calendar) break;
+    if (calendar.default_color) return calendar.default_color;
+    calendarId = calendar.parent_id;
   }
   return DEFAULT_COLOR;
 }
 
 /**
- * Resolve an event's effective reminders (event override or group default).
+ * Resolve an event's effective reminders (event override or calendar default).
  */
 export function resolveEventReminders(event) {
   if (event.reminders !== null) return event.reminders;
-  if (event.group_id) {
-    const group = data.groups.find(g => g.id === event.group_id);
-    if (group && group.default_reminders !== null) return group.default_reminders;
+  if (event.calendar_id) {
+    const calendar = data.calendars.find(c => c.id === event.calendar_id);
+    if (calendar && calendar.default_reminders !== null) return calendar.default_reminders;
   }
   return [];
 }
 
 /**
- * Resolve a group's effective default duration (in minutes), walking up the
- * group hierarchy.  Returns the fallback (default 60) if no group defines one.
+ * Resolve a calendar's effective default duration (in minutes), walking up the
+ * calendar hierarchy.  Returns the fallback (default 60) if no calendar defines one.
  */
-export function resolveGroupDuration(groupId, fallback = 60) {
-  let id = groupId;
+export function resolveCalendarDuration(calendarId, fallback = 60) {
+  let id = calendarId;
   while (id) {
-    const group = data.groups.find(g => g.id === id);
-    if (!group) break;
-    if (group.default_duration_minutes != null) return group.default_duration_minutes;
-    id = group.parent_id;
+    const calendar = data.calendars.find(c => c.id === id);
+    if (!calendar) break;
+    if (calendar.default_duration_minutes != null) return calendar.default_duration_minutes;
+    id = calendar.parent_id;
   }
   return fallback;
 }
 
 /**
- * Check if a group (and its ancestors) are all visible.
+ * Check if a calendar (and its ancestors) are all visible.
  */
-export function isGroupVisible(groupId) {
-  if (!groupId) return true;
-  const group = data.groups.find(g => g.id === groupId);
-  if (!group) return true;
-  if (!group.visible) return false;
-  if (group.parent_id) return isGroupVisible(group.parent_id);
+export function isCalendarVisible(calendarId) {
+  if (!calendarId) return true;
+  const calendar = data.calendars.find(c => c.id === calendarId);
+  if (!calendar) return true;
+  if (!calendar.visible) return false;
+  if (calendar.parent_id) return isCalendarVisible(calendar.parent_id);
   return true;
 }
 
@@ -145,13 +145,13 @@ export function isGroupVisible(groupId) {
  * @param {Date} rangeStart
  * @param {Date} rangeEnd
  * @param {Object} [opts]
- * @param {boolean} [opts.includeHidden=true] - include events from hidden calendar groups
+ * @param {boolean} [opts.includeHidden=true] - include events from hidden calendars
  * @returns {Array} mix of parent events and expanded recurrence instances
  */
 export function getExpandedEvents(rangeStart, rangeEnd, { includeHidden = true } = {}) {
   const result = [];
   for (const event of data.events) {
-    if (!includeHidden && !isGroupVisible(event.group_id)) continue;
+    if (!includeHidden && !isCalendarVisible(event.calendar_id)) continue;
 
     if (event.recurrence && event.recurrence.type) {
       const instances = expandRecurrence(event, rangeStart, rangeEnd, {
@@ -174,9 +174,8 @@ export function getExpandedEvents(rangeStart, rangeEnd, { includeHidden = true }
 
 /**
  * Get visible events for a date range, expanding recurring events.
- * Convenience wrapper around getExpandedEvents that filters by group visibility.
+ * Convenience wrapper around getExpandedEvents that filters by calendar visibility.
  */
 export function getVisibleEvents(startDate, endDate) {
   return getExpandedEvents(startDate, endDate, { includeHidden: false });
 }
-

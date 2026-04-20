@@ -17,7 +17,6 @@ export const dependencies = [
   'drag',
   'command_palette',
   'search_panel',
-  'search_panel_ui',
   'templates',
   'recurring_split',
   'event_modifiers',

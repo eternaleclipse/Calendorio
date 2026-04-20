@@ -11,6 +11,8 @@
 
 import { createSearchPanel } from './search_panel_ui.js';
 
+export const dependencies = ['search_panel_ui'];
+
 export function activate(calendar) {
   const wrapper = document.createElement('div');
   const panel = createSearchPanel(wrapper, {

@@ -372,12 +372,33 @@ calendar.registerView('my-view', (container, callbacks) => {
 
 ## Extension Loading
 
-- Built-in extensions are **auto-discovered** from `frontend/js/extensions/` — adding a new `.js` file is enough, no list to update.
-- Load order is controlled by `EXTENSION_LOAD_ORDER` in `utils/consts.js`. Only extensions that genuinely need to load early are listed (currently just `undo`). Everything else loads at default priority, sorted alphabetically.
-- User-added extensions (paths starting with `./`, `../`, or absolute) from `extensions.json` are appended after built-ins.
-- The `user_extensions_dir` setting (default `""`) provides an additional directory for user extensions. When set, `.js` files in that directory are loaded after built-ins.
-- Each extension gets a fresh API object. If `activate()` throws, the error shows as a toast — other extensions keep loading.
-- No required exports beyond `activate`; dependencies are declared in a manifest. **!not implemented yet!**
+Loading is **dependency-driven**: `extensions.json` lists root extensions (typically just `["meta_base"]`), and the loader pulls in everything they depend on recursively.
+
+**How it works:**
+
+1. The loader reads `extensions.json` for root names (e.g. `["meta_base"]`).
+2. Built-in extensions in `frontend/js/extensions/` are indexed (name → file path).
+3. Starting from the roots, the loader walks `dependencies` declarations to collect the full load set.
+4. A topological sort determines load order. Tie-breaker: `EXTENSION_LOAD_ORDER` priority in `utils/consts.js`.
+5. User extensions (from `extensions.json` paths or `user_extensions_dir`) are appended after built-ins.
+
+**Declaring dependencies** — optional export, placed before `activate`:
+
+```js
+export const dependencies = ['context_menu', 'undo'];
+
+export function activate(calendar) { ... }
+```
+
+This means: "load me after context_menu and undo." Missing deps log a warning; cycles fall back to priority order.
+
+**`meta_base`** — the default root. Depends on all shipped extensions. When `extensions.json` says `["meta_base"]`, everything loads. For a minimal install, list only the extensions you want.
+
+**`EXTENSION_LOAD_ORDER`** — safety net for fundamentals. Ensures `undo` (priority 10) and `context_menu` (priority 20) always load before others at the same dependency level, even without explicit dep declarations.
+
+**User extensions** — discovered from the `user_extensions_dir` setting (default: `<data_dir>/../extensions/`, i.e. `~/.calendorio/extensions/`). Any `.js` files there are loaded after all built-ins. Paths in `extensions.json` (`./relative.js` or `/absolute/path.js`) also work.
+
+**Error handling** — each extension gets a fresh API object. If `activate()` throws, the error shows as a toast; other extensions keep loading.
 
 ---
 
@@ -456,7 +477,8 @@ Good examples to learn from — here's what each demonstrates:
 | **event_ops** | `showEventDialog`; `addEvent`/`deleteEvent`; `getVisibleEventsSorted` for post-delete selection; `openModal` import for copy-to-date dialog |
 | **event_navigation** | `selectNextEvent`/`selectPrevEvent`; `getVisibleEventsSorted` for same-day cycling |
 | **event_toggles** | `updateEvent` for property toggles; capture-phase keydown inside dialogs via `eventToCombo` + `getShortcuts` |
-| **ui_shortcuts** | Component imports (`showShortcutsDialog`, `showSettingsDialog`, `showTrashDialog`); `reloadData`; DOM class toggling |
+| **ui_shortcuts** | Component imports (`showShortcutsDialog`, `showSettingsDialog`); `reloadData`; DOM class toggling |
+| **trash** | Sidebar footer widget via DOM; state subscription for reactive count; `restoreEvent`/`restoreCalendar`/`permanentlyDeleteEvent`; NavigableList |
 | **undo** | Listening to all data events; `restoreEvent`; undo grouping; header widgets; state subscription; `beginUndoGroup`/`endUndoGroup` |
 | **search_panel** | `registerSidebarPanel`; `registerAction` for search/scope shortcuts; `startCapture` for chord prefix; `selectEvent`; `showEventDialog` |
 | **command_palette** | Reading all actions (`getActions`); emitting `navigate`; settings-aware date parsing |

@@ -60,6 +60,7 @@ Configure how the app looks and behaves:
   - (boolean): Auto-select first event on day/week navigation (default ON)
   - (boolean): Tab wraps around events in the same day (default ON)
   - (boolean): Show timezone selector in event dialog (default OFF)
+  - (boolean): Menu wrap navigation — arrow keys cycle top/bottom in menus (default OFF)
 - **Multi-day events**:
   - (boolean): Show day index suffix in all-day section (default OFF)
   - (boolean): Show day index suffix in regular section (default OFF)

@@ -118,7 +118,7 @@ calendar.subscribe('currentView', (view) => { ... });
 
 **`calendar.getSettings(key, defaultValue)`** — Preferred way to read settings. Returns the setting value or `defaultValue` if not set. Call without arguments to get the full settings object.
 
-Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `event_nav_cross_view`, `auto_select_event_on_nav`, `tab_wraps_in_day`, `toast_duration_ms`, `scroll_step_px`, `search_max_results`, `search_date_range_days`, `search_date_range_recurrence`, `search_include_hidden_calendars`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`.
+Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `event_nav_cross_view`, `auto_select_event_on_nav`, `tab_wraps_in_day`, `menu_wrap_navigation`, `toast_duration_ms`, `scroll_step_px`, `search_max_results`, `search_date_range_days`, `search_date_range_recurrence`, `search_include_hidden_calendars`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`.
 
 ---
 
@@ -140,6 +140,7 @@ You can also read all registered actions, or look up the current shortcuts for a
 
 ```js
 const byCategory = calendar.getActions();          // Map<category, actions[]>
+calendar.fireAction('myExt.doThing');                 // invoke an action's handler by ID
 const combos = calendar.getShortcuts('myExt.doThing'); // ['Ctrl+Shift+T'] (current, after user remaps)
 
 // Capture the next keypress (for chord shortcuts like Ctrl+B then T)
@@ -372,6 +373,34 @@ const mods = event.extra_data?.my_ext ?? {};
 ```
 
 (Also handles `null`/`undefined` spreading edge cases.)
+
+---
+
+## NavigableList
+
+Shared keyboard-navigable list component (`components/navigable-list.js`). Manages ArrowUp/Down focus, Enter to select, Escape to cancel — used by context menu, command palette, trash panel, and search panel.
+
+```js
+import { createNavigableList } from '../components/navigable-list.js';
+
+const nav = createNavigableList({
+  focusClass: 'focused',       // CSS class on focused item (default: 'focused')
+  wrap: false,                  // wrap around at list ends
+  scrollIntoView: false,        // auto-scroll focused item
+  keyTarget: document,          // EventTarget for keydown
+  capture: true,                // use capture phase
+  onSelect(idx) { },            // Enter pressed (only if idx >= 0)
+  onCancel() { },               // Escape pressed (only intercepted if provided)
+  onFocusChange(idx) { },       // focus moved
+});
+
+nav.setItems(container.querySelectorAll('.item'));  // accepts NodeList or Array
+nav.setFocusedIndex(0);                             // programmatic focus
+nav.getFocusedIndex();                              // current index (-1 = none)
+nav.destroy();                                      // remove listener, clean up
+```
+
+Does NOT handle rendering or mouse events — caller builds DOM, wires mouseenter → `setFocusedIndex(i)`.
 
 ---
 

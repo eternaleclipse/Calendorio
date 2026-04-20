@@ -22,6 +22,19 @@ export function showSettingsDialog(onDone) {
     title: 'Settings',
     style: { width: '420px' },
     toggleAction: 'ui.settings',
+    onKeyDown(e) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const tag = e.target.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        const btns = [...tabBar.querySelectorAll('.modal-tab-btn')];
+        const activeIdx = btns.findIndex(b => b.classList.contains('active'));
+        const next = e.key === 'ArrowRight'
+          ? (activeIdx + 1) % btns.length
+          : (activeIdx - 1 + btns.length) % btns.length;
+        btns[next]?.click();
+      }
+    },
   });
 
   // ── Tab bar ──
@@ -243,6 +256,16 @@ export function showSettingsDialog(onDone) {
     el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       tabWrapsCheck,
       el('span', { textContent: 'Tab wraps around events in the same day' }),
+    ]),
+  ]));
+
+  // Menu wrap navigation
+  const menuWrapCheck = el('input', { type: 'checkbox', id: 'set-menu-wrap' });
+  menuWrapCheck.checked = settings.menu_wrap_navigation ?? false;
+  generalPanel.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      menuWrapCheck,
+      el('span', { textContent: 'Wrap around in menus (arrow keys cycle top ↔ bottom)' }),
     ]),
   ]));
 
@@ -627,6 +650,7 @@ export function showSettingsDialog(onDone) {
       event_nav_cross_view: navJumpCheck.checked,
       auto_select_event_on_nav: autoSelectCheck.checked,
       tab_wraps_in_day: tabWrapsCheck.checked,
+      menu_wrap_navigation: menuWrapCheck.checked,
       show_timezone_selector: tzSelectorCheck.checked,
       default_defined_by: definedBySelect.value,
       break_display: breakDisplaySelect.value,

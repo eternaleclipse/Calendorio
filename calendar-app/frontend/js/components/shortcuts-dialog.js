@@ -1,7 +1,9 @@
 import { el, clearChildren } from '../util/dom.js';
 import { openModal } from './modal.js';
+import { createNavigableList } from './navigable-list.js';
 import { disable, isCapturing, cancelCapture, enable, formatCombo, getActionsByCategory, removeShortcut, startCapture, addShortcut, resetAction, resetAll, getOverrides } from '../keyboard.js';
 import { saveKeyboardShortcuts } from '../storage.js';
+import { getSettings } from '../state.js';
 
 /**
  * Show the keyboard shortcuts customization dialog.
@@ -11,6 +13,7 @@ export function showShortcutsDialog(onClose) {
   disable();
 
   let searchQuery = '';
+  let navList;
 
   const { modal, body, close } = openModal({
     title: 'Keyboard Shortcuts',
@@ -24,14 +27,9 @@ export function showShortcutsDialog(onClose) {
     onKeyDown(e) {
       if (isCapturing()) return false;
       e.stopPropagation();
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        const scrollAmount = e.key === 'ArrowDown' ? 60 : -60;
-        listContainer.scrollBy({ top: scrollAmount, behavior: 'smooth' });
-        return false;
-      }
     },
     onClose() {
+      navList.destroy();
       cancelCapture();
       enable();
       onClose?.();
@@ -52,9 +50,21 @@ export function showShortcutsDialog(onClose) {
 
   // Actions list
   const listContainer = el('div', { class: 'shortcuts-list', tabindex: '-1' });
-  renderActions(listContainer);
   body.appendChild(listContainer);
   body.appendChild(noResults);
+
+  navList = createNavigableList({
+    focusClass: 'shortcut-row-focused',
+    scrollIntoView: true,
+    wrap: getSettings('menu_wrap_navigation', false),
+    onSelect(idx) {
+      // Enter on a shortcut row starts "add shortcut" capture
+      const rows = listContainer.querySelectorAll('.shortcut-row');
+      rows[idx]?._onAdd?.();
+    },
+  });
+
+  renderActions(listContainer);
 
   // Done button
   const actions = el('div', { class: 'modal-actions' }, [
@@ -151,6 +161,7 @@ export function showShortcutsDialog(onClose) {
         });
         badges.appendChild(addBtn);
         row.appendChild(badges);
+        row._onAdd = () => addBtn.click();
 
         const isCustom = JSON.stringify(action.shortcuts) !== JSON.stringify(action.defaults);
         if (isCustom) {
@@ -170,6 +181,7 @@ export function showShortcutsDialog(onClose) {
       }
     }
 
+    navList.setItems(container.querySelectorAll('.shortcut-row'));
     noResults.style.display = totalVisible === 0 && searchQuery ? '' : 'none';
   }
 

@@ -67,6 +67,7 @@ export const INITIAL_DATA = {
     free_scroll_hours: 30,
     event_block_min_height_px: 18,
     recurrence_max_instances: 500,
+    menu_wrap_navigation: false,
     drag_threshold_px: 4,
     time_picker_digit_timeout_ms: 800,
     time_picker_year_min: 2000,

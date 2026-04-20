@@ -3,6 +3,7 @@ import { get, getSettings, getExpandedEvents, resolveEventColor, isGroupVisible 
 import { formatTime, toDateISO, isToday, getDateFormat, formatDateByFormat } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { getTextDir } from '../util/rtl.js';
+import { createNavigableList } from '../components/navigable-list.js';
 
 /**
  * Create the search panel for the sidebar.
@@ -38,7 +39,6 @@ export function createSearchPanel(container, callbacks = {}) {
   const scopeCheckboxes = {};
 
   let results = [];
-  let selectedResultIdx = -1;
 
   const wrapper = el('div', { class: 'search-panel' });
 
@@ -182,6 +182,21 @@ export function createSearchPanel(container, callbacks = {}) {
   // ── Input events ──
   input.addEventListener('input', onQueryChange);
 
+  const navList = createNavigableList({
+    focusClass: 'search-result-selected',
+    keyTarget: input,
+    capture: true,
+    scrollIntoView: true,
+    wrap: getSettings('menu_wrap_navigation', false),
+    onSelect(idx) {
+      const event = results[idx];
+      if (event) callbacks.onEventClick?.(event);
+    },
+    onFocusChange() {
+      notifyResultNavigate();
+    },
+  });
+
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       input.value = '';
@@ -190,27 +205,6 @@ export function createSearchPanel(container, callbacks = {}) {
       callbacks.onSearchChange?.('', []);
       input.blur();
       e.stopPropagation();
-      return;
-    }
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      e.stopPropagation();
-      selectResult(selectedResultIdx + 1);
-      notifyResultNavigate();
-      return;
-    }
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      e.stopPropagation();
-      selectResult(selectedResultIdx - 1);
-      notifyResultNavigate();
-      return;
-    }
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      e.stopPropagation();
-      const event = results[selectedResultIdx];
-      if (event) callbacks.onEventClick?.(event);
       return;
     }
     if (e.key === 'ContextMenu') {
@@ -276,9 +270,9 @@ export function createSearchPanel(container, callbacks = {}) {
   function performSearch() {
     clearChildren(resultsList);
     results = [];
-    selectedResultIdx = -1;
 
     if (!query) {
+      navList.setItems([]);
       removeHighlights();
       return;
     }
@@ -386,11 +380,11 @@ export function createSearchPanel(container, callbacks = {}) {
       ]);
 
       item.addEventListener('click', () => {
-        selectResult(i);
+        navList.setFocusedIndex(i);
         if (!event._fromTrash) callbacks.onEventClick?.(event);
       });
       item.addEventListener('mouseenter', () => {
-        selectResult(i);
+        navList.setFocusedIndex(i);
         notifyResultNavigate();
       });
 
@@ -398,7 +392,7 @@ export function createSearchPanel(container, callbacks = {}) {
       item.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        selectResult(i);
+        navList.setFocusedIndex(i);
         openContextMenuAtResult();
       });
 
@@ -419,17 +413,8 @@ export function createSearchPanel(container, callbacks = {}) {
       }));
     }
 
+    navList.setItems(resultsList.querySelectorAll('.search-result-item'));
     highlightMatching(matchingIds);
-  }
-
-  function selectResult(idx) {
-    const rows = resultsList.querySelectorAll('.search-result-item');
-    if (rows.length === 0) return;
-    // Remove old selection
-    rows[selectedResultIdx]?.classList.remove('search-result-selected');
-    selectedResultIdx = Math.max(0, Math.min(idx, rows.length - 1));
-    rows[selectedResultIdx]?.classList.add('search-result-selected');
-    rows[selectedResultIdx]?.scrollIntoView({ block: 'nearest' });
   }
 
   function highlightMatching(matchingIds) {
@@ -450,17 +435,18 @@ export function createSearchPanel(container, callbacks = {}) {
   // ── Result navigation helpers ──
 
   function notifyResultNavigate() {
-    const event = results[selectedResultIdx];
+    const event = results[navList.getFocusedIndex()];
     if (event && !event._fromTrash) {
       callbacks.onResultNavigate?.(event);
     }
   }
 
   function openContextMenuAtResult() {
-    const event = results[selectedResultIdx];
+    const idx = navList.getFocusedIndex();
+    const event = results[idx];
     if (!event || event._fromTrash) return;
     const rows = resultsList.querySelectorAll('.search-result-item');
-    const row = rows[selectedResultIdx];
+    const row = rows[idx];
     if (!row) return;
     const rect = row.getBoundingClientRect();
     callbacks.onResultContextMenu?.(event, rect.right, rect.top + rect.height / 2);

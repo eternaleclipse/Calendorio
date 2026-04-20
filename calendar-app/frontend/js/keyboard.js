@@ -204,6 +204,15 @@ export function getShortcuts(actionId) {
 }
 
 /**
+ * Invoke a registered action's handler by ID.
+ * @param {string} actionId
+ */
+export function fireAction(actionId) {
+  const action = actions.get(actionId);
+  action?.handler?.();
+}
+
+/**
  * Get all registered actions, grouped by category.
  * @returns {Map<string, Array>}
  */

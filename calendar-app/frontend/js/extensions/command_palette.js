@@ -14,6 +14,8 @@
 import { el, clearChildren } from '../util/dom.js';
 import { getDateFormat, parseDateByFormat } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
+import { createNavigableList } from '../components/navigable-list.js';
+import { getSettings } from '../state.js';
 
 export function activate(calendar) {
   calendar.registerAction('palette.open', {
@@ -56,18 +58,31 @@ export function activate(calendar) {
       input.value = ':';
     }
 
-    let selectedIdx = 0;
     let currentItems = [];
 
+    const navList = createNavigableList({
+      focusClass: 'palette-item-selected',
+      scrollIntoView: true,
+      wrap: getSettings('menu_wrap_navigation', false),
+      onSelect(idx) {
+        const item = currentItems[idx];
+        if (!item) return;
+        if (item.actionId) { close(); calendar.fireAction(item.actionId); }
+        else if (item.action) { item.action(); close(); }
+      },
+      onCancel() {
+        close();
+      },
+    });
+
     function close() {
+      navList.destroy();
       overlay.remove();
-      document.removeEventListener('keydown', onGlobalKey, true);
     }
 
     function render(query) {
       clearChildren(list);
       currentItems = [];
-      selectedIdx = 0;
 
       // Detect goto-date mode
       if (query.startsWith(':')) {
@@ -105,25 +120,28 @@ export function activate(calendar) {
           label: action.name,
           sublabel: action.category,
           shortcut: action.shortcuts?.[0] || '',
-          action: () => action.handler?.(),
+          actionId: action.id,
           query,
         }));
       }
 
       if (currentItems.length === 0) {
         list.appendChild(el('div', { class: 'palette-empty', textContent: 'No matching actions' }));
+        navList.setItems([]);
         return;
       }
 
       currentItems.forEach((item, i) => {
-        const row = el('div', { class: 'palette-item' + (i === 0 ? ' palette-item-selected' : '') });
+        const row = el('div', { class: 'palette-item' });
 
         const left = el('div', { class: 'palette-item-left' });
+        const nameEl = el('span', { class: 'palette-item-name' });
         if (item.query) {
-          left.innerHTML = highlightFuzzy(item.label, item.query);
+          nameEl.innerHTML = highlightFuzzy(item.label, item.query);
         } else {
-          left.textContent = item.label;
+          nameEl.textContent = item.label;
         }
+        left.appendChild(nameEl);
         if (item.sublabel) {
           left.appendChild(el('span', { class: 'palette-item-sub', textContent: item.sublabel }));
         }
@@ -133,40 +151,23 @@ export function activate(calendar) {
           row.appendChild(el('span', { class: 'palette-item-shortcut', textContent: item.shortcut }));
         }
 
-        if (!item.action || (item.isDate && !item.dateValid)) {
+        if ((!item.actionId && !item.action) || (item.isDate && !item.dateValid)) {
           row.classList.add('palette-item-disabled');
         }
 
         row.addEventListener('click', () => {
-          if (item.action) { item.action(); close(); }
+          if (item.actionId) { close(); calendar.fireAction(item.actionId); }
+          else if (item.action) { item.action(); close(); }
         });
-        row.addEventListener('mouseenter', () => selectIdx(i));
+        row.addEventListener('mouseenter', () => navList.setFocusedIndex(i));
 
         list.appendChild(row);
       });
+
+      navList.setItems(list.querySelectorAll('.palette-item'));
+      navList.setFocusedIndex(0);
     }
 
-    function selectIdx(i) {
-      const rows = list.querySelectorAll('.palette-item');
-      rows[selectedIdx]?.classList.remove('palette-item-selected');
-      selectedIdx = Math.max(0, Math.min(i, rows.length - 1));
-      rows[selectedIdx]?.classList.add('palette-item-selected');
-      rows[selectedIdx]?.scrollIntoView({ block: 'nearest' });
-    }
-
-    function executeSelected() {
-      const item = currentItems[selectedIdx];
-      if (item?.action) { item.action(); close(); }
-    }
-
-    function onGlobalKey(e) {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
-      if (e.key === 'ArrowDown') { e.preventDefault(); selectIdx(selectedIdx + 1); return; }
-      if (e.key === 'ArrowUp') { e.preventDefault(); selectIdx(selectedIdx - 1); return; }
-      if (e.key === 'Enter') { e.preventDefault(); executeSelected(); return; }
-    }
-
-    document.addEventListener('keydown', onGlobalKey, true);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     input.addEventListener('input', () => render(input.value.trim()));
 

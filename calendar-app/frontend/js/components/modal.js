@@ -119,6 +119,26 @@ export function openModal(opts = {}) {
       }
     }
     if (e.key === 'Escape') tryClose();
+    // Tab trapping — keep focus within the modal
+    if (e.key === 'Tab') {
+      const focusable = modal.querySelectorAll(
+        'input, select, textarea, button, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !modal.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else {
+        if (document.activeElement === last || !modal.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
   }
 
   document.addEventListener('keydown', onKeyDown);

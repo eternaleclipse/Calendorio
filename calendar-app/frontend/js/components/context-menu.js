@@ -4,10 +4,11 @@
 
 import { el } from '../util/dom.js';
 import { setContextMenuOpenFn } from '../keyboard.js';
+import { createNavigableList } from './navigable-list.js';
+import { getSettings } from '../state.js';
 
 let activeMenu = null;
-let menuItems = [];   // flat list of actionable item elements
-let focusedIdx = -1;
+let menuItems = [];   // flat list of { el, action } for actionable items
 
 // Register the open-check with keyboard so it can yield when menu is open
 setContextMenuOpenFn(() => activeMenu !== null);
@@ -26,7 +27,19 @@ export function showContextMenu(x, y, items, opts = {}) {
 
   const menu = el('div', { class: 'context-menu' });
   menuItems = [];
-  focusedIdx = -1;
+
+  const navList = createNavigableList({
+    focusClass: 'focused',
+    wrap: getSettings('menu_wrap_navigation', false),
+    onSelect(idx) {
+      const action = menuItems[idx].action;
+      closeContextMenu();
+      action();
+    },
+    onCancel() {
+      closeContextMenu();
+    },
+  });
 
   for (const item of items) {
     if (item === 'separator') {
@@ -42,10 +55,12 @@ export function showContextMenu(x, y, items, opts = {}) {
       closeContextMenu();
       item.action();
     });
-    row.addEventListener('mouseenter', () => setFocus(idx));
+    row.addEventListener('mouseenter', () => navList.setFocusedIndex(idx));
     menuItems.push({ el: row, action: item.action });
     menu.appendChild(row);
   }
+
+  navList.setItems(menuItems.map(m => m.el));
 
   // Position: ensure it fits in viewport
   document.body.appendChild(menu);
@@ -57,59 +72,24 @@ export function showContextMenu(x, y, items, opts = {}) {
 
   activeMenu = menu;
 
-  function setFocus(idx) {
-    if (focusedIdx >= 0 && focusedIdx < menuItems.length) {
-      menuItems[focusedIdx].el.classList.remove('focused');
-    }
-    focusedIdx = idx;
-    if (focusedIdx >= 0 && focusedIdx < menuItems.length) {
-      menuItems[focusedIdx].el.classList.add('focused');
-    }
+  // Auto-focus first item when opened via keyboard
+  if (opts.fromKeyboard && menuItems.length > 0) {
+    navList.setFocusedIndex(0);
   }
 
   function onDocClick(e) {
     if (!menu.contains(e.target)) closeContextMenu();
   }
-  function onKeyDown(e) {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      closeContextMenu();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      e.stopPropagation();
-      setFocus(Math.min(focusedIdx + 1, menuItems.length - 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      e.stopPropagation();
-      setFocus(Math.max(focusedIdx - 1, 0));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      e.stopPropagation();
-      if (focusedIdx >= 0 && focusedIdx < menuItems.length) {
-        const action = menuItems[focusedIdx].action;
-        closeContextMenu();
-        action();
-      }
-    }
-  }
   // Defer click listeners to avoid the same click closing the menu.
-  // Keydown uses capture phase so it fires before keyboard.js can interfere.
   requestAnimationFrame(() => {
     document.addEventListener('click', onDocClick);
     document.addEventListener('contextmenu', onDocClick);
   });
-  document.addEventListener('keydown', onKeyDown, true);
-
-  // Auto-focus first item when opened via keyboard
-  if (opts.fromKeyboard && menuItems.length > 0) {
-    setFocus(0);
-  }
 
   menu._cleanup = () => {
+    navList.destroy();
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('contextmenu', onDocClick);
-    document.removeEventListener('keydown', onKeyDown, true);
   };
 }
 
@@ -123,6 +103,5 @@ export function closeContextMenu() {
     activeMenu.remove();
     activeMenu = null;
     menuItems = [];
-    focusedIdx = -1;
   }
 }

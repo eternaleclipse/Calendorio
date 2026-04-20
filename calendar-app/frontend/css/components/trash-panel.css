@@ -62,3 +62,27 @@
   font-size: 11px;
   color: var(--color-text-muted);
 }
+
+.trash-item.trash-item-focused {
+  background: var(--color-surface-hover);
+  outline: 1px solid var(--color-accent);
+  outline-offset: -1px;
+}
+
+/* Highlight the Restore button when the row is focused */
+.trash-item.trash-item-focused .btn:not(.btn-danger) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* Show keyboard hints on focused row */
+.trash-item .trash-item-hints {
+  display: none;
+}
+
+.trash-item.trash-item-focused .trash-item-hints {
+  display: flex;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--color-text-muted);
+}

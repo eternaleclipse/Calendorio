@@ -5,7 +5,8 @@
 import { el, clearChildren } from '../util/dom.js';
 import { getContrastColor } from '../util/color.js';
 import { openModal } from './modal.js';
-import { get, set, batchSet, resolveEventColor } from '../state.js';
+import { createNavigableList } from './navigable-list.js';
+import { get, set, batchSet, resolveEventColor, getSettings } from '../state.js';
 import { restoreEvent, permanentlyDeleteEvent, restoreGroup, load, saveDeletedGroups, saveDeletedEvents } from '../storage.js';
 
 /**
@@ -14,6 +15,7 @@ import { restoreEvent, permanentlyDeleteEvent, restoreGroup, load, saveDeletedGr
  */
 export function showTrashDialog(onDone) {
   let filterQuery = '';
+  let navList;
 
   const { modal, body, close } = openModal({
     title: 'Trash',
@@ -22,10 +24,31 @@ export function showTrashDialog(onDone) {
       placeholder: 'Filter trash… (Ctrl+F)',
       onFilter(q) { filterQuery = q; renderTrashItems(); },
     },
+    onKeyDown(e) {
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        const idx = navList.getFocusedIndex();
+        if (idx < 0) return;
+        e.preventDefault();
+        const rows = contentEl.querySelectorAll('.trash-item');
+        rows[idx]?._onDelete?.();
+        return false;
+      }
+    },
+    onClose() { navList.destroy(); },
   });
 
   const contentEl = el('div', { class: 'trash-content' });
   body.appendChild(contentEl);
+
+  navList = createNavigableList({
+    focusClass: 'trash-item-focused',
+    scrollIntoView: true,
+    wrap: getSettings('menu_wrap_navigation', false),
+    onSelect(idx) {
+      const rows = contentEl.querySelectorAll('.trash-item');
+      rows[idx]?._onRestore?.();
+    },
+  });
 
   const actions = el('div', { class: 'modal-actions' }, [
     el('button', {
@@ -58,6 +81,7 @@ export function showTrashDialog(onDone) {
         class: 'trash-empty',
         textContent: 'Trash is empty.',
       }));
+      navList.setItems([]);
       return;
     }
 
@@ -66,6 +90,7 @@ export function showTrashDialog(onDone) {
         class: 'trash-empty',
         textContent: 'No matching items.',
       }));
+      navList.setItems([]);
       return;
     }
 
@@ -88,6 +113,8 @@ export function showTrashDialog(onDone) {
         contentEl.appendChild(renderEventItem(event));
       }
     }
+
+    navList.setItems(contentEl.querySelectorAll('.trash-item'));
   }
 
   function renderEventItem(event) {
@@ -105,6 +132,10 @@ export function showTrashDialog(onDone) {
         el('div', { class: 'trash-item-title', textContent: event.title || '(no title)' }),
         el('div', { class: 'trash-item-meta', textContent: `Deleted ${deletedAt}` }),
       ]),
+      el('div', { class: 'trash-item-hints' }, [
+        el('span', { textContent: '\u21b5 restore' }),
+        el('span', { textContent: 'Del \u00d7' }),
+      ]),
       el('button', {
         class: 'btn',
         textContent: 'Restore',
@@ -119,6 +150,8 @@ export function showTrashDialog(onDone) {
         onClick: () => handlePermanentDeleteEvent(event.id),
       }),
     ]);
+    row._onRestore = () => handleRestoreEvent(event.id);
+    row._onDelete = () => handlePermanentDeleteEvent(event.id);
     return row;
   }
 
@@ -136,6 +169,10 @@ export function showTrashDialog(onDone) {
         el('div', { class: 'trash-item-title', textContent: group.name }),
         el('div', { class: 'trash-item-meta', textContent: `Group \u2022 Deleted ${deletedAt}` }),
       ]),
+      el('div', { class: 'trash-item-hints' }, [
+        el('span', { textContent: '\u21b5 restore' }),
+        el('span', { textContent: 'Del \u00d7' }),
+      ]),
       el('button', {
         class: 'btn',
         textContent: 'Restore',
@@ -150,6 +187,8 @@ export function showTrashDialog(onDone) {
         onClick: () => handlePermanentDeleteGroup(group.id),
       }),
     ]);
+    row._onRestore = () => handleRestoreGroup(group.id);
+    row._onDelete = () => handlePermanentDeleteGroup(group.id);
     return row;
   }
 

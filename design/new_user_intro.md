@@ -435,6 +435,7 @@ Save and restore view state (view type, visible calendars, scroll position). Swi
 
 - Deleted events/calendars move to `deleted/` (recoverable)
 - You can **Open the trash** to: View, search, and restore deleted events
+- Navigate trash items with **Arrow keys**, **Enter** to restore, **Delete/Backspace** to permanently delete
 - Deleting from the trash **permanently deletes** the events
 
 ---

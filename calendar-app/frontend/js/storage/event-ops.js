@@ -1,7 +1,7 @@
 /**
  * Event CRUD operations.
  *
- * Bus events emitted:
+ * Bus events emitted (see BUS_EVENT_LEVELS in logger.js for log verbosity):
  *   event:created    { event }
  *   event:willUpdate { id, before }
  *   event:updated    { event, before }

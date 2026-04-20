@@ -1,7 +1,7 @@
 /**
  * Group CRUD operations.
  *
- * Bus events emitted:
+ * Bus events emitted (see BUS_EVENT_LEVELS in logger.js for log verbosity):
  *   group:created    { group }
  *   group:willUpdate { id, before }
  *   group:updated    { group, before }

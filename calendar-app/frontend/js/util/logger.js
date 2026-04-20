@@ -134,7 +134,10 @@ export function getLevel() {
 
 /**
  * Map of bus event names to their log level.
- * Events not listed here default to level 4 (debug).
+ * Events not listed here default to level 4 (debug) — they are still logged,
+ * just only visible when log_level is set to 'debug'. This is intentional:
+ * new events are safe by default (never lost), and only need to be added here
+ * if they should appear at a lower log level.
  */
 const BUS_EVENT_LEVELS = {
   // Level 2 (normal) — user-facing actions

@@ -34,18 +34,9 @@ export function createTimeGridView(container, config, callbacks = {}) {
   let gutterNowInterval = null;
   let freeScrollListener = null;
 
-  function render() {
-    clearChildren(container);
-    dayColumns.forEach(dc => dc.destroy());
-    dayColumns.length = 0;
+  // ── DOM builders ──────────────────────────────────────────────────────────
 
-    const anchorDate = get('currentDate');
-    days = config.getDays(anchorDate, getSettings());
-    const rtl = getSettings('rtl_day_order', false);
-    const displayDays = rtl ? [...days].reverse() : days;
-    const numDays = days.length;
-
-    // Day headers
+  function buildDayHeaders(displayDays, anchorDate, numDays) {
     const headersGrid = el('div', {
       class: 'day-headers',
       style: { gridTemplateColumns: `var(--time-gutter-width) repeat(${numDays}, 1fr)` },
@@ -66,12 +57,10 @@ export function createTimeGridView(container, config, callbacks = {}) {
       ]);
       headersGrid.appendChild(header);
     }
+    return headersGrid;
+  }
 
-    // Sticky wrapper for headers + all-day row
-    const stickyGroup = el('div', { class: 'sticky-header-group' });
-    stickyGroup.appendChild(headersGrid);
-
-    // All-day row
+  function buildAllDayRow(numDays) {
     const allDayRow = el('div', {
       class: 'all-day-row',
       style: { gridTemplateColumns: `var(--time-gutter-width) repeat(${numDays}, 1fr)` },
@@ -81,8 +70,10 @@ export function createTimeGridView(container, config, callbacks = {}) {
       style: { borderRight: '1px solid var(--color-border)', fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
       textContent: 'all-day',
     }));
+    return allDayRow;
+  }
 
-    // Time grid
+  function buildTimeGrid(numDays, displayDays, anchorDate) {
     const gridWrapper = el('div', { class: 'time-grid' });
     gridWrapper.style.gridTemplateColumns = `var(--time-gutter-width) repeat(${numDays}, 1fr)`;
 
@@ -104,15 +95,15 @@ export function createTimeGridView(container, config, callbacks = {}) {
       }
       dayColumns.push(dc);
       columnsContainer.appendChild(dc.column);
-      allDayRow.appendChild(dc.allDayCell);
     }
 
     gridWrapper.appendChild(columnsContainer);
-    stickyGroup.appendChild(allDayRow);
-    container.appendChild(stickyGroup);
-    container.appendChild(gridWrapper);
+    return { gridWrapper, gutter, freeScroll };
+  }
 
-    // Scroll to day_start_hour (or override if navigating backward via free-scroll)
+  // ── Scroll & indicators ───────────────────────────────────────────────────
+
+  function setupScroll() {
     const pxPerMin = parseFloat(getComputedStyle(document.documentElement)
       .getPropertyValue('--px-per-minute'));
     const defaultScrollTo = getSettings('day_start_hour', 7) * 60 * pxPerMin;
@@ -124,43 +115,81 @@ export function createTimeGridView(container, config, callbacks = {}) {
         container.scrollTop = defaultScrollTo;
       }
     });
+  }
 
-    // Now-time indicator in the gutter (only if today is visible)
+  function setupNowIndicator(gutter) {
     if (gutterNowInterval) clearInterval(gutterNowInterval);
     const hasToday = days.some(d => isToday(d));
     if (hasToday) {
       renderGutterNowLine(gutter);
       gutterNowInterval = setInterval(() => renderGutterNowLine(gutter), 60000);
     }
+  }
 
-    // Free-scroll: navigate when scrolled past midnight or to the top.
-    // Disabled for views that set freeScrollNav: false (e.g. week view).
+  function setupFreeScrollNav(freeScroll) {
     if (freeScrollListener) container.removeEventListener('scroll', freeScrollListener);
     freeScrollListener = null;
+
     const freeScrollNav = freeScroll && config.freeScrollNav !== false;
-    if (freeScrollNav) {
-      const midnightPx = 24 * 60 * pxPerMin;
-      freeScrollListener = () => {
-        const scrollBottom = container.scrollTop + container.clientHeight;
-        if (scrollBottom >= midnightPx + container.clientHeight * 0.5) {
-          // Scrolled well past midnight — navigate forward; show start of new day
-          container.removeEventListener('scroll', freeScrollListener);
-          freeScrollListener = null;
-          container._freeScrollTarget = 0;
-          set('currentDate', addDays(get('currentDate'), 1));
-          callbacks.onFreeScrollNavigate?.();
-        } else if (container.scrollTop <= 0) {
-          // Scrolled to the very top — navigate backward
-          container.removeEventListener('scroll', freeScrollListener);
-          freeScrollListener = null;
-          // After re-render, scroll to just above midnight instead of day_start_hour
-          container._freeScrollTarget = midnightPx - container.clientHeight;
-          set('currentDate', addDays(get('currentDate'), -1));
-          callbacks.onFreeScrollNavigate?.();
-        }
-      };
-      container.addEventListener('scroll', freeScrollListener);
+    if (!freeScrollNav) return;
+
+    const pxPerMin = parseFloat(getComputedStyle(document.documentElement)
+      .getPropertyValue('--px-per-minute'));
+    const midnightPx = 24 * 60 * pxPerMin;
+
+    freeScrollListener = () => {
+      const scrollBottom = container.scrollTop + container.clientHeight;
+      if (scrollBottom >= midnightPx + container.clientHeight * 0.5) {
+        // Scrolled well past midnight — navigate forward; show start of new day
+        container.removeEventListener('scroll', freeScrollListener);
+        freeScrollListener = null;
+        container._freeScrollTarget = 0;
+        set('currentDate', addDays(get('currentDate'), 1));
+        callbacks.onFreeScrollNavigate?.();
+      } else if (container.scrollTop <= 0) {
+        // Scrolled to the very top — navigate backward
+        container.removeEventListener('scroll', freeScrollListener);
+        freeScrollListener = null;
+        container._freeScrollTarget = midnightPx - container.clientHeight;
+        set('currentDate', addDays(get('currentDate'), -1));
+        callbacks.onFreeScrollNavigate?.();
+      }
+    };
+    container.addEventListener('scroll', freeScrollListener);
+  }
+
+  // ── Lifecycle ─────────────────────────────────────────────────────────────
+
+  function render() {
+    clearChildren(container);
+    dayColumns.forEach(dc => dc.destroy());
+    dayColumns.length = 0;
+
+    const anchorDate = get('currentDate');
+    days = config.getDays(anchorDate, getSettings());
+    const rtl = getSettings('rtl_day_order', false);
+    const displayDays = rtl ? [...days].reverse() : days;
+    const numDays = days.length;
+
+    const headersGrid = buildDayHeaders(displayDays, anchorDate, numDays);
+    const allDayRow = buildAllDayRow(numDays);
+    const { gridWrapper, gutter, freeScroll } = buildTimeGrid(numDays, displayDays, anchorDate);
+
+    // Wire all-day cells from day columns into the all-day row
+    for (const dc of dayColumns) {
+      allDayRow.appendChild(dc.allDayCell);
     }
+
+    // Assemble: sticky group (headers + all-day) → time grid
+    const stickyGroup = el('div', { class: 'sticky-header-group' });
+    stickyGroup.appendChild(headersGrid);
+    stickyGroup.appendChild(allDayRow);
+    container.appendChild(stickyGroup);
+    container.appendChild(gridWrapper);
+
+    setupScroll();
+    setupNowIndicator(gutter);
+    setupFreeScrollNav(freeScroll);
   }
 
   function update() {

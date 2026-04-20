@@ -3,7 +3,7 @@
  * The single source of truth for how new event objects are constructed.
  */
 
-import { DEFAULT_EVENT } from './constants.js';
+import { DEFAULT_EVENT } from './consts.js';
 
 /**
  * Create a fully-formed event object from defaults + overrides.

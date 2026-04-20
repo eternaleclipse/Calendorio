@@ -72,7 +72,13 @@ export function activate(calendar) {
     const event = events.find(ev => ev.id === eventId);
     if (!event) return;
 
-    calendar.selectEvent(event.id, { recurrenceDate });
+    // Preserve multi-selection when right-clicking inside it
+    const currentMulti = calendar.getMultiSelectedIds();
+    if (currentMulti.size > 1 && currentMulti.has(event.id)) {
+      calendar.selectEvent(event.id, { preserveMulti: true, recurrenceDate });
+    } else {
+      calendar.selectEvent(event.id, { recurrenceDate });
+    }
     const multiSelectedIds = calendar.getMultiSelectedIds();
 
     const settings = calendar.getState('settings') || {};
@@ -90,6 +96,7 @@ export function activate(calendar) {
     ];
 
     appendGroupingItems(menuItems, event, multiSelectedIds);
+    appendBulkItems(menuItems, multiSelectedIds);
     appendExtensionItems(menuItems, 'event', { event, recurrenceDate, recurrenceIndex });
 
     menuItems.push('separator');
@@ -102,6 +109,37 @@ export function activate(calendar) {
     }});
 
     calendar.showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean), { fromKeyboard });
+  }
+
+  function appendBulkItems(menuItems, multiSelectedIds) {
+    if (multiSelectedIds.size < 2) return;
+    const count = multiSelectedIds.size;
+    menuItems.push('separator');
+
+    menuItems.push({ label: `Mass Edit (${count})`, action: () => {
+      calendar.fireAction('event.mass-edit');
+    }});
+
+    menuItems.push({ label: `Duplicate All (${count})`, action: async () => {
+      const settings = calendar.getState('settings') || {};
+      const suffix = settings.duplicate_suffix_copy !== false ? ` ${settings.duplicate_suffix_text ?? '(copy)'}` : '';
+      await calendar.forEachSelected(async (event) => {
+        const { id, created_at, updated_at, deleted_at, ...rest } = event;
+        await calendar.addEvent({ ...rest, title: (event.title || '') + suffix });
+      }, `Duplicate ${count} events`);
+      await calendar.reloadData();
+    }});
+
+    menuItems.push({ label: `Delete All (${count})`, danger: true, action: async () => {
+      if (calendar.getSettings('confirm_delete', false)) {
+        if (!confirm(`Delete ${count} events?`)) return;
+      }
+      await calendar.forEachSelected(async (event) => {
+        await calendar.deleteEvent(event.id);
+      }, `Delete ${count} events`);
+      calendar.selectEvent(null);
+      await calendar.reloadData();
+    }});
   }
 
   function appendGroupingItems(menuItems, event, multiSelectedIds) {

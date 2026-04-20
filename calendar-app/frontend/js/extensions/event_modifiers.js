@@ -68,13 +68,12 @@ export function activate(calendar) {
     calendar.registerAction(id, {
       name, category: 'Event Modifiers', defaults,
       handler: async () => {
-        const selectedId = calendar.getState('selectedEventId');
-        if (!selectedId) return;
-        const events = calendar.getState('events');
-        const event = events.find(e => e.id === selectedId);
-        if (!event) return;
-        const current = event[field] ?? false;
-        await calendar.updateEvent(event.id, { [field]: !current });
+        const primary = calendar.getSelectedEvent();
+        if (!primary) return;
+        const newValue = !(primary[field] ?? false);
+        await calendar.forEachSelected(async (event) => {
+          await calendar.updateEvent(event.id, { [field]: newValue });
+        }, `Toggle ${field}`);
         calendar.emit('data:reload');
       },
     });

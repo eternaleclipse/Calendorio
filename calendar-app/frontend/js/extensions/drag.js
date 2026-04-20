@@ -243,27 +243,74 @@ function initDragInteraction(calendarContainer, calendar) {
     const changes = buildChanges(event, newTimes);
 
     try {
+      const multiIds = calendar.getMultiSelectedIds();
+      const needsUndoGroup = mode === 'move' && (multiIds.size > 1 || event.group_event_id);
+      if (needsUndoGroup) calendar.beginUndoGroup('Move events');
+
       await calendar.updateEvent(eventId, changes);
 
-      // Grouped events: move siblings too
-      if (mode === 'move' && event.group_event_id) {
+      // Move siblings: grouped events and multi-selected events
+      if (mode === 'move') {
         const allEvents = calendar.getState('events');
-        const siblings = allEvents.filter(
-          e => e.group_event_id === event.group_event_id && e.id !== eventId
-        );
-        for (const sib of siblings) {
-          const sibResolved = resolveTime(sib);
-          const sibNewTimes = applyMove(sibResolved, snappedDelta);
-          if (dayDelta !== 0) {
-            sibNewTimes.start = addDays(sibNewTimes.start, dayDelta);
-            sibNewTimes.end = addDays(sibNewTimes.end, dayDelta);
+        const handledIds = new Set([eventId]);
+
+        // Grouped events: move siblings with same group_event_id
+        if (event.group_event_id) {
+          const siblings = allEvents.filter(
+            e => e.group_event_id === event.group_event_id && e.id !== eventId
+          );
+          for (const sib of siblings) {
+            handledIds.add(sib.id);
+            const sibResolved = resolveTime(sib);
+            const sibNewTimes = applyMove(sibResolved, snappedDelta);
+            if (dayDelta !== 0) {
+              sibNewTimes.start = addDays(sibNewTimes.start, dayDelta);
+              sibNewTimes.end = addDays(sibNewTimes.end, dayDelta);
+            }
+            await calendar.updateEvent(sib.id, buildChanges(sib, sibNewTimes));
           }
-          await calendar.updateEvent(sib.id, buildChanges(sib, sibNewTimes));
+        }
+
+        // Multi-selected events: move all others in the selection
+        if (multiIds.size > 1) {
+          for (const id of multiIds) {
+            if (handledIds.has(id)) continue;
+            const sib = allEvents.find(e => e.id === id);
+            if (!sib || sib.all_day) continue;
+            handledIds.add(sib.id);
+            const sibResolved = resolveTime(sib);
+            const sibNewTimes = applyMove(sibResolved, snappedDelta);
+            if (dayDelta !== 0) {
+              sibNewTimes.start = addDays(sibNewTimes.start, dayDelta);
+              sibNewTimes.end = addDays(sibNewTimes.end, dayDelta);
+            }
+            await calendar.updateEvent(sib.id, buildChanges(sib, sibNewTimes));
+            // Also move their group siblings
+            if (sib.group_event_id) {
+              const sibGroupSiblings = allEvents.filter(
+                e => e.group_event_id === sib.group_event_id && !handledIds.has(e.id)
+              );
+              for (const gs of sibGroupSiblings) {
+                handledIds.add(gs.id);
+                const gsResolved = resolveTime(gs);
+                const gsNewTimes = applyMove(gsResolved, snappedDelta);
+                if (dayDelta !== 0) {
+                  gsNewTimes.start = addDays(gsNewTimes.start, dayDelta);
+                  gsNewTimes.end = addDays(gsNewTimes.end, dayDelta);
+                }
+                await calendar.updateEvent(gs.id, buildChanges(gs, gsNewTimes));
+              }
+            }
+          }
         }
       }
 
+      if (needsUndoGroup) calendar.endUndoGroup();
       calendar.reloadData();
     } catch (err) {
+      if (mode === 'move' && (calendar.getMultiSelectedIds().size > 1 || event.group_event_id)) {
+        calendar.endUndoGroup();
+      }
       console.error('Failed to update event after drag:', err);
       calendar.reloadData();
     }

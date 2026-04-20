@@ -21,9 +21,12 @@ export function activate(calendar) {
     name: 'Toggle break', category: 'Event Actions',
     defaults: ['Alt+b'],
     handler: async () => {
-      const event = calendar.getSelectedEvent();
-      if (!event) return;
-      await calendar.updateEvent(event.id, { is_break: !event.is_break });
+      const primary = calendar.getSelectedEvent();
+      if (!primary) return;
+      const newValue = !primary.is_break;
+      await calendar.forEachSelected(async (event) => {
+        await calendar.updateEvent(event.id, { is_break: newValue });
+      }, 'Toggle break');
       await calendar.reloadData();
     },
   });
@@ -32,9 +35,12 @@ export function activate(calendar) {
     name: 'Toggle all-day', category: 'Event Actions',
     defaults: ['Alt+a'],
     handler: async () => {
-      const event = calendar.getSelectedEvent();
-      if (!event) return;
-      await calendar.updateEvent(event.id, { all_day: !event.all_day });
+      const primary = calendar.getSelectedEvent();
+      if (!primary) return;
+      const newValue = !primary.all_day;
+      await calendar.forEachSelected(async (event) => {
+        await calendar.updateEvent(event.id, { all_day: newValue });
+      }, 'Toggle all-day');
       await calendar.reloadData();
     },
   });

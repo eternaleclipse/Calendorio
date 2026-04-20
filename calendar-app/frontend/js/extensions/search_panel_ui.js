@@ -162,6 +162,16 @@ export function createSearchPanel(container, callbacks = {}) {
   const resultsList = el('div', { class: 'search-results' });
   wrapper.appendChild(resultsList);
 
+  // ── Select All button ──
+  const selectAllBtn = el('button', {
+    class: 'btn btn-sm search-select-all-btn',
+    textContent: 'Select All Results',
+    title: 'Add all search results to multi-selection (Ctrl+Enter)',
+    style: { display: 'none' },
+    onClick: () => callbacks.onSelectAllResults?.(),
+  });
+  wrapper.appendChild(selectAllBtn);
+
   container.appendChild(wrapper);
 
   // ── Mode toggles ──
@@ -415,6 +425,7 @@ export function createSearchPanel(container, callbacks = {}) {
 
     navList.setItems(resultsList.querySelectorAll('.search-result-item'));
     highlightMatching(matchingIds);
+    selectAllBtn.style.display = results.some(e => !e._fromTrash) ? '' : 'none';
   }
 
   function highlightMatching(matchingIds) {
@@ -494,5 +505,10 @@ export function createSearchPanel(container, callbacks = {}) {
     adjustDateRangeBy(delta);
   }
 
-  return { focus, focusRegex, focusFuzzy, clear, update, toggleScope, toggleDateRange, adjustDateRange };
+  /** Get IDs of all non-trash search results (for select-all). */
+  function getResultIds() {
+    return results.filter(e => !e._fromTrash).map(e => e.id);
+  }
+
+  return { focus, focusRegex, focusFuzzy, clear, update, toggleScope, toggleDateRange, adjustDateRange, getResultIds };
 }

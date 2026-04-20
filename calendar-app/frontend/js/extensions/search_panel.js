@@ -49,6 +49,7 @@ export function activate(calendar) {
         }));
       });
     },
+    onSelectAllResults: () => selectAllSearchResults(),
   });
 
   calendar.registerSidebarPanel(wrapper);
@@ -148,5 +149,23 @@ export function activate(calendar) {
     description: 'Narrow date range by 1 day (auto-enables filter)',
     defaults: ['Alt+['],
     handler: () => panel.adjustDateRange(-1),
+  });
+
+  // ── Select all search results ──
+
+  function selectAllSearchResults() {
+    const ids = panel.getResultIds();
+    if (!ids || ids.length === 0) return;
+    for (const id of ids) {
+      calendar.selectEvent(id, { forceAdd: true });
+    }
+    calendar.showToast(`Selected ${ids.length} events`, { type: 'info', duration: 2000 });
+  }
+
+  calendar.registerAction('event.select-all-results', {
+    name: 'Select all search results', category: 'Search',
+    description: 'Add all visible search results to multi-selection',
+    defaults: ['Ctrl+Enter'],
+    handler: () => selectAllSearchResults(),
   });
 }

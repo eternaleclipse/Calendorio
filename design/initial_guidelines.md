@@ -180,7 +180,9 @@ The recurrence rule stores an optional `starting_index` (default 1). This field 
 
 18.1 **Smart operations on placeholder.** Support "some title {{%d + 2}}".
 That is, a simple "%d" will be translated to the index.
-A complex "{{expression}}" will support only "%d", "+-\*/%", and integers. (The \* escaping is for markdown).
+A complex "{{expression}}" will support only "%d", "+-\*/%", integers, parentheses, and allowlisted function calls. (The \* escaping is for markdown).
+Multi-operation: `{{%d * 3 + 2}}`. Brackets: `{{(%d + 3) % 7}}`.
+Function calls: every named placeholder also works as a function, e.g. `{{day_name(expr)}}`, `{{month_name(expr)}}`, `{{yyyy(2026 + %d)}}`, `{{mm(%d)}}`. Smart modulus auto-wraps: weekdays mod 7, months mod 12, days mod 31, yy mod 100. No `eval()` or `new Function()` — uses a recursive descent parser.
 
 18.2 **Special placeholders.** Further support the following:
 - "{{week_number}}"

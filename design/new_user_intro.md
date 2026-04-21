@@ -161,15 +161,20 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
   - For example, "Lesson %d" → "Lesson 1", "Lesson 2", etc.
   - When a recurrence is split ("from here forward"), the new series preserves the original numbering via `starting_index`. This field appears in the event dialog only for split series, allowing you to adjust it.
 - **Occurrence number manipulation**: More complex expressions are supported for advanced numbering schemes.
-  - `{{%d + 2}}`
-  - `{{%d - 2}}`
-  - `{{%d * 2}}`
-  - `{{%d / 2}}`
-  - `{{%d % 7}}`
-  - even more advanced operations **!not implemented yet!**
-    - multi-operations: `{{%d * 3 + 2}}`
-    - brackets: `{{(%d + 3) % 7}}`
-    - functions (of the above placeholders): `{{day_name_short((%d + 3) % 7)}}`
+  - `{{%d + 2}}`, `{{%d - 2}}`, `{{%d * 2}}`, `{{%d / 2}}`, `{{%d % 7}}`
+  - Multi-operations: `{{%d * 3 + 2}}` (standard math precedence)
+  - Brackets: `{{(%d + 3) % 7}}`
+  - **Function calls** (every named placeholder also works as a function with smart modulus):
+    - `{{day_name(expr)}}` → full weekday name (0=Monday, auto mod 7)
+    - `{{day_name_short(expr)}}` → short weekday name (0=Mon, auto mod 7)
+    - `{{month_name(expr)}}` → full month name (0=January, auto mod 12)
+    - `{{month_name_short(expr)}}` → short month name (0=Jan, auto mod 12)
+    - `{{yyyy(expr)}}`, `{{yy(expr)}}` → year / 2-digit year (yy: auto mod 100)
+    - `{{mm(expr)}}`, `{{m(expr)}}` → zero-padded / plain month (1-based, auto mod 12)
+    - `{{dd(expr)}}`, `{{d(expr)}}` → zero-padded / plain day (1-based, auto mod 31)
+    - `{{week_number(expr)}}` → plain integer
+    - Example: `"{{day_name_short((%d + 3) % 7)}}"` cycles through short day names
+    - Example: `"{{yyyy(2026 + %d)}}"` → "2027", "2028", ...
 
 - right-clicking on a particular event from a recurrent event:
   - "delete this occurence"

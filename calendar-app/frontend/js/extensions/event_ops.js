@@ -6,7 +6,7 @@
  */
 
 import { el } from '../util/dom.js';
-import { getDateFormat, formatDateByFormat, parseDateByFormat, toLocalISO } from '../util/date.js';
+import { getDateFormat, formatDateByFormat, parseDateByFormat, toLocalISO, addDays } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { openModal } from '../components/modal.js';
 import { createColorPicker } from '../components/color-picker.js';
@@ -232,15 +232,33 @@ function copyEventToDate(calendar, event) {
 }
 
 export function activate(calendar) {
+  function createEventOnDay(day) {
+    const now = new Date();
+    const start = new Date(day);
+    const snap = calendar.getSettings('event_creation_snap_minutes', 15);
+    start.setHours(now.getHours(), Math.round(now.getMinutes() / snap) * snap, 0, 0);
+    calendar.showEventDialog(null, { start }, () => calendar.reloadData());
+  }
+
   calendar.registerAction('event.create', {
-    name: 'Create event', category: 'Event Actions',
-    defaults: ['c', 'n'],
-    handler: () => {
-      const start = new Date();
-      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
-      start.setMinutes(Math.round(start.getMinutes() / snap) * snap, 0, 0);
-      calendar.showEventDialog(null, { start }, () => calendar.reloadData());
-    },
+    name: 'Create event on current day', category: 'Event Actions',
+    description: 'Open create dialog on the current navigated day',
+    defaults: ['Space', 'c', 'n'],
+    handler: () => createEventOnDay(calendar.getState('currentDate')),
+  });
+
+  calendar.registerAction('event.create-today', {
+    name: 'Create event today', category: 'Event Actions',
+    description: 'Open create dialog at today\'s date',
+    defaults: ['Shift+Space', 'Shift+c', 'Shift+n'],
+    handler: () => createEventOnDay(new Date()),
+  });
+
+  calendar.registerAction('event.create-tomorrow', {
+    name: 'Create event tomorrow', category: 'Event Actions',
+    description: 'Open create dialog at tomorrow\'s date',
+    defaults: [],
+    handler: () => createEventOnDay(addDays(new Date(), 1)),
   });
 
   calendar.registerAction('event.edit', {
@@ -302,19 +320,6 @@ export function activate(calendar) {
     },
   });
 
-  calendar.registerAction('event.create-on-day', {
-    name: 'Create event on current day', category: 'Event Actions',
-    description: 'Open create dialog on the current navigated day',
-    defaults: ['Space'],
-    handler: () => {
-      const day = calendar.getState('currentDate');
-      const now = new Date();
-      const start = new Date(day);
-      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
-      start.setHours(now.getHours(), Math.round(now.getMinutes() / snap) * snap, 0, 0);
-      calendar.showEventDialog(null, { start }, () => calendar.reloadData());
-    },
-  });
 
   calendar.registerAction('event.group', {
     name: 'Group selected events', category: 'Event Actions',

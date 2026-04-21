@@ -14,6 +14,7 @@
  */
 
 import { minutesToPx, pxToMinutes } from '../components/time-grid.js';
+import { formatTime } from '../util/date.js';
 
 function getSnapMinutes(calendar) {
   return calendar.getState('settings')?.event_creation_snap_minutes ?? 15;
@@ -38,6 +39,15 @@ function getPreviewColor(calendar) {
     calId = cal.parent_id;
   }
   return '#4a9eff'; // DEFAULT_COLOR from util/color.js
+}
+
+/** Convert hex color to rgba string. */
+function hexToRgba(hex, alpha) {
+  if (!hex || hex.length < 7) return `rgba(128, 128, 128, ${alpha})`;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 /** Eat the next click on an element so drag-then-release doesn't also fire the slot-click handler. */
@@ -99,11 +109,16 @@ function initDragCreate(calendarContainer, calendar) {
     if (!dragState.hasMoved && Math.abs(dy) >= getMoveThreshold(calendar)) {
       dragState.hasMoved = true;
       // Create preview element (once, on first threshold crossing)
+      const color = getPreviewColor(calendar);
       const preview = document.createElement('div');
       preview.className = 'drag-create-preview';
-      preview.style.backgroundColor = getPreviewColor(calendar);
+      preview.style.backgroundColor = hexToRgba(color, 0.4);
+      const label = document.createElement('div');
+      label.className = 'drag-create-preview-time';
+      preview.appendChild(label);
       dragState.column.appendChild(preview);
       dragState.preview = preview;
+      dragState.label = label;
     }
     if (!dragState.hasMoved) return;
 
@@ -123,6 +138,16 @@ function initDragCreate(calendarContainer, calendar) {
     dragState.preview.style.height = `${minutesToPx(effectiveBottom - topMin)}px`;
     dragState.currentStartMinutes = topMin;
     dragState.currentEndMinutes = effectiveBottom;
+
+    // Update time label
+    const fmt = calendar.getState('settings')?.time_format ?? '24h';
+    const startDate = new Date(dragState.day);
+    startDate.setHours(0, 0, 0, 0);
+    startDate.setMinutes(topMin);
+    const endDate = new Date(dragState.day);
+    endDate.setHours(0, 0, 0, 0);
+    endDate.setMinutes(effectiveBottom);
+    dragState.label.textContent = `${formatTime(startDate, fmt)} \u2013 ${formatTime(endDate, fmt)}`;
   }
 
   function onPointerUp() {

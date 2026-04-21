@@ -26,7 +26,7 @@ export function createSearchPanel(container, callbacks = {}) {
   let useRegex = false;
   // Search scope flags
   let scopeTitle = true;
-  let scopeDesc = false;
+  let scopeDesc = true;
   let scopeDate = false;
   let scopeCal = false;
   let scopeTrash = false;

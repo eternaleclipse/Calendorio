@@ -92,27 +92,27 @@ export function activate(calendar) {
 
   calendar.registerAction('search.scope-title', {
     name: 'Toggle Title search scope', category: 'Search',
-    defaults: [],
+    defaults: ['Alt+Shift+t'],
     handler: () => panel.toggleScope('title'),
   });
   calendar.registerAction('search.scope-desc', {
     name: 'Toggle Description search scope', category: 'Search',
-    defaults: [],
+    defaults: ['Alt+Shift+s'],
     handler: () => panel.toggleScope('desc'),
   });
   calendar.registerAction('search.scope-date', {
     name: 'Toggle Date search scope', category: 'Search',
-    defaults: [],
+    defaults: ['Alt+Shift+d'],
     handler: () => panel.toggleScope('date'),
   });
   calendar.registerAction('search.scope-cal', {
     name: 'Toggle Calendar search scope', category: 'Search',
-    defaults: [],
+    defaults: ['Alt+Shift+c'],
     handler: () => panel.toggleScope('cal'),
   });
   calendar.registerAction('search.scope-trash', {
     name: 'Toggle Trash search scope', category: 'Search',
-    defaults: [],
+    defaults: ['Alt+Shift+r'],
     handler: () => panel.toggleScope('trash'),
   });
 

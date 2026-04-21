@@ -145,6 +145,13 @@ function handleKeyDown(e) {
   if (captureCallback) {
     e.preventDefault();
     e.stopPropagation();
+    if (e.key === 'Escape') {
+      captureCallback = null;
+      const onCancel = captureOnCancel;
+      captureOnCancel = null;
+      onCancel?.();
+      return;
+    }
     const combo = eventToCombo(e);
     if (combo) {
       const cb = captureCallback;
@@ -362,12 +369,16 @@ export function undoShortcutChange() {
 
 // ── Capture mode ──────────────────────────────────────────────────────────────
 
-export function startCapture(callback) {
+let captureOnCancel = null;
+
+export function startCapture(callback, onCancel = null) {
   captureCallback = callback;
+  captureOnCancel = onCancel;
 }
 
 export function cancelCapture() {
   captureCallback = null;
+  captureOnCancel = null;
 }
 
 export function isCapturing() {

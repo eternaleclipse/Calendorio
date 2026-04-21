@@ -160,6 +160,9 @@ export function showShortcutsDialog(onClose) {
             addShortcut(action.id, combo);
             save();
             renderActions(container);
+          }, () => {
+            // Escape pressed — cancel capture and re-render to reset button
+            renderActions(container);
           });
         });
         badges.appendChild(addBtn);

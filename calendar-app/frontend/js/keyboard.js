@@ -179,8 +179,13 @@ function handleKeyDown(e) {
     if (e.key === 'Escape') {
       e.target.blur();
       e.preventDefault();
+      return;
     }
-    return;
+    // Bare keys in inputs → type normally, don't dispatch shortcuts
+    if (!e.ctrlKey && !e.metaKey) return;
+    // Ctrl + single character (a-z) → browser text editing (copy, paste, select all, etc.)
+    // Ctrl + named key (Enter, Arrow, F-keys) → app shortcut, fall through to dispatch
+    if (e.key.length === 1) return;
   }
 
   const combo = eventToCombo(e);

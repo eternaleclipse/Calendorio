@@ -77,7 +77,7 @@ export function createNavigableList(opts = {}) {
         ? (focusedIdx - 1 + items.length) % items.length
         : Math.max(focusedIdx - 1, 0);
       applyFocus(next);
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
       if (focusedIdx < 0 || focusedIdx >= items.length) return;
       e.preventDefault();
       e.stopImmediatePropagation();

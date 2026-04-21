@@ -219,8 +219,10 @@ await calendar.reloadData();
 calendar.selectEvent(id);                                  // select an event (clears multi-selection)
 calendar.selectEvent(id, { recurrenceDate: '2026-04-18' }); // select a specific occurrence
 calendar.selectEvent(id, { addToMulti: true });            // toggle event in/out of multi-selection
-calendar.selectEvent(id, { forceAdd: true });              // add to multi-selection (never toggles off)
+calendar.selectEvent(id, { forceAdd: true });              // add one event to multi-selection (never toggles)
 calendar.selectEvent(id, { preserveMulti: true });         // set primary without changing multi-selection
+calendar.selectEvents(ids);                                // set multi-selection to exactly these IDs
+calendar.selectEvents(ids, { append: true });              // add these IDs to existing multi-selection
 calendar.getSelectedEvent();                               // returns the selected event object or null
 calendar.getVisibleEventsSorted();                         // events in current view, sorted by day then time
 calendar.selectNextEvent();                                // move selection to next event

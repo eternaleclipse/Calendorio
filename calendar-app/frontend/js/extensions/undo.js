@@ -292,9 +292,7 @@ export function activate(calendar) {
       if (first?.start) {
         calendar.emit('navigate', { date: new Date(first.start) });
       }
-      for (const id of ids) {
-        calendar.selectEvent(id, { forceAdd: true });
-      }
+      calendar.selectEvents(ids);
     }
     calendar.showToast(
       `Undid "${entry.description}" (${undoStack.length} undo${undoStack.length !== 1 ? 's' : ''} left)`,

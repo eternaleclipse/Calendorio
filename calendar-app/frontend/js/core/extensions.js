@@ -80,7 +80,7 @@ import { addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEven
 import { showToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
 import { addEventBlockDecorator } from '../components/event-block.js';
-import { selectEvent, getSelectedEvent, getVisibleEventsSorted, selectNextEvent, selectPrevEvent, getMultiSelectedIds } from './selection.js';
+import { selectEvent, selectEvents, getSelectedEvent, getVisibleEventsSorted, selectNextEvent, selectPrevEvent, getMultiSelectedIds } from './selection.js';
 import { showEventDialog } from '../components/event-dialog.js';
 import { showContextMenu, closeContextMenu, isContextMenuOpen } from '../components/context-menu.js';
 import { createLogger } from '../util/logger.js';
@@ -122,6 +122,7 @@ export function createExtensionAPI(extensionName = '') {
 
     // ── Selection ──
     selectEvent: (id, opts) => selectEvent(id, opts),
+    selectEvents: (ids, opts) => selectEvents(ids, opts),
     getSelectedEvent: () => getSelectedEvent(),
     getVisibleEventsSorted: () => getVisibleEventsSorted(),
     selectNextEvent: () => selectNextEvent(),

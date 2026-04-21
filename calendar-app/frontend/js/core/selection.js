@@ -31,6 +31,24 @@ export function getMultiSelectedIds() {
   return multiSelectedIds;
 }
 
+/**
+ * Set multi-selection to a specific set of event IDs.
+ *
+ * @param {string[]} ids - event IDs to select
+ * @param {Object} [opts]
+ * @param {boolean} [opts.append=false] - true: add to existing selection; false: replace
+ */
+export function selectEvents(ids, { append = false } = {}) {
+  if (!append) multiSelectedIds.clear();
+  for (const id of ids) multiSelectedIds.add(id);
+  if (!append || !get('selectedEventId')) {
+    set('selectedEventId', ids[0] ?? null);
+  }
+  set('selectedRecurrenceDate', null);
+  updateSelectionVisuals();
+  bus.emit('selection:changed', { selectedId: get('selectedEventId'), multiSelectedIds: new Set(multiSelectedIds) });
+}
+
 export function selectEvent(id, { addToMulti = false, forceAdd = false, preserveMulti = false, recurrenceDate = null } = {}) {
   if (preserveMulti && id) {
     // Set primary without touching multiSelectedIds (right-click, hover-navigate)

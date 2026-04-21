@@ -156,9 +156,7 @@ export function activate(calendar) {
   function selectAllSearchResults() {
     const ids = panel.getResultIds();
     if (!ids || ids.length === 0) return;
-    for (const id of ids) {
-      calendar.selectEvent(id, { forceAdd: true });
-    }
+    calendar.selectEvents(ids);
     calendar.showToast(`Selected ${ids.length} events`, { type: 'info', duration: 2000 });
   }
 

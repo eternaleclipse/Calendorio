@@ -65,7 +65,7 @@ export function createColorPicker({ currentColor, allowInherit = false, groupCol
     value: selected || '#4a9eff',
   });
 
-  hexInput.addEventListener('change', () => {
+  hexInput.addEventListener('input', () => {
     const val = hexInput.value.trim();
     if (/^#[0-9a-fA-F]{6}$/.test(val)) {
       select(val);

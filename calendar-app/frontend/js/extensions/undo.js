@@ -244,6 +244,7 @@ export function activate(calendar) {
 
   function pushUndo(entry) {
     entry.view = entry.view ?? calendar.getState('currentView');
+    entry.navigateDate = entry.navigateDate ?? calendar.getState('currentDate');
     undoStack.push(entry);
     if (undoStack.length > getMaxUndo()) undoStack.shift();
     updateButtons();
@@ -285,18 +286,15 @@ export function activate(calendar) {
     }
 
     calendar.emit('data:reload');
-    // Restore the view the change was made in
+    // Restore the view and date where the change was made
     if (entry.view && entry.view !== calendar.getState('currentView')) {
       calendar.emit('viewChange', { view: entry.view });
     }
+    if (entry.navigateDate) {
+      calendar.emit('navigate', { date: new Date(entry.navigateDate) });
+    }
     if (entry.selectAfterUndo) {
-      // Re-select restored events (single ID or array of IDs)
       const ids = Array.isArray(entry.selectAfterUndo) ? entry.selectAfterUndo : [entry.selectAfterUndo];
-      const events = calendar.getState('events');
-      const first = events.find(e => ids.includes(e.id));
-      if (first?.start) {
-        calendar.emit('navigate', { date: new Date(first.start) });
-      }
       calendar.selectEvents(ids);
     }
     calendar.showToast(

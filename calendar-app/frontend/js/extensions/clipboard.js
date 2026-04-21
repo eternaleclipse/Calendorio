@@ -23,6 +23,7 @@
  * Setting: clipboard_in_undo_stack (boolean, default OFF)
  */
 
+import { el } from '../util/dom.js';
 import { toLocalISO } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { LOCAL_CALENDAR_ID } from '../consts.js';
@@ -32,8 +33,39 @@ export const dependencies = ['context_menu', 'undo'];
 // Module-level clipboards (persist across calls within this session)
 let eventClipboard = null;    // stripped event snapshot
 let calendarClipboard = null; // calendar_id string
+let _updateIndicator = () => {};
+function setEventClipboard(val) { eventClipboard = val; _updateIndicator(); }
+function setCalendarClipboard(val) { calendarClipboard = val; _updateIndicator(); }
 
 export function activate(calendar) {
+
+  // ── Header indicator ──
+
+  const indicator = el('button', {
+    class: 'btn btn-icon clipboard-indicator',
+    title: 'Clipboard (click to clear)',
+    textContent: '\u{1F4CB}', // clipboard emoji
+    style: { display: 'none', fontSize: '14px', opacity: '0.7' },
+  });
+  indicator.addEventListener('click', () => {
+    setEventClipboard(null);
+    setCalendarClipboard(null);
+    calendar.showToast('Clipboard cleared', { type: 'info', duration: 1500 });
+  });
+  calendar.addHeaderWidget({ element: indicator });
+
+  _updateIndicator = updateIndicator;
+  function updateIndicator() {
+    if (eventClipboard || calendarClipboard) {
+      const parts = [];
+      if (eventClipboard) parts.push(eventClipboard.title || '(no title)');
+      if (calendarClipboard) parts.push(`cal: ${getCalendarName(calendarClipboard)}`);
+      indicator.title = `Clipboard: ${parts.join(', ')} (click to clear)`;
+      indicator.style.display = '';
+    } else {
+      indicator.style.display = 'none';
+    }
+  }
 
   // ── Helpers ──
 
@@ -101,7 +133,7 @@ export function activate(calendar) {
     handler: () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      eventClipboard = stripMeta(event);
+      setEventClipboard(stripMeta(event));
       calendar.showToast('Copied event details', { type: 'success', duration: 2000 });
     },
   });
@@ -113,7 +145,7 @@ export function activate(calendar) {
     handler: async () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      eventClipboard = stripMeta(event);
+      setEventClipboard(stripMeta(event));
       const ids = [...calendar.getMultiSelectedIds()];
       const count = ids.length;
       const sorted = calendar.getVisibleEventsSorted();
@@ -147,7 +179,7 @@ export function activate(calendar) {
     handler: () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      calendarClipboard = event.calendar_id;
+      setCalendarClipboard(event.calendar_id);
       calendar.showToast(`Copied calendar: ${getCalendarName(event.calendar_id)}`, { type: 'success', duration: 2000 });
     },
   });
@@ -159,7 +191,7 @@ export function activate(calendar) {
     handler: async () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      calendarClipboard = event.calendar_id;
+      setCalendarClipboard(event.calendar_id);
       const ids = [...calendar.getMultiSelectedIds()];
       await calendar.forEachSelected(async (ev) => {
         await calendar.updateEvent(ev.id, { calendar_id: LOCAL_CALENDAR_ID });
@@ -203,7 +235,7 @@ export function activate(calendar) {
       const events = calendar.getState('events');
       const event = events.find(ev => ev.id === eventId);
       if (!event) return;
-      calendarClipboard = event.calendar_id;
+      setCalendarClipboard(event.calendar_id);
       calendar.showToast(`Copied calendar: ${getCalendarName(event.calendar_id)}`, { type: 'success', duration: 2000 });
     }, true); // capture phase
 
@@ -236,7 +268,7 @@ export function activate(calendar) {
           action: () => {
             const primary = calendar.getSelectedEvent();
             if (!primary) return;
-            eventClipboard = stripMeta(primary);
+            setEventClipboard(stripMeta(primary));
             calendar.showToast('Copied event details', { type: 'success', duration: 2000 });
           },
         });
@@ -244,7 +276,7 @@ export function activate(calendar) {
           label: `Cut ${count} events`,
           action: async () => {
             const primary = calendar.getSelectedEvent();
-            if (primary) eventClipboard = stripMeta(primary);
+            if (primary) setEventClipboard(stripMeta(primary));
             await calendar.forEachSelected(async (ev) => {
               await calendar.deleteEvent(ev.id);
             }, `Cut ${count} events`);
@@ -257,14 +289,14 @@ export function activate(calendar) {
         items.push({
           label: 'Copy event details',
           action: () => {
-            eventClipboard = stripMeta(event);
+            setEventClipboard(stripMeta(event));
             calendar.showToast('Copied event details', { type: 'success', duration: 2000 });
           },
         });
         items.push({
           label: 'Cut event details',
           action: async () => {
-            eventClipboard = stripMeta(event);
+            setEventClipboard(stripMeta(event));
             await calendar.deleteEvent(event.id);
             calendar.selectEvent(null);
             await calendar.reloadData();
@@ -293,7 +325,7 @@ export function activate(calendar) {
       items.push({
         label: 'Copy event details',
         action: () => {
-          eventClipboard = stripMeta(event);
+          setEventClipboard(stripMeta(event));
           calendar.showToast('Copied event details', { type: 'success', duration: 2000 });
         },
       });
@@ -306,7 +338,7 @@ export function activate(calendar) {
     items.push({
       label: 'Copy event details to clipboard',
       action: () => {
-        eventClipboard = stripMeta(event);
+        setEventClipboard(stripMeta(event));
         calendar.showToast('Copied event details', { type: 'success', duration: 2000 });
       },
     });

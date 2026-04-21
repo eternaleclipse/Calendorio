@@ -25,7 +25,7 @@
  * Template storage: templates.json  { templates: { events: [], days: [], weeks: [] } }
  */
 
-import { addDays, startOfWeek, toDateISO, getDateFormat, formatDateByFormat, parseDateByFormat } from '../util/date.js';
+import { addDays, startOfWeek, toDateISO, toLocalISO, getDateFormat, formatDateByFormat, parseDateByFormat } from '../util/date.js';
 import { createDatePicker } from '../components/date-picker.js';
 
 const TEMPLATES_FILE = 'templates.json';
@@ -66,12 +66,12 @@ function shiftEvent(event, daysDelta) {
   if (result.start) {
     const d = new Date(result.start);
     d.setDate(d.getDate() + daysDelta);
-    result.start = d.toISOString();
+    result.start = toLocalISO(d);
   }
   if (result.end) {
     const d = new Date(result.end);
     d.setDate(d.getDate() + daysDelta);
-    result.end = d.toISOString();
+    result.end = toLocalISO(d);
   }
   return result;
 }
@@ -250,12 +250,12 @@ function shiftChanges(event, daysDelta) {
   if (event.start) {
     const d = new Date(event.start);
     d.setDate(d.getDate() + daysDelta);
-    changes.start = d.toISOString();
+    changes.start = toLocalISO(d);
   }
   if (event.end) {
     const d = new Date(event.end);
     d.setDate(d.getDate() + daysDelta);
-    changes.end = d.toISOString();
+    changes.end = toLocalISO(d);
   }
   return changes;
 }

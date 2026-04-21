@@ -64,6 +64,7 @@ export const SETTINGS_SCHEMA = {
       { key: 'show_timezone_selector', label: 'Show timezone selector in event dialog', type: 'checkbox' },
       { key: 'duplicate_suffix_copy', label: 'Add suffix when duplicating events', type: 'checkbox' },
       { key: 'duplicate_suffix_text', label: 'Duplicate suffix text', type: 'text', placeholder: '(copy)', dependsOn: 'duplicate_suffix_copy' },
+      { key: 'clipboard_in_undo_stack', label: 'Track clipboard paste in undo stack', type: 'checkbox' },
       { key: 'break_display', label: 'Break event display', type: 'select',
         options: [
           { value: 'title', label: 'Show event title on all segments' },

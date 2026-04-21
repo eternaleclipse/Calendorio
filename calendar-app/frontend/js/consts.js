@@ -51,6 +51,7 @@ export const INITIAL_DATA = {
     save_last_date: false,
     duplicate_suffix_copy: true,
     duplicate_suffix_text: '(copy)',
+    clipboard_in_undo_stack: false,
     confirm_delete: false,
     event_nav_cross_view: true,
     auto_select_event_on_nav: true,

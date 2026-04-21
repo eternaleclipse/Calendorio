@@ -26,6 +26,10 @@ import { el } from '../util/dom.js';
 let skipRecording = false;
 
 export function activate(calendar) {
+  // Allow other extensions to temporarily suppress undo recording
+  calendar.on('undo:pause', () => { skipRecording = true; });
+  calendar.on('undo:resume', () => { skipRecording = false; });
+
   function getMaxUndo() {
     return calendar.getState('settings')?.max_undo_stack ?? 1000;
   }

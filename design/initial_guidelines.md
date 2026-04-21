@@ -130,8 +130,9 @@ The default `defined_by` for new events is `["start", "duration"]`.
 
 14. **Event actions.**
 - Right click on an event will have a "duplicate" option, which will create a new event (will not open the "edit" menu)
-- Right click on an event will have a "copy to tomorrow" option, which will create a new event (will not open the "edit" menu)
-- Right click on an event will have a "copy to another date" option, which will create a new event (will open the "edit" menu)
+- Right click on an event will have a "copy to tomorrow" / "move to tomorrow" options
+- Right click on an event will have a "copy to another date" / "move to another date" options
+- Right click on an event will have a "copy event details" / "cut event details" for clipboard operations
 - Right click on an event will have a "save event as template" option, which will save the event under a "templates[events]" list (of {template_name: event data})
 
 - Click and drag on the top-edge of the event (PC only) will alter it's start time and duration, while keeping it's end time.
@@ -144,8 +145,8 @@ The default `defined_by` for new events is `["start", "duration"]`.
 
 15. **Day actions.**
 (applies in all views: day, N-day, week, month)
-- Right click on a day will have a "copy to tomorrow" option, which will copy all events to that day (will not open any menu)
-- Right click on a day will have a "copy to another date" option, which will ask which date, and then copy all events to that date
+- Right click on a day will have a "copy to tomorrow" / "move day to tomorrow" options
+- Right click on a day will have a "copy to another date" / "move day to another date" options
 - Right click on a day will have a "save day as template" option, which will save the event under a "templates[days]" list (of {template_name: list of event data})
 
 - Anyways, when copying the events to another day, a minimal "conflict check" will happen - only comparing event titles.
@@ -157,8 +158,8 @@ In the case of "one-of-the-copy-events.title in [list of titles of all events in
 
 16. **Week actions.**
 (applies only in views: week, month)
-Same right click options as in "Day actions", only now copying the entire week.
-"copy to next week" / "copy to another week" / "save week as template"
+Same right click options as in "Day actions", only now for the entire week.
+"copy to next week" / "move to next week" / "copy to another week" / "move to another week" / "save week as template"
 
 17. **Group events.** Allow selecting multiple events, and "grouping" them. Similar to powerpoint.
 - Selecting multiple events (in PC) can be done via holding CTRL, moving with the arrow keys, and selecting via space bar. Or via ctrl-clicking
@@ -290,6 +291,7 @@ All colors configurable in settings.
 | Confirm before deleting events | OFF |
 | Add suffix when duplicating events | ON |
 | Duplicate suffix text | "(copy)" |
+| Track clipboard paste in undo stack | OFF |
 | Break event display (title on all segments / time only) | title |
 | Multi-day day-index suffix in all-day section | OFF |
 | Multi-day day-index suffix in regular section | OFF |

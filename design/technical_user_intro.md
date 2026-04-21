@@ -69,6 +69,8 @@ Configure how the app looks and behaves:
 - **Duplicates**:
   - (boolean): Add suffix on duplicate (default ON)
   - Duplicate suffix text (default "(copy)")
+- **Clipboard**:
+  - (boolean): Track clipboard paste in undo stack (default OFF)
 - **Breaks**:
   - Break event display: title on all segments / time only (default title)
 - **Undo**:

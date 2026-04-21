@@ -88,6 +88,20 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 |---|---|
 | `undoGroup:begin` | `{ description }` |
 | `undoGroup:end` | `{}` |
+| `undo:pause` | — |
+| `undo:resume` | — |
+
+`undo:pause` / `undo:resume` temporarily suppress undo recording. Used by the clipboard extension to skip tracking paste operations when `clipboard_in_undo_stack` is OFF.
+
+**Context menu contexts**: `contextMenu:opening` is emitted with different `context` values. Extensions should check the context before adding items.
+
+| Context | Extra payload | Where |
+|---|---|---|
+| `'event'` | `{ event, recurrenceDate, recurrenceIndex }` | Event block right-click |
+| `'slot'` | `{ slotInfo: { day, start } }` | Empty time slot right-click |
+| `'day'` | `{ day }` | Day header right-click |
+| `'week'` | `{ weekStart }` | Week row right-click |
+| `'trash'` | `{ event }` | Trashed event in search results |
 
 Extensions can also emit their own events — use a namespaced prefix (`myExt:eventName`) to avoid collisions.
 
@@ -498,6 +512,7 @@ Good examples to learn from — here's what each demonstrates:
 | **location_link** | Minimal dialog extension — two fields added via `eventDialog:opened`/`saving` |
 | **recurring_split** | Context menu with recurrence-specific payload (`recurrenceDate`, `recurrenceIndex`); undo groups |
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
+| **clipboard** | Internal clipboard; capture-phase DOM listeners; `undo:pause`/`undo:resume`; `contextMenu:opening` for trash/slot/day |
 
 ---
 

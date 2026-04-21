@@ -125,20 +125,21 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
   - **Right-click context menu**:
     - Edit event
     - Duplicate event
-    - Copy to tomorrow (same time)
-    - Copy to another date (date picker ; keeps the same time)
+    - Copy / Cut event details (clipboard)
+    - Copy / Move to tomorrow (same time)
+    - Copy / Move to another date (date picker ; keeps the same time)
     - Save as template (stored in `templates.json`)
     - Delete
-- **Quick Event Copy**: **!not implemented yet!**
-  - In addition to the "duplicate" and "copy" actions described above, an event can also be copied (imagine a clipboard).
-    - this is via **pressing `Ctrl+c`** when the event is selected.
-    - or via selecting **"copy event details"** in the right-click-menu after **right-clicking an event**
-    - or via selecting **"copy event details"** in the 3-dots menu in the "edit event" menu
-  - These events can be pasted via:
-    - **right-click** an empty spot → **"paste event details here"** (this will paste all the settings, except for the start time, which will default to the clicked time)
-    - **right-click** a day → **"paste event details here"**
-    - **press `Ctrl+v`**, and the event will be pasted to the currently selected day.
-  - For the "undo extension" (discussed below), there's a setting whether to track clipboard for the undo stack.
+- **Event Clipboard**:
+  - An internal clipboard for events. Copy an event's details, paste it somewhere else. All event properties are preserved except the ID (paste creates a new event) and recurrence (paste creates a single instance).
+  - **Copy**: **`Ctrl+C`** when event is selected, or "Copy event details" in right-click menu, or "Copy event details to clipboard" in the 3-dots menu of the edit dialog.
+  - **Cut**: **`Ctrl+X`** — copies the event details to clipboard and deletes the selected event(s).
+  - **Paste**: **`Ctrl+V`** pastes to the currently selected day (at current clock time, snapped to grid), or right-click an empty slot → "Paste event details here" (pastes at clicked time), or right-click a day → "Paste event details here".
+  - **Copy calendar**: **`Ctrl+Shift+C`** copies the event's calendar assignment. **`Ctrl+Shift+V`** pastes it onto selected event(s). **`Ctrl+Shift+X`** copies and resets to default calendar.
+  - **Mouse shortcuts**: **Shift+right-click** an event to copy its calendar, **Shift+left-click** an event to paste a calendar onto it.
+  - Trashed events in search also have "Copy event details" in right-click menu.
+  - Setting: `clipboard_in_undo_stack` (default OFF) — whether paste operations appear in the undo stack.
+- **Move operations**: every "Copy to..." operation also has a "Move to..." counterpart that shifts events in place instead of duplicating them (right-click menus for events, days, and weeks). Single event: **`event.move-to-date`** action (no default shortcut).
 
 ### Repeating Events
 

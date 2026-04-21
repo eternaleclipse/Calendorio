@@ -8,6 +8,7 @@
 import { el } from '../util/dom.js';
 import { getDateFormat, formatDateByFormat, parseDateByFormat, toLocalISO, addDays } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
+import { eventToCombo } from '../keyboard.js';
 import { openModal } from '../components/modal.js';
 import { createColorPicker } from '../components/color-picker.js';
 
@@ -79,6 +80,31 @@ function openMassEditDialog(calendar) {
     ]));
   }
   body.appendChild(flagsRow);
+
+  // ── Flag toggle shortcuts (Alt+A, Alt+B, Alt+U, Alt+T cycle the tri-state selects) ──
+  const flagShortcutMap = {
+    'event.toggle-allday': 'all_day',
+    'event.toggle-break': 'is_break',
+    'event.toggle-uncertain': 'uncertain',
+    'event.toggle-background': 'background',
+  };
+  function handleFlagShortcut(e) {
+    const combo = eventToCombo(e);
+    if (!combo) return;
+    for (const [actionId, flagKey] of Object.entries(flagShortcutMap)) {
+      if (calendar.getShortcuts(actionId).includes(combo)) {
+        const sel = flagSelects[flagKey];
+        if (!sel) return;
+        e.preventDefault();
+        e.stopPropagation();
+        // Cycle: '' → 'true' → 'false' → ''
+        const cycle = { '': 'true', 'true': 'false', 'false': '' };
+        sel.value = cycle[sel.value] ?? '';
+        return true;
+      }
+    }
+  }
+  modal.addEventListener('keydown', handleFlagShortcut, true);
 
   // ── Override color ──
   let selectedColor = undefined; // undefined = no change

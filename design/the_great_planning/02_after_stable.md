@@ -201,11 +201,11 @@ Proposed order (most common → least common):
 2. Start time / End time / Duration (the active pair based on defined-by)
 3. Defined-by selector
 4. Description
-5. Location, Web link
-6. Toggle fields (all-day, break, uncertain, background) — with grayed-out shortcut hints
-7. Calendar assignment
-8. Color
-9. Recurrence
+5. Calendar assignment
+6. Color
+7. Recurrence
+8. Toggle fields (all-day, break, uncertain, background) — with grayed-out shortcut hints
+9. Location, Web link
 10. Timezone (shown/hidden per setting)
 
 The toggle fields at position 6 get small grayed-out text showing their keyboard shortcut (e.g., "Alt+B" next to break toggle). This serves as both documentation and justification for placing them lower in the form.

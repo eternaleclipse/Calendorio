@@ -420,10 +420,55 @@ export function activate(calendar) {
 
   // ── Event context menu items (guideline 13) ──
 
-  calendar.on('contextMenu:opening', ({ context, event, items }) => {
+  calendar.on('contextMenu:opening', ({ context, event, items, isMulti, multiSelectedIds }) => {
     if (context !== 'event') return;
     items.push('separator');
-    buildEventItems(event, items);
+
+    if (isMulti) {
+      const count = multiSelectedIds.size;
+      items.push({
+        label: `Copy ${count} to Tomorrow`,
+        action: async () => {
+          const allEvents = calendar.getState('events');
+          const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
+          const destEvents = eventsForDay(allEvents, addDays(new Date(), 1));
+          calendar.beginUndoGroup(`Copy ${count} events to tomorrow`);
+          try {
+            await copyEvents(calendar, selected, destEvents, 1);
+          } finally {
+            calendar.endUndoGroup();
+          }
+          await calendar.reloadData();
+          calendar.showToast(`Copied ${count} event(s) to tomorrow`, { duration: 2500 });
+        },
+      });
+      items.push({
+        label: `Copy ${count} to Another Date\u2026`,
+        action: async () => {
+          const dateFormat = getDateFormat();
+          const target = await promptDate('Copy events to date', new Date(), dateFormat);
+          if (!target) return;
+          const allEvents = calendar.getState('events');
+          const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
+          // Compute per-event deltas relative to each event's own date
+          calendar.beginUndoGroup(`Copy ${count} events to ${toDateISO(target)}`);
+          try {
+            for (const ev of selected) {
+              const evDay = new Date(ev.start); evDay.setHours(0, 0, 0, 0);
+              const delta = daysBetween(evDay, target);
+              const shifted = shiftEvent(stripMeta(ev), delta);
+              await calendar.addEvent(shifted);
+            }
+          } finally {
+            calendar.endUndoGroup();
+          }
+          await calendar.reloadData();
+          calendar.showToast(`Copied ${count} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+        },
+      });
+    } else {
+      buildEventItems(event, items);
+    }
   });
 
   // ── Event dialog hamburger menu ──

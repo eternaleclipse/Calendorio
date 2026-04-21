@@ -82,9 +82,17 @@ export function activate(calendar) {
     const multiSelectedIds = calendar.getMultiSelectedIds();
 
     const settings = calendar.getState('settings') || {};
-    const menuItems = [
-      { label: 'Edit', action: () => calendar.showEventDialog(event, {}, () => calendar.reloadData()) },
-      { label: 'Duplicate', action: async () => {
+    const isMulti = multiSelectedIds.size >= 2;
+    const menuItems = [];
+
+    if (isMulti) {
+      // Multi-selection: bulk actions replace single-event ones
+      appendBulkItems(menuItems, multiSelectedIds);
+      appendGroupingItems(menuItems, event, multiSelectedIds);
+    } else {
+      // Single event: standard actions
+      menuItems.push({ label: 'Edit', action: () => calendar.showEventDialog(event, {}, () => calendar.reloadData()) });
+      menuItems.push({ label: 'Duplicate', action: async () => {
         const suffix = settings.duplicate_suffix_copy !== false ? ` ${settings.duplicate_suffix_text ?? '(copy)'}` : '';
         const { id, created_at, updated_at, deleted_at, ...rest } = event;
         try {
@@ -92,21 +100,22 @@ export function activate(calendar) {
           await calendar.reloadData();
           calendar.selectEvent(dup.id);
         } catch (err) { console.error('Duplicate failed:', err); }
-      }},
-    ];
+      }});
+      appendGroupingItems(menuItems, event, multiSelectedIds);
+    }
 
-    appendGroupingItems(menuItems, event, multiSelectedIds);
-    appendBulkItems(menuItems, multiSelectedIds);
-    appendExtensionItems(menuItems, 'event', { event, recurrenceDate, recurrenceIndex });
+    appendExtensionItems(menuItems, 'event', { event, recurrenceDate, recurrenceIndex, isMulti, multiSelectedIds });
 
-    menuItems.push('separator');
-    menuItems.push({ label: 'Delete', danger: true, action: async () => {
-      try {
-        await calendar.deleteEvent(event.id);
-        calendar.selectEvent(null);
-        await calendar.reloadData();
-      } catch (err) { console.error('Delete failed:', err); }
-    }});
+    if (!isMulti) {
+      menuItems.push('separator');
+      menuItems.push({ label: 'Delete', danger: true, action: async () => {
+        try {
+          await calendar.deleteEvent(event.id);
+          calendar.selectEvent(null);
+          await calendar.reloadData();
+        } catch (err) { console.error('Delete failed:', err); }
+      }});
+    }
 
     calendar.showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean), { fromKeyboard });
   }

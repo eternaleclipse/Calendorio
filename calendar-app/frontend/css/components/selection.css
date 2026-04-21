@@ -17,13 +17,14 @@
 }
 
 .event-block.event-grouped::after {
-  content: '\u{1F517}';
+  content: '\25C6';
   position: absolute;
-  top: 1px;
-  right: 2px;
-  font-size: 9px;
-  opacity: 0.6;
+  top: 2px;
+  right: 3px;
+  font-size: 7px;
+  opacity: 0.5;
   pointer-events: none;
+  line-height: 1;
 }
 
 /* ── Primary / focused event ── */
@@ -38,6 +39,13 @@
 .event-block.event-focus {
   border-left: 3px solid var(--color-accent, #4a9eff);
   margin-left: -3px;
+}
+
+/* ── Group siblings of selected event ── */
+
+.event-block.group-selected {
+  outline: 1.5px dotted rgba(255, 255, 255, 0.4);
+  outline-offset: 1px;
 }
 
 .event-block.group-hover {

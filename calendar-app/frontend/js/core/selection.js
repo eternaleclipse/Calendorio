@@ -89,6 +89,7 @@ export function updateSelectionVisuals() {
   document.querySelectorAll('.event-block.multi-selected').forEach(el => el.classList.remove('multi-selected'));
   document.querySelectorAll('.event-block.selected-primary').forEach(el => el.classList.remove('selected-primary'));
   document.querySelectorAll('.event-block.event-focus').forEach(el => el.classList.remove('event-focus'));
+  document.querySelectorAll('.event-block.group-selected').forEach(el => el.classList.remove('group-selected'));
   for (const selId of multiSelectedIds) {
     const blocks = document.querySelectorAll(`.event-block[data-event-id="${selId}"]`);
     blocks.forEach(el => {
@@ -112,6 +113,17 @@ export function updateSelectionVisuals() {
       if (!multiSelectedIds.has(primaryId) || multiSelectedIds.size > 1) {
         primaryBlock.classList.add('event-focus');
       }
+    }
+  }
+
+  // Highlight group siblings when a single grouped event is selected
+  if (primaryId && multiSelectedIds.size <= 1) {
+    const primaryBlock = document.querySelector(`.event-block[data-event-id="${primaryId}"]`);
+    const groupId = primaryBlock?.dataset.groupEventId;
+    if (groupId) {
+      document.querySelectorAll(`.event-block[data-group-event-id="${groupId}"]`).forEach(b => {
+        if (b.dataset.eventId !== primaryId) b.classList.add('group-selected');
+      });
     }
   }
 

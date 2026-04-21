@@ -12,64 +12,75 @@ function getStep(calendar) {
   return calendar.getState('settings')?.quick_edit_step_minutes ?? 15;
 }
 
+const MOVE_MODES = new Set(['move-later', 'move-earlier', 'move-next-day', 'move-prev-day']);
+
+function computeChanges(event, mode, minutes) {
+  const resolved = resolveTime(event);
+  switch (mode) {
+    case 'move-later': {
+      const newStart = new Date(resolved.start.getTime() + minutes * 60000);
+      const newEnd = new Date(resolved.end.getTime() + minutes * 60000);
+      return { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
+    }
+    case 'move-earlier': {
+      const newStart = new Date(resolved.start.getTime() - minutes * 60000);
+      const newEnd = new Date(resolved.end.getTime() - minutes * 60000);
+      return { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
+    }
+    case 'extend-end': {
+      const newEnd = new Date(resolved.end.getTime() + minutes * 60000);
+      return { end: toLocalISO(newEnd), duration_minutes: resolved.duration_minutes + minutes };
+    }
+    case 'shrink-end': {
+      const dur = Math.max(resolved.duration_minutes - minutes, 0);
+      const newEnd = new Date(resolved.start.getTime() + dur * 60000);
+      return { end: toLocalISO(newEnd), duration_minutes: dur };
+    }
+    case 'extend-start': {
+      const newStart = new Date(resolved.start.getTime() - minutes * 60000);
+      return { start: toLocalISO(newStart), duration_minutes: resolved.duration_minutes + minutes };
+    }
+    case 'shrink-start': {
+      const dur = Math.max(resolved.duration_minutes - minutes, 0);
+      const newStart = new Date(resolved.end.getTime() - dur * 60000);
+      return { start: toLocalISO(newStart), duration_minutes: dur };
+    }
+    case 'move-next-day': {
+      const newStart = addDays(resolved.start, 1);
+      const newEnd = addDays(resolved.end, 1);
+      return { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
+    }
+    case 'move-prev-day': {
+      const newStart = addDays(resolved.start, -1);
+      const newEnd = addDays(resolved.end, -1);
+      return { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
+    }
+  }
+  return {};
+}
+
 async function quickEdit(calendar, mode, minutes) {
+  const handledIds = new Set();
+  const moveGroup = MOVE_MODES.has(mode);
+
   await calendar.forEachSelected(async (event) => {
-    // All-day events don't have time — only day-level moves are valid
     if (event.all_day && mode !== 'move-next-day' && mode !== 'move-prev-day') return;
+    handledIds.add(event.id);
+    const changes = computeChanges(event, mode, minutes);
+    await calendar.updateEvent(event.id, changes);
 
-    const resolved = resolveTime(event);
-    let changes = {};
-
-    switch (mode) {
-      case 'move-later': {
-        const newStart = new Date(resolved.start.getTime() + minutes * 60000);
-        const newEnd = new Date(resolved.end.getTime() + minutes * 60000);
-        changes = { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
-        break;
-      }
-      case 'move-earlier': {
-        const newStart = new Date(resolved.start.getTime() - minutes * 60000);
-        const newEnd = new Date(resolved.end.getTime() - minutes * 60000);
-        changes = { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
-        break;
-      }
-      case 'extend-end': {
-        const newEnd = new Date(resolved.end.getTime() + minutes * 60000);
-        changes = { end: toLocalISO(newEnd), duration_minutes: resolved.duration_minutes + minutes };
-        break;
-      }
-      case 'shrink-end': {
-        const dur = Math.max(resolved.duration_minutes - minutes, 0);
-        const newEnd = new Date(resolved.start.getTime() + dur * 60000);
-        changes = { end: toLocalISO(newEnd), duration_minutes: dur };
-        break;
-      }
-      case 'extend-start': {
-        const newStart = new Date(resolved.start.getTime() - minutes * 60000);
-        changes = { start: toLocalISO(newStart), duration_minutes: resolved.duration_minutes + minutes };
-        break;
-      }
-      case 'shrink-start': {
-        const dur = Math.max(resolved.duration_minutes - minutes, 0);
-        const newStart = new Date(resolved.end.getTime() - dur * 60000);
-        changes = { start: toLocalISO(newStart), duration_minutes: dur };
-        break;
-      }
-      case 'move-next-day': {
-        const newStart = addDays(resolved.start, 1);
-        const newEnd = addDays(resolved.end, 1);
-        changes = { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
-        break;
-      }
-      case 'move-prev-day': {
-        const newStart = addDays(resolved.start, -1);
-        const newEnd = addDays(resolved.end, -1);
-        changes = { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
-        break;
+    // Duration-preserving moves also move group siblings (like drag does)
+    if (moveGroup && event.group_event_id) {
+      const allEvents = calendar.getState('events');
+      const siblings = allEvents.filter(
+        e => e.group_event_id === event.group_event_id && !handledIds.has(e.id)
+      );
+      for (const sib of siblings) {
+        handledIds.add(sib.id);
+        const sibChanges = computeChanges(sib, mode, minutes);
+        await calendar.updateEvent(sib.id, sibChanges);
       }
     }
-
-    await calendar.updateEvent(event.id, changes);
   }, 'Quick edit');
   await calendar.reloadData();
 }

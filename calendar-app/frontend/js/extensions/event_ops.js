@@ -35,6 +35,16 @@ function openMassEditDialog(calendar) {
     el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } }, [shiftSign, shiftInput]),
   ]));
 
+  // ── Rename ──
+  const renameInput = el('input', {
+    type: 'text', placeholder: '(no change)', value: '',
+    autocomplete: 'off',
+  });
+  body.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Rename' }),
+    renameInput,
+  ]));
+
   // ── Move to calendar ──
   const calSelect = el('select', {}, [
     el('option', { value: '', textContent: '(no change)' }),
@@ -104,6 +114,7 @@ function openMassEditDialog(calendar) {
 
   async function handleApply() {
     const shiftMinutes = parseShiftTime(shiftSign.value, shiftInput.value);
+    const newTitle = renameInput.value.trim() || null;
     const targetCalendar = calSelect.value || null;
     const flags = {};
     for (const { key } of flagDefs) {
@@ -113,7 +124,7 @@ function openMassEditDialog(calendar) {
     }
 
     // Check if anything to do
-    if (shiftMinutes === 0 && !targetCalendar && Object.keys(flags).length === 0 && selectedColor === undefined) {
+    if (shiftMinutes === 0 && !newTitle && !targetCalendar && Object.keys(flags).length === 0 && selectedColor === undefined) {
       close();
       return;
     }
@@ -127,6 +138,7 @@ function openMassEditDialog(calendar) {
         changes.start = toLocalISO(new Date(resolved.start.getTime() + shiftMinutes * 60000));
         changes.end = toLocalISO(new Date(resolved.end.getTime() + shiftMinutes * 60000));
       }
+      if (newTitle) changes.title = newTitle;
       if (targetCalendar) changes.calendar_id = targetCalendar;
       if (selectedColor !== undefined) changes.color = selectedColor;
       Object.assign(changes, flags);

@@ -183,9 +183,10 @@ function handleKeyDown(e) {
     }
     // Bare keys in inputs → type normally, don't dispatch shortcuts
     if (!e.ctrlKey && !e.metaKey) return;
-    // Ctrl + single character (a-z) → browser text editing (copy, paste, select all, etc.)
-    // Ctrl + named key (Enter, Arrow, F-keys) → app shortcut, fall through to dispatch
-    if (e.key.length === 1) return;
+    // Universal text editing shortcuts — these must reach the browser in text inputs:
+    //   A=select all, C=copy, V=paste, X=cut, Z=undo, Y=redo
+    // All other Ctrl combos (Ctrl+B, Ctrl+D, Ctrl+Enter, etc.) dispatch as app shortcuts.
+    if ('acvxzy'.includes(e.key.toLowerCase()) && !e.shiftKey && !e.altKey) return;
   }
 
   const combo = eventToCombo(e);

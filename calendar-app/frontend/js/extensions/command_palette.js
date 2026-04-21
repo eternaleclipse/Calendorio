@@ -272,6 +272,34 @@ function parseGotoDate(str, dateFmt) {
     return isValidDate(target) ? target : null;
   }
 
+  // Named dates: today, tomorrow, yesterday
+  const lower = str.toLowerCase();
+  if (lower === 'today') return now;
+  if (lower === 'tomorrow') { const d = new Date(now); d.setDate(d.getDate() + 1); return d; }
+  if (lower === 'yesterday') { const d = new Date(now); d.setDate(d.getDate() - 1); return d; }
+
+  // Bare day name (fuzzy): "sun", "thursday" → nearest occurrence this week (or next)
+  const dayMatch = Object.entries(DAY_ABBR).find(([name]) => name.startsWith(lower));
+  if (dayMatch) {
+    const targetDow = dayMatch[1];
+    const diff = (targetDow - now.getDay() + 7) % 7 || 7; // next occurrence (1-7 days ahead)
+    const d = new Date(now); d.setDate(d.getDate() + diff); return d;
+  }
+
+  // "next/prev" + day name: "next sun", "prev wednesday"
+  const relMatch = lower.match(/^(next|prev|previous)\s+(.+)$/);
+  if (relMatch) {
+    const dir = relMatch[1] === 'next' ? 1 : -1;
+    const dayEntry = Object.entries(DAY_ABBR).find(([name]) => name.startsWith(relMatch[2].trim()));
+    if (dayEntry) {
+      const targetDow = dayEntry[1];
+      const diff = dir === 1
+        ? (targetDow - now.getDay() + 7) % 7 || 7
+        : -((now.getDay() - targetDow + 7) % 7 || 7);
+      const d = new Date(now); d.setDate(d.getDate() + diff); return d;
+    }
+  }
+
   return null;
 }
 

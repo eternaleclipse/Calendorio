@@ -1,1 +1,2 @@
 old_dot_files
+**/node_modules/.vite

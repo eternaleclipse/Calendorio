@@ -76,7 +76,8 @@ export function activate(calendar) {
             event.title,
             splitIndex,
             startingIndex,
-            occStart
+            occStart,
+            calendar.getSettings('week_start_day', 0),
           );
 
           const { recurrence, id, created_at, updated_at, deleted_at, ...rest } = event;

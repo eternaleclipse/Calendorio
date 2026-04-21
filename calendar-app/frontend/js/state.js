@@ -156,6 +156,7 @@ export function getExpandedEvents(rangeStart, rangeEnd, { includeHidden = true }
     if (event.recurrence && event.recurrence.type) {
       const instances = expandRecurrence(event, rangeStart, rangeEnd, {
         maxInstances: getSettings('recurrence_max_instances', 500),
+        weekStartDay: getSettings('week_start_day', 0),
       });
       result.push(...instances);
     } else {

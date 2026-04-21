@@ -222,6 +222,7 @@ function checkReminders(calendar) {
       const rangeEnd = new Date(now.getTime() + (maxMinutes + 5) * 60_000);
       instances = expandRecurrence(event, rangeStart, rangeEnd, {
         maxInstances: calendar.getState('settings')?.recurrence_max_instances ?? 500,
+        weekStartDay: calendar.getSettings('week_start_day', 0),
       });
     } else {
       instances = [event];

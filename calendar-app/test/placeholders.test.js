@@ -210,6 +210,38 @@ describe('expandPlaceholders', () => {
     });
   });
 
+  describe('weekStartDay parameter', () => {
+    it('default (0=Monday): day_name(0) = Monday', () => {
+      expect(expandPlaceholders('{{day_name(0)}}', 1, 1, date)).toBe('Monday');
+      expect(expandPlaceholders('{{day_name(0)}}', 1, 1, date, 0)).toBe('Monday');
+    });
+
+    it('weekStartDay=6 (Sunday): day_name(0) = Sunday', () => {
+      expect(expandPlaceholders('{{day_name(0)}}', 1, 1, date, 6)).toBe('Sunday');
+      expect(expandPlaceholders('{{day_name(1)}}', 1, 1, date, 6)).toBe('Monday');
+      expect(expandPlaceholders('{{day_name(6)}}', 1, 1, date, 6)).toBe('Saturday');
+    });
+
+    it('weekStartDay=5 (Saturday): day_name(0) = Saturday', () => {
+      expect(expandPlaceholders('{{day_name(0)}}', 1, 1, date, 5)).toBe('Saturday');
+    });
+
+    it('affects day_name_short and day_short_name equally', () => {
+      expect(expandPlaceholders('{{day_name_short(0)}}', 1, 1, date, 6)).toBe('Sun');
+      expect(expandPlaceholders('{{day_short_name(0)}}', 1, 1, date, 6)).toBe('Sun');
+    });
+
+    it('does NOT affect named {{day_name}} (always uses actual date)', () => {
+      // Wednesday regardless of weekStartDay
+      expect(expandPlaceholders('{{day_name}}', 1, 1, date, 6)).toBe('Wednesday');
+      expect(expandPlaceholders('{{day_name}}', 1, 1, date, 0)).toBe('Wednesday');
+    });
+
+    it('does not affect month functions', () => {
+      expect(expandPlaceholders('{{month_name(0)}}', 1, 1, date, 6)).toBe('January');
+    });
+  });
+
   describe('smart modulus (auto-wrap)', () => {
     it('wraps day_name index > 6', () => {
       expect(expandPlaceholders('{{day_name(7)}}', 1, 1, date)).toBe('Monday');    // 7%7=0

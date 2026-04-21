@@ -17,8 +17,8 @@
  *   {{day_short_name}} → short weekday name (e.g. "Tue")
  *
  * Function calls (allowlisted — every named placeholder also works as a function):
- *   {{day_name(expr)}}       → full weekday name for index (0=Mon, auto mod 7)
- *   {{day_name_short(expr)}} → short weekday name (0=Mon, auto mod 7)
+ *   {{day_name(expr)}}       → full weekday name (0=first day per week_start_day, auto mod 7)
+ *   {{day_name_short(expr)}} → short weekday name (same indexing, auto mod 7)
  *   {{day_short_name(expr)}} → alias for day_name_short
  *   {{month_name(expr)}}     → full month name for index (0=Jan, auto mod 12)
  *   {{month_name_short(expr)}} → short month name (0=Jan, auto mod 12)
@@ -33,13 +33,9 @@
 
 import { weekNumber } from './date.js';
 
-// --- Named placeholder arrays (Sunday-first, for {{day_name}} / {{day_short_name}}) ---
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-// --- Function call arrays (Monday-first, for day_name(n) / day_name_short(n)) ---
-const FUNC_DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const FUNC_DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+// Monday-first arrays (matches app convention: 0=Mon, 6=Sun)
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -65,16 +61,19 @@ const NAMED = {
   m:           (d) => String(d.getMonth() + 1),
   dd:          (d) => pad2(d.getDate()),
   d:           (d) => String(d.getDate()),
-  day_name:    (d) => DAY_NAMES[d.getDay()],
-  day_short_name: (d) => DAY_SHORT[d.getDay()],
+  day_name:    (d) => DAY_NAMES[(d.getDay() + 6) % 7],
+  day_short_name: (d) => DAY_SHORT[(d.getDay() + 6) % 7],
 };
+
+// Set by expandPlaceholders before parsing — offsets day_name(n) so 0 = first day of week.
+let _weekStartDay = 0;
 
 /** Allowlisted functions with smart modulus where applicable. */
 const FUNCTIONS = {
-  // Day/month name lookups (auto-wrap via euclidean mod)
-  day_name:        (n) => FUNC_DAY_NAMES[eucMod(Math.trunc(n), 7)],
-  day_name_short:  (n) => FUNC_DAY_SHORT[eucMod(Math.trunc(n), 7)],
-  day_short_name:  (n) => FUNC_DAY_SHORT[eucMod(Math.trunc(n), 7)],
+  // Day/month name lookups (auto-wrap via euclidean mod, offset by week_start_day)
+  day_name:        (n) => DAY_NAMES[eucMod(Math.trunc(n) + _weekStartDay, 7)],
+  day_name_short:  (n) => DAY_SHORT[eucMod(Math.trunc(n) + _weekStartDay, 7)],
+  day_short_name:  (n) => DAY_SHORT[eucMod(Math.trunc(n) + _weekStartDay, 7)],
   month_name:      (n) => MONTH_NAMES[eucMod(Math.trunc(n), 12)],
   month_name_short:(n) => MONTH_SHORT[eucMod(Math.trunc(n), 12)],
   // Formatting functions (every named placeholder also works as a function)
@@ -211,17 +210,19 @@ function evaluateExpression(str) {
  * @param {number} nthOccurrence - 1-based position within this series (1 = first occurrence)
  * @param {number} startingIndex - base display number from recurrence rule (default 1, higher after splits)
  * @param {Date} date - the occurrence date
+ * @param {number} weekStartDay - 0=Mon (default), 6=Sun — offsets day_name(n) functions
  * @returns {string} expanded title
  *
  * Display formula: displayIndex = (nthOccurrence - 1) + startingIndex
  *   e.g. 3rd occurrence with startingIndex=5 → displayIndex=7
  */
-export function expandPlaceholders(title, nthOccurrence, startingIndex = 1, date) {
+export function expandPlaceholders(title, nthOccurrence, startingIndex = 1, date, weekStartDay = 0) {
   if (!title) return title;
   if (!title.includes('%d') && !title.includes('{{')) return title;
 
   const d = date instanceof Date ? date : new Date(date);
   const displayIndex = (nthOccurrence - 1) + startingIndex;
+  _weekStartDay = weekStartDay;
 
   // Replace {{...}} blocks first (handles named placeholders, arithmetic, and function calls)
   let result = title.replace(/\{\{([^}]+)\}\}/g, (original, expr) => {

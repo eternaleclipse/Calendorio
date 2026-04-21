@@ -28,7 +28,7 @@ import { expandPlaceholders } from './placeholders.js';
  * @param {Date} rangeEnd - end of the visible range
  * @returns {Array} array of virtual event instances
  */
-export function expandRecurrence(event, rangeStart, rangeEnd, { maxInstances = 500 } = {}) {
+export function expandRecurrence(event, rangeStart, rangeEnd, { maxInstances = 500, weekStartDay = 0 } = {}) {
   const rule = event.recurrence;
   if (!rule || !rule.type) return [event];
 
@@ -49,7 +49,7 @@ export function expandRecurrence(event, rangeStart, rangeEnd, { maxInstances = 5
     if (rule.type === 'weekly' && rule.days_of_week?.length > 0) {
       count = expandWeeklyOccurrences(
         cursor, rule, eventStart, durationMs, exceptions,
-        rangeStart, rangeEnd, event, instances, count, maxInstances
+        rangeStart, rangeEnd, event, instances, count, maxInstances, weekStartDay
       );
       cursor = addDays(cursor, 7 * (rule.interval || 1));
     } else {
@@ -57,7 +57,7 @@ export function expandRecurrence(event, rangeStart, rangeEnd, { maxInstances = 5
       const occDateKey = toDateISO(cursor);
 
       if (!exceptions.has(occDateKey) && occEnd > rangeStart && cursor < rangeEnd) {
-        instances.push(makeInstance(event, new Date(cursor), occEnd, occDateKey, count));
+        instances.push(makeInstance(event, new Date(cursor), occEnd, occDateKey, count, weekStartDay));
       }
       count++;
       cursor = advanceCursor(cursor, rule);
@@ -74,7 +74,7 @@ export function expandRecurrence(event, rangeStart, rangeEnd, { maxInstances = 5
 
 function expandWeeklyOccurrences(
   cursor, rule, eventStart, durationMs, exceptions,
-  rangeStart, rangeEnd, event, instances, count, maxInstances
+  rangeStart, rangeEnd, event, instances, count, maxInstances, weekStartDay
 ) {
   const weekStart = new Date(cursor);
   for (const dow of rule.days_of_week) {
@@ -91,14 +91,14 @@ function expandWeeklyOccurrences(
     const occDateKey = toDateISO(occ);
 
     if (!exceptions.has(occDateKey) && occEnd > rangeStart && occ < rangeEnd) {
-      instances.push(makeInstance(event, occ, occEnd, occDateKey, count));
+      instances.push(makeInstance(event, occ, occEnd, occDateKey, count, weekStartDay));
     }
     count++;
   }
   return count;
 }
 
-function makeInstance(parentEvent, start, end, dateKey, occurrenceCount) {
+function makeInstance(parentEvent, start, end, dateKey, occurrenceCount, weekStartDay) {
   // occurrenceCount is 0-based; expandPlaceholders converts using starting_index (default 1)
   const startingIndex = parentEvent.recurrence?.starting_index ?? 1;
   const expandedTitle = expandPlaceholders(
@@ -106,6 +106,7 @@ function makeInstance(parentEvent, start, end, dateKey, occurrenceCount) {
     occurrenceCount + 1, // make 1-based before passing
     startingIndex,
     start,
+    weekStartDay,
   );
 
   return {

@@ -199,6 +199,18 @@ async function init() {
   setReloadFunction(reloadAndRefresh);
   await loadAllExtensions();
 
+  // Check for shortcut collisions after all extensions have registered their actions
+  const collisions = keyboard.getCollisions();
+  if (collisions.length > 0) {
+    for (const { combo, actionIds } of collisions) {
+      log.warn(`Shortcut collision: "${combo}" is bound to: ${actionIds.join(', ')}`);
+    }
+    showToast(
+      `${collisions.length} shortcut collision(s) detected — check logs or Shift+? to fix`,
+      { type: 'warn', duration: 8000 }
+    );
+  }
+
   // Start file watcher for external changes (e.g. Syncthing).
   // Extensions register callbacks via calendar.onExternalChange().
   startWatching();

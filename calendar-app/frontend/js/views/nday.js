@@ -2,13 +2,16 @@ import { addDays, formatWeekRange } from '../util/date.js';
 import { getSettings } from '../state.js';
 import { createTimeGridView } from './time-grid-view.js';
 
+// Session-stable anchor for fixed-window mode — computed once, never shifts at midnight
+const sessionToday = new Date();
+sessionToday.setHours(0, 0, 0, 0);
+
 /**
  * Compute a stable N-day window containing anchorDate (for 'fixed' navigation mode).
- * Windows are anchored on today: [today, today+N), [today+N, today+2N), [today-N, today), etc.
+ * Windows are anchored on the day the app started: [anchor, anchor+N), [anchor+N, anchor+2N), etc.
  */
 function fixedWindowStart(anchorDate, numDays) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = sessionToday;
   const anchor = new Date(anchorDate);
   anchor.setHours(0, 0, 0, 0);
   const dayDiff = Math.floor((anchor - today) / 86400000);

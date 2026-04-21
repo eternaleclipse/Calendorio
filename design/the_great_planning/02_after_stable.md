@@ -20,12 +20,18 @@ Internal clipboard for events. Copy an event's details, paste it somewhere else.
 - Start time is overridden on paste (to wherever you're pasting). All other fields preserved.
 - Setting: `clipboard_in_undo_stack` (boolean, default OFF) — whether copy/paste operations appear in the undo stack
 
+- Also add "copy" to the right-click-menu of the search-results of trashed events.
+
+- Also add "ctrl+shift+c" and "ctrl+shift+v" assigned as "copy/paste event calendar", thus making it easy to assign calendars to other events.
+- Also have "shift+left-click" as "copy event calendar", and "shift+left-click" as paste it.
+
 ### Keyboard Actions
 
 | Action ID | Name | Default | Category |
 |-----------|------|---------|----------|
 | `event.copy` | Copy event details | `Ctrl+c` | Event Actions |
 | `event.paste` | Paste event here | `Ctrl+v` | Event Actions |
+same for "event.copy_calendar" and "paste_calendar"
 
 ### Starting Points
 
@@ -39,6 +45,7 @@ Internal clipboard for events. Copy an event's details, paste it somewhere else.
 - Select event → Ctrl+C → navigate to another day → Ctrl+V → new event appears with same details
 - Right-click empty slot → "Paste event details here" → event at clicked time
 - Ctrl+Z undoes the paste (if undo tracking is on)
+- same for ctrl+shift+c/v
 
 ---
 

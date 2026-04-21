@@ -107,6 +107,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
     radioGroup.style.display = isAllDay ? 'none' : '';
     timeRow.style.display = isAllDay ? 'none' : '';
     inAlldayRowCheck.style.display = isAllDay ? 'none' : '';
+    breakCheck.style.display = isAllDay ? 'none' : '';
   }
   allDayCheckbox.addEventListener('change', updateAllDayVisibility);
   updateAllDayVisibility(); // Apply initial state

@@ -61,6 +61,14 @@
   flex: 1;
 }
 
+/* Tight inline row within a form group (e.g., label + select, button group) */
+.form-group-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+
 .form-group.derived {
   opacity: 0.35;
   pointer-events: none;

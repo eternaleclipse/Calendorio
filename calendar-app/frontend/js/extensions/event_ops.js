@@ -101,7 +101,7 @@ function openMassEditDialog(calendar) {
       el('option', { value: 'false', textContent: 'Set OFF' }),
     ]);
     flagSelects[key] = sel;
-    flagsRow.appendChild(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' } }, [
+    flagsRow.appendChild(el('div', { class: 'form-group-row' }, [
       el('span', { textContent: label, style: { minWidth: '80px' } }),
       sel,
     ]));
@@ -145,7 +145,7 @@ function openMassEditDialog(calendar) {
     class: 'btn btn-sm', textContent: 'Clear (inherit)', type: 'button',
     onClick: () => { selectedColor = null; clearBtn.classList.add('active'); noChangeBtn.classList.remove('active'); },
   });
-  colorGroup.appendChild(el('div', { style: { display: 'flex', gap: '4px', marginBottom: '6px' } }, [noChangeBtn, clearBtn]));
+  colorGroup.appendChild(el('div', { class: 'form-group-row', style: { marginBottom: '6px' } }, [noChangeBtn, clearBtn]));
   const picker = createColorPicker({
     currentColor: null,
     allowInherit: false,

@@ -181,7 +181,7 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
 Currently supported views:
 
 - **Day view**: 24-hour grid for a single day.
-- **N-day view**: 24-hour grid for N consecutive days (default N=3, configurable in Settings).
+- **N-day view**: 24-hour grid for N consecutive days (default N=5 on wide screens, 3 on narrow; configurable in Settings). Navigation mode configurable: "scroll" (window shifts by 1 day on each arrow press) or "fixed" (arrows move within the window, jump at edges — windows anchored on today).
 - **Week view**: 7-day grid starting on configurable week start day,
 - **Month view**: Calendar month grid with all events shown in each day cell.
   - month view can toggle "show all events" or "only show all-day events"
@@ -281,8 +281,8 @@ Select, create, and modify events without the dialog.
 | `Ctrl+D` | Duplicate event |
 | `Ctrl+Shift+D` | Copy event to another date (opens date picker, then edit dialog) |
 | `Delete` / `Backspace` | Delete event (moves to trash; next event auto-selected) |
-| `c` / `n` | Create event (at current real time) |
-| `Space` | Create event on current day, on current time |
+| `c` / `n` / `Space` | Create event on the selected day |
+| `Shift+c` / `Shift+n` / `Shift+Space` | Create event today |
 | `Shift+↑` | Move event *step_size* earlier |
 | `Shift+↓` | Move event *step_size* later |
 | `Ctrl+↑` | Shrink event by *step_size* (shrinks end time) |
@@ -295,6 +295,8 @@ Select, create, and modify events without the dialog.
 | `Alt+A` | Toggle all-day event |
 | `Ctrl+←` | Move event to previous day |
 | `Ctrl+→` | Move event to next day |
+| `Ctrl+Shift+←` | Move event back by period (week or view unit, configurable) |
+| `Ctrl+Shift+→` | Move event forward by period (week or view unit, configurable) |
 
 - (technical note: pressing ↓/j on the last event in the current view auto-jumps to the next event — the view navigates to that event's day/week/month. Same for ↑/k on the first event.)
   - This behavior can be toggled in Settings, under "Event navigation jumps across views".
@@ -320,8 +322,10 @@ Search for events by title, description, date, or calendar.
 | `Ctrl+Shift+F` | Search events (regex mode) |
 
 **Search Features:**
-- Fuzzy search (ON by default) → type `mtng` finds "Meeting"
-- Regex search (OFF by default, mutually exclusive with fuzzy)
+- Three search modes (mutually exclusive, exactly one always active):
+  - **Fuzzy** (`~`, default) → type `mtng` finds "Meeting"
+  - **Exact** (`=`) → plain substring match
+  - **Regex** (`.*`) → regular expression
 - Date range filter: toggle between all events and "today ± N days" (default 7, adjustable with ↑/↓ when focused; grayed out when off). Recurring events are expanded per-occurrence by default (configurable to base-event-only in Settings)
 - Hidden calendars: included in search by default (configurable). Results from hidden calendars are dimmed but fully interactive
 - Keyboard navigation: ↑↓ arrows to browse results, Enter to edit
@@ -329,21 +333,23 @@ Search for events by title, description, date, or calendar.
 - Right-click or press `Menu` on a search result to open the context menu at the result's position
 - Sorting: Closest to "now"; future soonest-first, past most-recent-first
 
-**Scope toggles** (default: Title only):
+**Scope toggles** (default: Title and Description):
 - `Title` — event titles
 - `Description` — event descriptions
 - `Date` — event dates
 - `Calendar` — calendar names
 - Trash events — include deleted events
 
-Toggle scopes with chord shortcuts (or assign direct shortcuts in the Keyboard Shortcuts dialog):
+Toggle scopes with chord shortcuts or direct shortcuts:
 | Shortcut | Action |
 |----------|--------|
-| `Ctrl+B` then `T` | Toggle Title scope |
-| `Ctrl+B` then `S` | Toggle Description scope |
-| `Ctrl+B` then `D` | Toggle Date scope |
-| `Ctrl+B` then `C` | Toggle Calendar scope |
-| `Ctrl+B` then `R` | Toggle Trash scope (include deleted events) |
+| `Ctrl+B` then `T` / `Alt+Shift+T` | Toggle Title scope |
+| `Ctrl+B` then `S` / `Alt+Shift+S` | Toggle Description scope |
+| `Ctrl+B` then `D` / `Alt+Shift+D` | Toggle Date scope |
+| `Ctrl+B` then `C` / `Alt+Shift+C` | Toggle Calendar scope |
+| `Ctrl+B` then `R` / `Alt+Shift+R` | Toggle Trash scope (include deleted events) |
+
+Trash results in search have their own right-click menu with "Restore" and "Permanently Delete".
 
 Date range filter shortcuts:
 | Shortcut | Action |
@@ -363,6 +369,9 @@ Uses the date format from Settings (date order + separator). Partial dates suppo
 - `:19/04/2026` → full date (order follows settings)
 - `:19042026` → same, no separator (2/4/8 digits)
 - `:2026-W16-Tue` → ISO week format
+- `:today`, `:tomorrow`, `:yesterday` → relative dates
+- `:sun`, `:monday` → next occurrence of that weekday (fuzzy prefix match)
+- `:next thu`, `:prev wednesday` → next/previous occurrence of a weekday
 
 ---
 
@@ -382,8 +391,9 @@ Uses the date format from Settings (date order + separator). Partial dates suppo
 
 **Features:**
 - A notification after each undo/redo of what was undone/redone
-- A prompt for "are you sure you wish to undo [this] from [this long ago]?" for undoing actions older than a configurable threshold (default 2 minutes)
-- Max undo stack size configurable in Settings (default 1,000)
+- A prompt for "are you sure you wish to undo [this] from [this long ago]?" for undoing actions older than a configurable threshold (default 5 minutes)
+- Max undo stack size configurable in Settings (default 10,000)
+- Undo restores the view and date where the change was made — switch to month view, Ctrl+Z, and it returns to the view you were in
 - Optional setting: persistently store `undo_stack.json` across restarts.
 
 ---
@@ -403,13 +413,15 @@ Select multiple events and group them for bulk operations.
 **All operations are multi-selection-aware:** when multiple events are selected, existing shortcuts (move, resize, delete, duplicate, toggle flags, drag) apply to ALL selected events at once. Undo reverses the entire batch.
 
 **Group Operations:**
-- `Ctrl+G` to group selected events (linked via `group_event_id`)
-- Move/drag a grouped event and all siblings move together
+- `g` to group selected events (linked via `group_event_id`)
+- Move/drag a grouped event and all siblings move together. Quick-edit shortcuts (`Shift+↑/↓`, `Ctrl+←/→`, `Ctrl+Shift+←/→`) also move the group.
+- Visual indicator: grouped events show a small ◆ badge. When a grouped event is selected, siblings get a dotted outline.
 - Right-click grouped event → "Ungroup", or `Ctrl+Shift+G`
 
 **Mass Edit Dialog:**
 - Right-click multi-selection → "Mass Edit", or fire `event.mass-edit` from command palette
-- Shift time, move to calendar, toggle flags, override color, delete all
+- Rename, shift time, move to calendar, toggle flags (with `Alt+A/B/U/T` shortcuts), override color, delete all
+- When multiple events are right-clicked, the context menu shows only bulk actions (Mass Edit, Duplicate All, Delete All, Copy N to Tomorrow/Date) — single-event actions are hidden
 
 | Shortcut | Action |
 |----------|--------|
@@ -417,7 +429,7 @@ Select multiple events and group them for bulk operations.
 | `Alt+Space` | Toggle event in multi-selection |
 | `Alt+Shift+↓` / `Alt+Shift+↑` | Extend selection to next/prev |
 | `Ctrl+Enter` | Select all search results |
-| `Ctrl+G` | Group selected events |
+| `g` | Group selected events |
 | `Ctrl+Shift+G` | Ungroup selected events |
 
 ---

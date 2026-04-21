@@ -45,7 +45,8 @@ Configure how the app looks and behaves:
   - Day start hour: 0–23 (default 7)
 - **Views**:
   - Default view: day / nday / week / month (default week)
-  - N-day view columns: 1–14 (default 3)
+  - N-day view columns: 1–14 (default 5 on wide screens, 3 on narrow)
+  - N-day arrow key behavior: scroll / fixed (default scroll)
   - (boolean): Restore last view on startup (default ON)
   - (boolean): Restore last selected day on startup (default OFF)
   - (boolean): Free-scroll mode (default OFF)
@@ -53,6 +54,7 @@ Configure how the app looks and behaves:
   - Scroll step for Ctrl+J/K in px (default 200)
 - **Events**:
   - Quick-edit step size in minutes (default 15)
+  - Ctrl+Shift+Arrow move distance: always one week / one view period (default: week)
   - Event creation snap grid in minutes (default 15)
   - Default defined-by for new events: start+duration / start+end / end+duration (default start+duration)
   - (boolean): Confirm before delete (default OFF)
@@ -70,8 +72,8 @@ Configure how the app looks and behaves:
 - **Breaks**:
   - Break event display: title on all segments / time only (default title)
 - **Undo**:
-  - Undo age prompt threshold in minutes (default 2)
-  - Max undo stack size (default 1,000)
+  - Undo age prompt threshold in minutes (default 5)
+  - Max undo stack size (default 10,000)
   - (boolean): Persist undo stack across restarts (default OFF) **!not implemented yet!**
 - **Display**:
   - Toast notification duration in ms (default 3,000)
@@ -154,15 +156,17 @@ Errors and crashes are always logged regardless of level (unless Off).
 
 ## ⚠️ Known Limitations
 
-**Keyboard shortcuts don't fire while a text input is focused.** The global keyboard handler skips all `INPUT`/`TEXTAREA`/`SELECT` elements (only `Escape` to blur is allowed). This means shortcuts like `Alt+[`/`Alt+]` won't work while typing in the search box. Arrow keys inside the search input are handled locally by the search panel, not via the global shortcut system.
+**Keyboard shortcuts in text inputs.** When focus is in an `INPUT`/`TEXTAREA`/`SELECT`, bare keys type normally. `Ctrl`/`Meta` combos dispatch as app shortcuts **except** the 6 universal text editing shortcuts (`Ctrl+A/C/V/X/Z/Y`), which the browser handles natively. This means `Ctrl+B` (scope chord), `Ctrl+Enter` (select all results), and other app shortcuts work inside the search input. `Escape` blurs the input.
 
 ---
 
 ## 🔧 CLI Usage
 
 ```
-# List paths to all data files (settings.json, events.json, etc.)
-calendorio --list-files
+calendorio --help          # Show available flags
+calendorio --list-files    # List paths to all data files (aligned output)
 ```
+
+The config supports `~` expansion in paths (`data_dir`, `user_extensions_dir`).
 
 ---

@@ -2,12 +2,18 @@ import { addDays, formatWeekRange } from '../util/date.js';
 import { getSettings } from '../state.js';
 import { createTimeGridView } from './time-grid-view.js';
 
-/** Compute a stable N-day window containing anchorDate (for 'fixed' navigation mode). */
+/**
+ * Compute a stable N-day window containing anchorDate (for 'fixed' navigation mode).
+ * Windows are anchored on today: [today, today+N), [today+N, today+2N), [today-N, today), etc.
+ */
 function fixedWindowStart(anchorDate, numDays) {
-  const epoch = new Date(2000, 0, 1);
-  const daysSinceEpoch = Math.floor((anchorDate - epoch) / 86400000);
-  const windowIndex = Math.floor(daysSinceEpoch / numDays);
-  return addDays(epoch, windowIndex * numDays);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const anchor = new Date(anchorDate);
+  anchor.setHours(0, 0, 0, 0);
+  const dayDiff = Math.floor((anchor - today) / 86400000);
+  const windowOffset = Math.floor(dayDiff / numDays) * numDays;
+  return addDays(today, windowOffset);
 }
 
 /**

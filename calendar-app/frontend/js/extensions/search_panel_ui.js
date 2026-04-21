@@ -57,11 +57,17 @@ export function createSearchPanel(container, callbacks = {}) {
     autocomplete: 'off',
   });
 
-  // Search mode buttons (fuzzy / regex)
+  // Search mode buttons (fuzzy / exact / regex)
   const fuzzyBtn = el('button', {
     class: 'btn search-mode-btn active',
     textContent: '~',
     title: 'Fuzzy search (default)',
+    type: 'button',
+  });
+  const exactBtn = el('button', {
+    class: 'btn search-mode-btn',
+    textContent: '=',
+    title: 'Exact substring match',
     type: 'button',
   });
   const regexBtn = el('button', {
@@ -73,6 +79,7 @@ export function createSearchPanel(container, callbacks = {}) {
 
   inputRow.appendChild(input);
   inputRow.appendChild(fuzzyBtn);
+  inputRow.appendChild(exactBtn);
   inputRow.appendChild(regexBtn);
   wrapper.appendChild(inputRow);
 
@@ -174,20 +181,19 @@ export function createSearchPanel(container, callbacks = {}) {
 
   container.appendChild(wrapper);
 
-  // ── Mode toggles ──
-  fuzzyBtn.addEventListener('click', () => {
-    useFuzzy = !useFuzzy;
-    if (useFuzzy) { useRegex = false; regexBtn.classList.remove('active'); }
+  // ── Mode toggles (mutually exclusive — exactly one always active) ──
+  function setSearchMode(mode) {
+    useFuzzy = mode === 'fuzzy';
+    useRegex = mode === 'regex';
     fuzzyBtn.classList.toggle('active', useFuzzy);
-    performSearch();
-  });
-
-  regexBtn.addEventListener('click', () => {
-    useRegex = !useRegex;
-    if (useRegex) { useFuzzy = false; fuzzyBtn.classList.remove('active'); }
+    exactBtn.classList.toggle('active', !useFuzzy && !useRegex);
     regexBtn.classList.toggle('active', useRegex);
     performSearch();
-  });
+  }
+
+  fuzzyBtn.addEventListener('click', () => setSearchMode('fuzzy'));
+  exactBtn.addEventListener('click', () => setSearchMode('exact'));
+  regexBtn.addEventListener('click', () => setSearchMode('regex'));
 
   // ── Input events ──
   input.addEventListener('input', onQueryChange);
@@ -368,7 +374,13 @@ export function createSearchPanel(container, callbacks = {}) {
       const dateStr = startDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       const timeStr = event.all_day ? 'all-day' : formatTime(startDate);
 
-      const titleHtml = highlightFuzzy(event.title || '(no title)', useFuzzy ? query : '', useRegex);
+      // Fuzzy: pass raw query for fuzzy char highlighting
+      // Regex: pass raw query for regex highlighting
+      // Exact: escape regex chars and use regex highlighting for substring match
+      const highlightQuery = useFuzzy ? query
+        : useRegex ? query
+        : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const titleHtml = highlightFuzzy(event.title || '(no title)', highlightQuery, !useFuzzy);
 
       const classes = ['search-result-item'];
       if (event._fromTrash) classes.push('search-result-deleted');
@@ -466,16 +478,12 @@ export function createSearchPanel(container, callbacks = {}) {
   // ── Public API ──
 
   function focus() { input.focus(); }
-  function focusRegex() { useRegex = true; useFuzzy = false; regexBtn.classList.add('active'); fuzzyBtn.classList.remove('active'); input.focus(); }
-  function focusFuzzy() { useFuzzy = true; useRegex = false; fuzzyBtn.classList.add('active'); regexBtn.classList.remove('active'); input.focus(); }
+  function focusRegex() { setSearchMode('regex'); input.focus(); }
+  function focusFuzzy() { setSearchMode('fuzzy'); input.focus(); }
   function clear() {
     input.value = '';
     query = '';
-    useFuzzy = true;
-    useRegex = false;
-    fuzzyBtn.classList.add('active');
-    regexBtn.classList.remove('active');
-    performSearch();
+    setSearchMode('fuzzy');
   }
   function update() {
     if (query) performSearch();

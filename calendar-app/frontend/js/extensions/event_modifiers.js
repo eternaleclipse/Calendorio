@@ -70,11 +70,11 @@ export function activate(calendar) {
       handler: async () => {
         const primary = calendar.getSelectedEvent();
         if (!primary) return;
-        const newValue = !(primary[field] ?? false);
+        const mods = primary.extra_data?.event_modifiers ?? {};
+        const newValue = !(mods[field] ?? primary[field] ?? false);
         await calendar.forEachSelected(async (event) => {
-          await calendar.updateEvent(event.id, { [field]: newValue });
+          await calendar.updateEventExtData(event.id, 'event_modifiers', { [field]: newValue });
         }, `Toggle ${field}`);
-        calendar.emit('data:reload');
       },
     });
   }

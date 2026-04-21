@@ -87,14 +87,10 @@ function daysBetween(from, to) {
 /** Minimal floating dialog helper — returns a { el, close } object. */
 function makeDialog() {
   const overlay = document.createElement('div');
-  overlay.style.cssText =
-    'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;' +
-    'display:flex;align-items:center;justify-content:center';
+  overlay.className = 'prompt-overlay';
 
   const box = document.createElement('div');
-  box.style.cssText =
-    'background:var(--color-surface);border:1px solid var(--color-border);' +
-    'border-radius:8px;padding:20px;min-width:280px;max-width:420px;width:90%';
+  box.className = 'prompt-dialog';
 
   overlay.appendChild(box);
 
@@ -106,14 +102,6 @@ function makeDialog() {
   };
 }
 
-function makeBtn(text, cls = 'btn') {
-  const b = document.createElement('button');
-  b.textContent = text;
-  b.className = cls;
-  b.style.fontSize = '0.85em';
-  return b;
-}
-
 /** Prompt for a date. Resolves to a Date or null (cancelled). */
 function promptDate(title, defaultDate = new Date(), dateFormat = 'YYYY/MM/DD') {
   return new Promise(resolve => {
@@ -121,24 +109,26 @@ function promptDate(title, defaultDate = new Date(), dateFormat = 'YYYY/MM/DD') 
 
     const h = document.createElement('h3');
     h.textContent = title;
-    h.style.marginBottom = '12px';
 
     const hint = document.createElement('p');
-    hint.style.cssText = 'font-size:0.85em;color:var(--color-text-muted);margin-bottom:6px';
+    hint.className = 'prompt-hint';
     hint.textContent = `Format: ${dateFormat}`;
 
     const input = document.createElement('input');
     input.type = 'text';
-    input.className = 'input';
+    input.className = 'input prompt-input';
     input.placeholder = dateFormat;
     input.value = formatDateByFormat(defaultDate, dateFormat);
-    input.style.cssText = 'width:100%;box-sizing:border-box;margin-bottom:12px';
 
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end';
+    row.className = 'prompt-actions';
 
-    const cancel = makeBtn('Cancel');
-    const ok = makeBtn('OK', 'btn btn-primary');
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancel';
+    cancel.className = 'btn';
+    const ok = document.createElement('button');
+    ok.textContent = 'OK';
+    ok.className = 'btn btn-primary';
 
     const finish = (result) => { d.close(); resolve(result); };
     cancel.addEventListener('click', () => finish(null));
@@ -177,19 +167,21 @@ function promptName(title) {
 
     const h = document.createElement('h3');
     h.textContent = title;
-    h.style.marginBottom = '12px';
 
     const input = document.createElement('input');
     input.type = 'text';
-    input.className = 'input';
+    input.className = 'input prompt-input';
     input.placeholder = 'Template name';
-    input.style.cssText = 'width:100%;box-sizing:border-box;margin-bottom:12px';
 
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end';
+    row.className = 'prompt-actions';
 
-    const cancel = makeBtn('Cancel');
-    const ok = makeBtn('Save', 'btn btn-primary');
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancel';
+    cancel.className = 'btn';
+    const ok = document.createElement('button');
+    ok.textContent = 'Save';
+    ok.className = 'btn btn-primary';
 
     const finish = (result) => { d.close(); resolve(result); };
     cancel.addEventListener('click', () => finish(null));
@@ -222,30 +214,34 @@ function promptConflict(title, targetLabel) {
     const d = makeDialog();
 
     const msg = document.createElement('p');
-    msg.style.marginBottom = '12px';
+    msg.className = 'prompt-message';
     msg.textContent =
       `"${title}" already exists on ${targetLabel}. What should be done?`;
 
     const rememberLabel = document.createElement('label');
-    rememberLabel.style.cssText =
-      'display:flex;align-items:center;gap:6px;margin-bottom:14px;' +
-      'font-size:0.85em;color:var(--color-text-muted);cursor:pointer';
+    rememberLabel.className = 'prompt-remember';
     const rememberCheck = document.createElement('input');
     rememberCheck.type = 'checkbox';
     rememberLabel.appendChild(rememberCheck);
     rememberLabel.appendChild(document.createTextNode('Remember for this copy'));
 
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end';
+    row.className = 'prompt-actions';
 
     const finish = (action) => {
       d.close();
       resolve({ action, remember: rememberCheck.checked });
     };
 
-    const both = makeBtn('Keep both');
-    const old  = makeBtn('Keep old');
-    const newB = makeBtn('Keep new');
+    const both = document.createElement('button');
+    both.textContent = 'Keep both';
+    both.className = 'btn';
+    const old = document.createElement('button');
+    old.textContent = 'Keep old';
+    old.className = 'btn';
+    const newB = document.createElement('button');
+    newB.textContent = 'Keep new';
+    newB.className = 'btn';
     both.addEventListener('click', () => finish('both'));
     old.addEventListener('click',  () => finish('old'));
     newB.addEventListener('click', () => finish('new'));

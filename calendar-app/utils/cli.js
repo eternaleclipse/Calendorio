@@ -30,12 +30,13 @@ function listFiles() {
 
   const files = Object.keys(getSeedFiles());
   const maxLen = Math.max('Config file'.length, 'Data directory'.length, ...files.map(f => f.length));
+  const indent = '  ';
   const pad = (s) => s.padEnd(maxLen);
 
-  console.log(`${pad('Config file')}  ${configPath ?? '(none — using defaults)'}`);
-  console.log(`${pad('Data directory')}  ${dataDir}`);
+  console.log(`${'Config file'.padEnd(maxLen + indent.length)}  ${configPath ?? '(none — using defaults)'}`);
+  console.log(`${'Data directory'.padEnd(maxLen + indent.length)}  ${dataDir}`);
   for (const file of files) {
-    console.log(`  ${pad(file)}  ${path.join(dataDir, file)}`);
+    console.log(`${indent}${pad(file)}  ${path.join(dataDir, file)}`);
   }
 }
 

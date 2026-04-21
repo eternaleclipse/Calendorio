@@ -2,7 +2,7 @@
  * event_ops extension
  *
  * Keyboard shortcuts for event CRUD operations:
- * create, edit, delete, duplicate, copy-to-date, group, ungroup.
+ * create, edit, delete, duplicate, copy-to-date, move-to-date, group, ungroup.
  */
 
 import { el } from '../util/dom.js';
@@ -267,6 +267,50 @@ function copyEventToDate(calendar, event) {
   }
 }
 
+function moveEventToDate(calendar, event) {
+  const resolved = resolveTime(event);
+
+  const { modal, body, close } = openModal({ title: 'Move to Another Date' });
+
+  let selectedDate = new Date(resolved.start);
+  const picker = createDatePicker({
+    value: resolved.start,
+    onChange: (date) => { selectedDate = date; },
+  });
+  body.appendChild(el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Target date' }),
+    picker,
+  ]));
+
+  modal.appendChild(el('div', { class: 'modal-actions' }, [
+    el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
+    el('button', { class: 'btn btn-primary', textContent: 'Move', onClick: handleMove }),
+  ]));
+
+  requestAnimationFrame(() => picker.focus());
+
+  picker.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); modal.querySelector('.btn-primary')?.click(); }
+  });
+
+  async function handleMove() {
+    const originalMidnight = new Date(resolved.start);
+    originalMidnight.setHours(0, 0, 0, 0);
+    const targetMidnight = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+    const dayOffsetMs = targetMidnight - originalMidnight;
+    if (dayOffsetMs === 0) { close(); return; }
+
+    const changes = {
+      start: toLocalISO(new Date(resolved.start.getTime() + dayOffsetMs)),
+      end: toLocalISO(new Date(resolved.end.getTime() + dayOffsetMs)),
+    };
+
+    close();
+    await calendar.updateEvent(event.id, changes);
+    await calendar.reloadData();
+  }
+}
+
 export function activate(calendar) {
   function createEventOnDay(day) {
     const now = new Date();
@@ -353,6 +397,17 @@ export function activate(calendar) {
       const event = calendar.getSelectedEvent();
       if (!event) return;
       copyEventToDate(calendar, event);
+    },
+  });
+
+  calendar.registerAction('event.move-to-date', {
+    name: 'Move event to another date', category: 'Event Actions',
+    description: 'Move the selected event to a different date',
+    defaults: [],
+    handler: () => {
+      const event = calendar.getSelectedEvent();
+      if (!event) return;
+      moveEventToDate(calendar, event);
     },
   });
 

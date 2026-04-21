@@ -242,6 +242,24 @@ function promptConflict(title, targetLabel) {
   });
 }
 
+// ── Move helpers ──────────────────────────────────────────────────────────
+
+/** Compute start/end changes to shift an event by daysDelta days. */
+function shiftChanges(event, daysDelta) {
+  const changes = {};
+  if (event.start) {
+    const d = new Date(event.start);
+    d.setDate(d.getDate() + daysDelta);
+    changes.start = d.toISOString();
+  }
+  if (event.end) {
+    const d = new Date(event.end);
+    d.setDate(d.getDate() + daysDelta);
+    changes.end = d.toISOString();
+  }
+  return changes;
+}
+
 // ── Copy logic ─────────────────────────────────────────────────────────────
 
 /**
@@ -334,6 +352,54 @@ function buildWeekItems(calendar, items, wkStart) {
   });
 
   items.push({
+    label: 'Move Week to Next Week',
+    action: async () => {
+      const allEvents = calendar.getState('events');
+      const src = eventsForWeek(allEvents, wkStart);
+      if (src.length === 0) {
+        calendar.showToast('No events in this week', { type: 'info', duration: 2000 });
+        return;
+      }
+      calendar.beginUndoGroup(`Move week to next week (${src.length} event(s))`);
+      try {
+        for (const ev of src) {
+          await calendar.updateEvent(ev.id, shiftChanges(ev, 7));
+        }
+      } finally {
+        calendar.endUndoGroup();
+      }
+      await calendar.reloadData();
+      calendar.showToast(`Moved ${src.length} event(s) to next week`, { duration: 2500 });
+    },
+  });
+
+  items.push({
+    label: 'Move Week to Another Week\u2026',
+    action: async () => {
+      const target = await promptDate('Move week starting on\u2026', wkStart);
+      if (!target) return;
+      const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day', 0)));
+      if (delta === 0) return;
+      const allEvents = calendar.getState('events');
+      const src = eventsForWeek(allEvents, wkStart);
+      if (src.length === 0) {
+        calendar.showToast('No events in this week', { type: 'info', duration: 2000 });
+        return;
+      }
+      calendar.beginUndoGroup(`Move week to ${toDateISO(addDays(wkStart, delta))} (${src.length} event(s))`);
+      try {
+        for (const ev of src) {
+          await calendar.updateEvent(ev.id, shiftChanges(ev, delta));
+        }
+      } finally {
+        calendar.endUndoGroup();
+      }
+      await calendar.reloadData();
+      calendar.showToast(`Moved ${src.length} event(s) to week of ${toDateISO(addDays(wkStart, delta))}`, { duration: 2500 });
+    },
+  });
+
+  items.push({
     label: 'Save Week as Template\u2026',
     action: async () => {
       const allEvents = calendar.getState('events');
@@ -387,6 +453,37 @@ export function activate(calendar) {
         const delta = daysBetween(currentDate, target);
         const shifted = shiftEvent(stripMeta(event), delta);
         calendar.showEventDialog(null, shifted, () => calendar.reloadData());
+      },
+    });
+
+    items.push({
+      label: 'Move to Tomorrow',
+      action: async () => {
+        calendar.beginUndoGroup(`Move "${event.title || '(no title)'}" to tomorrow`);
+        try {
+          await calendar.updateEvent(event.id, shiftChanges(event, 1));
+        } finally {
+          calendar.endUndoGroup();
+        }
+        await done();
+      },
+    });
+
+    items.push({
+      label: 'Move to Another Date\u2026',
+      action: async () => {
+        const currentDate = event.start ? new Date(event.start) : new Date();
+        const target = await promptDate('Move event to date', currentDate);
+        if (!target) return;
+        const delta = daysBetween(currentDate, target);
+        if (delta === 0) return;
+        calendar.beginUndoGroup(`Move "${event.title || '(no title)'}" to ${toDateISO(target)}`);
+        try {
+          await calendar.updateEvent(event.id, shiftChanges(event, delta));
+        } finally {
+          calendar.endUndoGroup();
+        }
+        await done();
       },
     });
 
@@ -452,6 +549,37 @@ export function activate(calendar) {
           calendar.showToast(`Copied ${count} event(s) to ${toDateISO(target)}`, { duration: 2500 });
         },
       });
+      items.push({
+        label: `Move ${count} to Tomorrow`,
+        action: async () => {
+          await calendar.forEachSelected(async (ev) => {
+            await calendar.updateEvent(ev.id, shiftChanges(ev, 1));
+          }, `Move ${count} events to tomorrow`);
+          await calendar.reloadData();
+          calendar.showToast(`Moved ${count} event(s) to tomorrow`, { duration: 2500 });
+        },
+      });
+      items.push({
+        label: `Move ${count} to Another Date\u2026`,
+        action: async () => {
+          const target = await promptDate('Move events to date', new Date());
+          if (!target) return;
+          const allEvents = calendar.getState('events');
+          const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
+          calendar.beginUndoGroup(`Move ${count} events to ${toDateISO(target)}`);
+          try {
+            for (const ev of selected) {
+              const evDay = new Date(ev.start); evDay.setHours(0, 0, 0, 0);
+              const delta = daysBetween(evDay, target);
+              await calendar.updateEvent(ev.id, shiftChanges(ev, delta));
+            }
+          } finally {
+            calendar.endUndoGroup();
+          }
+          await calendar.reloadData();
+          calendar.showToast(`Moved ${count} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+        },
+      });
     } else {
       buildEventItems(event, items);
     }
@@ -514,6 +642,54 @@ export function activate(calendar) {
         }
         await calendar.reloadData();
         calendar.showToast(`Copied ${src.length} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+      },
+    });
+
+    items.push({
+      label: 'Move Day to Tomorrow',
+      action: async () => {
+        const allEvents = calendar.getState('events');
+        const src = eventsForDay(allEvents, day);
+        if (src.length === 0) {
+          calendar.showToast('No events on this day', { type: 'info', duration: 2000 });
+          return;
+        }
+        calendar.beginUndoGroup(`Move day to ${toDateISO(tomorrow)} (${src.length} event(s))`);
+        try {
+          for (const ev of src) {
+            await calendar.updateEvent(ev.id, shiftChanges(ev, 1));
+          }
+        } finally {
+          calendar.endUndoGroup();
+        }
+        await calendar.reloadData();
+        calendar.showToast(`Moved ${src.length} event(s) to ${toDateISO(tomorrow)}`, { duration: 2500 });
+      },
+    });
+
+    items.push({
+      label: 'Move Day to Another Date\u2026',
+      action: async () => {
+        const target = await promptDate('Move day to date', day);
+        if (!target) return;
+        const delta = daysBetween(day, target);
+        if (delta === 0) return;
+        const allEvents = calendar.getState('events');
+        const src = eventsForDay(allEvents, day);
+        if (src.length === 0) {
+          calendar.showToast('No events on this day', { type: 'info', duration: 2000 });
+          return;
+        }
+        calendar.beginUndoGroup(`Move day to ${toDateISO(target)} (${src.length} event(s))`);
+        try {
+          for (const ev of src) {
+            await calendar.updateEvent(ev.id, shiftChanges(ev, delta));
+          }
+        } finally {
+          calendar.endUndoGroup();
+        }
+        await calendar.reloadData();
+        calendar.showToast(`Moved ${src.length} event(s) to ${toDateISO(target)}`, { duration: 2500 });
       },
     });
 

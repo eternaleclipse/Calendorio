@@ -496,6 +496,7 @@ Good examples to learn from — here's what each demonstrates:
 | **navigation** | `registerAction`; `emit('navigate')`; `getVisibleEventsSorted` for auto-selecting first event |
 | **quick_edit** | `getSelectedEvent`; `updateEvent`; reading settings for configurable step size |
 | **drag** | `view:rendered` hook for lifecycle; `setExclusiveKeyHandler` for Esc-to-cancel; `updateEvent`; grouped event sibling movement |
+| **drag_create** | `view:rendered` lifecycle; pointer event coordination with existing handlers; `suppressNextClick` pattern; `showEventDialog` with overrides; `setExclusiveKeyHandler` for Esc |
 | **context_menu** | `showContextMenu`/`closeContextMenu`; `contextMenu:opening` bus event; DOM container listener; `registerAction` for Menu key |
 | **view_shortcuts** | `emit('viewChange')` to switch views; DOM scroll |
 | **event_ops** | `showEventDialog`; `addEvent`/`deleteEvent`; `getVisibleEventsSorted` for post-delete selection; `openModal` import for copy-to-date dialog |

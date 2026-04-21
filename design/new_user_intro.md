@@ -100,6 +100,7 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
 - **Event Creation**:
   - **Press `space`**: defaults to the current time, and to the selected day.
   - **Click on empty space**: defaults to a start-time rounded to the nearest snap grid (configurable in Settings, default 15 minutes).
+  - **Click and drag on empty space**: drag to select a time range; a preview rectangle follows the pointer. On release, the event dialog opens with both start and duration pre-filled. Times snap to the same grid as clicking. Works in day, N-day, and week views. Press `Esc` to cancel mid-drag.
   - **Click on empty space in the all-day area**: defaults to an all-day event.
   - **Right-click on empty space** (in time grid):
     - New event here

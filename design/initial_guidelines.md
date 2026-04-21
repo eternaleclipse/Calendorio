@@ -210,6 +210,7 @@ The fields that may contain Hebrew probably are "title" and "description", but o
 - Defaults to "defined-by: start+duration", configurable in the settings.
 - Defaults to "duration = 1hour", configurable in the settings.
 If left-clicking on an empty location in the "all-day events" area, then the "all-day" event option will be ON by default in the "create event" popup.
+- Click-and-drag on empty space in the time grid (day, N-day, week views) creates a new event by selecting a time range visually. A preview rectangle follows the pointer during the drag. Both start and end times snap to the `event_creation_snap_minutes` grid (default 15 min). On release, the event dialog opens with start + duration pre-filled. Pressing Escape cancels the drag. Implemented as the `drag_create` extension.
 
 21.1 **Keeping space for create-event.** The day-column (both in the all-day-events area, and the regular area) (in every view: day, N-day, week) will have a few pixels empty in the right side (the right side of the entire column. Not the right side of every single event), in order to ease creating events.
 - For month-view, the day-box will have an empty space in the right.

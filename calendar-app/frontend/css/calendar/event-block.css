@@ -65,6 +65,19 @@
   z-index: var(--z-drag-ghost);
 }
 
+/* ── Drag-to-create preview ── */
+
+.drag-create-preview {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid rgba(0, 0, 0, 0.2);
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: var(--z-event);
+}
+
 /* ── Break event ── */
 
 .event-block.break-event {

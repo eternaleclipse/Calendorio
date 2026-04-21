@@ -15,8 +15,10 @@ export const dependencies = [
   'view_shortcuts',
   'ui_shortcuts',
   'drag',
+  'drag_create',
   'command_palette',
   'search_panel',
+  'clipboard',
   'templates',
   'recurring_split',
   'event_modifiers',
@@ -24,6 +26,5 @@ export const dependencies = [
   'reminders',
   'refresh_watcher',
   'trash',
-  'clipboard',
 ];
 export function activate() {}

@@ -203,6 +203,11 @@ calendar.on('contextMenu:opening', ({ context, event, day, weekStart, recurrence
 });
 ```
 
+**Item formats:**
+- `{ label, action, danger? }` — clickable item
+- `{ label, children: [...] }` — sub-menu parent (opens a child menu on hover or ArrowRight; `children` uses the same item formats)
+- `'separator'` — horizontal divider
+
 For recurring events, `recurrenceDate` and `recurrenceIndex` are provided alongside `event`.
 
 ---

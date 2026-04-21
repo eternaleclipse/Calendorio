@@ -37,6 +37,18 @@
   background: rgba(239, 68, 68, 0.1);
 }
 
+.context-menu-item.has-children {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.submenu-arrow {
+  margin-left: 12px;
+  font-size: 10px;
+  opacity: 0.6;
+}
+
 .context-menu-separator {
   height: 1px;
   background: var(--color-border);

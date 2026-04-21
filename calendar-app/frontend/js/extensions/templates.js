@@ -304,100 +304,71 @@ async function copyEvents(calendar, sourceEvents, destEvents, delta) {
 function buildWeekItems(calendar, items, wkStart) {
   const nextWkStart = addDays(wkStart, 7);
 
-  items.push({
-    label: 'Copy Week to Next Week',
-    action: async () => {
-      const allEvents = calendar.getState('events');
-      const src = eventsForWeek(allEvents, wkStart);
-      if (src.length === 0) {
-        calendar.showToast('No events in this week', { type: 'info', duration: 2000 });
-        return;
-      }
-      const dest = eventsForWeek(allEvents, nextWkStart);
-      calendar.beginUndoGroup(`Copy week to next week (${src.length} event(s))`);
-      try {
-        await copyEvents(calendar, src, dest, 7);
-      } finally {
-        calendar.endUndoGroup();
-      }
-      await calendar.reloadData();
-      calendar.showToast(`Copied ${src.length} event(s) to next week`, { duration: 2500 });
+  items.push({ label: 'Copy / Move Week\u2026', children: [
+    {
+      label: 'Copy Week to Next Week',
+      action: async () => {
+        const allEvents = calendar.getState('events');
+        const src = eventsForWeek(allEvents, wkStart);
+        if (src.length === 0) { calendar.showToast('No events in this week', { type: 'info', duration: 2000 }); return; }
+        const dest = eventsForWeek(allEvents, nextWkStart);
+        calendar.beginUndoGroup(`Copy week to next week (${src.length} event(s))`);
+        try { await copyEvents(calendar, src, dest, 7); }
+        finally { calendar.endUndoGroup(); }
+        await calendar.reloadData();
+        calendar.showToast(`Copied ${src.length} event(s) to next week`, { duration: 2500 });
+      },
     },
-  });
-
-  items.push({
-    label: 'Copy Week to Another Week\u2026',
-    action: async () => {
-      const dateFormat = getDateFormat();
-      const target = await promptDate('Copy week starting on\u2026', wkStart);
-      if (!target) return;
-      const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day', 0)));
-      if (delta === 0) return;
-      const allEvents = calendar.getState('events');
-      const src = eventsForWeek(allEvents, wkStart);
-      if (src.length === 0) {
-        calendar.showToast('No events in this week', { type: 'info', duration: 2000 });
-        return;
-      }
-      const dest = eventsForWeek(allEvents, addDays(wkStart, delta));
-      calendar.beginUndoGroup(`Copy week to ${toDateISO(addDays(wkStart, delta))} (${src.length} event(s))`);
-      try {
-        await copyEvents(calendar, src, dest, delta);
-      } finally {
-        calendar.endUndoGroup();
-      }
-      await calendar.reloadData();
-      calendar.showToast(`Copied ${src.length} event(s) to week of ${toDateISO(addDays(wkStart, delta))}`, { duration: 2500 });
+    {
+      label: 'Copy Week to Another Week\u2026',
+      action: async () => {
+        const target = await promptDate('Copy week starting on\u2026', wkStart);
+        if (!target) return;
+        const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day', 0)));
+        if (delta === 0) return;
+        const allEvents = calendar.getState('events');
+        const src = eventsForWeek(allEvents, wkStart);
+        if (src.length === 0) { calendar.showToast('No events in this week', { type: 'info', duration: 2000 }); return; }
+        const dest = eventsForWeek(allEvents, addDays(wkStart, delta));
+        calendar.beginUndoGroup(`Copy week to ${toDateISO(addDays(wkStart, delta))} (${src.length} event(s))`);
+        try { await copyEvents(calendar, src, dest, delta); }
+        finally { calendar.endUndoGroup(); }
+        await calendar.reloadData();
+        calendar.showToast(`Copied ${src.length} event(s) to week of ${toDateISO(addDays(wkStart, delta))}`, { duration: 2500 });
+      },
     },
-  });
-
-  items.push({
-    label: 'Move Week to Next Week',
-    action: async () => {
-      const allEvents = calendar.getState('events');
-      const src = eventsForWeek(allEvents, wkStart);
-      if (src.length === 0) {
-        calendar.showToast('No events in this week', { type: 'info', duration: 2000 });
-        return;
-      }
-      calendar.beginUndoGroup(`Move week to next week (${src.length} event(s))`);
-      try {
-        for (const ev of src) {
-          await calendar.updateEvent(ev.id, shiftChanges(ev, 7));
-        }
-      } finally {
-        calendar.endUndoGroup();
-      }
-      await calendar.reloadData();
-      calendar.showToast(`Moved ${src.length} event(s) to next week`, { duration: 2500 });
+    'separator',
+    {
+      label: 'Move Week to Next Week',
+      action: async () => {
+        const allEvents = calendar.getState('events');
+        const src = eventsForWeek(allEvents, wkStart);
+        if (src.length === 0) { calendar.showToast('No events in this week', { type: 'info', duration: 2000 }); return; }
+        calendar.beginUndoGroup(`Move week to next week (${src.length} event(s))`);
+        try { for (const ev of src) await calendar.updateEvent(ev.id, shiftChanges(ev, 7)); }
+        finally { calendar.endUndoGroup(); }
+        await calendar.reloadData();
+        calendar.showToast(`Moved ${src.length} event(s) to next week`, { duration: 2500 });
+      },
     },
-  });
-
-  items.push({
-    label: 'Move Week to Another Week\u2026',
-    action: async () => {
-      const target = await promptDate('Move week starting on\u2026', wkStart);
-      if (!target) return;
-      const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day', 0)));
-      if (delta === 0) return;
-      const allEvents = calendar.getState('events');
-      const src = eventsForWeek(allEvents, wkStart);
-      if (src.length === 0) {
-        calendar.showToast('No events in this week', { type: 'info', duration: 2000 });
-        return;
-      }
-      calendar.beginUndoGroup(`Move week to ${toDateISO(addDays(wkStart, delta))} (${src.length} event(s))`);
-      try {
-        for (const ev of src) {
-          await calendar.updateEvent(ev.id, shiftChanges(ev, delta));
-        }
-      } finally {
-        calendar.endUndoGroup();
-      }
-      await calendar.reloadData();
-      calendar.showToast(`Moved ${src.length} event(s) to week of ${toDateISO(addDays(wkStart, delta))}`, { duration: 2500 });
+    {
+      label: 'Move Week to Another Week\u2026',
+      action: async () => {
+        const target = await promptDate('Move week starting on\u2026', wkStart);
+        if (!target) return;
+        const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day', 0)));
+        if (delta === 0) return;
+        const allEvents = calendar.getState('events');
+        const src = eventsForWeek(allEvents, wkStart);
+        if (src.length === 0) { calendar.showToast('No events in this week', { type: 'info', duration: 2000 }); return; }
+        calendar.beginUndoGroup(`Move week to ${toDateISO(addDays(wkStart, delta))} (${src.length} event(s))`);
+        try { for (const ev of src) await calendar.updateEvent(ev.id, shiftChanges(ev, delta)); }
+        finally { calendar.endUndoGroup(); }
+        await calendar.reloadData();
+        calendar.showToast(`Moved ${src.length} event(s) to week of ${toDateISO(addDays(wkStart, delta))}`, { duration: 2500 });
+      },
     },
-  });
+  ] });
 
   items.push({
     label: 'Save Week as Template\u2026',
@@ -426,66 +397,72 @@ export function activate(calendar) {
 
   // ── Shared event items builder (used by context menu and dialog hamburger) ──
 
-  function buildEventItems(event, items, { afterAction } = {}) {
+  function buildEventItems(event, items, { afterAction, flat } = {}) {
     const done = afterAction || (() => calendar.reloadData());
 
-    items.push({
-      label: 'Copy to Tomorrow',
-      action: async () => {
-        calendar.beginUndoGroup(`Copy "${event.title || '(no title)'}" to tomorrow`);
-        try {
-          const shifted = shiftEvent(stripMeta(event), 1);
-          await calendar.addEvent(shifted);
-        } finally {
-          calendar.endUndoGroup();
-        }
-        await done();
+    const copyMoveChildren = [
+      {
+        label: 'Copy to Tomorrow',
+        action: async () => {
+          calendar.beginUndoGroup(`Copy "${event.title || '(no title)'}" to tomorrow`);
+          try {
+            const shifted = shiftEvent(stripMeta(event), 1);
+            await calendar.addEvent(shifted);
+          } finally {
+            calendar.endUndoGroup();
+          }
+          await done();
+        },
       },
-    });
+      {
+        label: 'Copy to Another Date\u2026',
+        action: async () => {
+          const currentDate = event.start ? new Date(event.start) : new Date();
+          const target = await promptDate('Copy event to date', currentDate);
+          if (!target) return;
+          const delta = daysBetween(currentDate, target);
+          const shifted = shiftEvent(stripMeta(event), delta);
+          calendar.showEventDialog(null, shifted, () => calendar.reloadData());
+        },
+      },
+      'separator',
+      {
+        label: 'Move to Tomorrow',
+        action: async () => {
+          calendar.beginUndoGroup(`Move "${event.title || '(no title)'}" to tomorrow`);
+          try {
+            await calendar.updateEvent(event.id, shiftChanges(event, 1));
+          } finally {
+            calendar.endUndoGroup();
+          }
+          await done();
+        },
+      },
+      {
+        label: 'Move to Another Date\u2026',
+        action: async () => {
+          const currentDate = event.start ? new Date(event.start) : new Date();
+          const target = await promptDate('Move event to date', currentDate);
+          if (!target) return;
+          const delta = daysBetween(currentDate, target);
+          if (delta === 0) return;
+          calendar.beginUndoGroup(`Move "${event.title || '(no title)'}" to ${toDateISO(target)}`);
+          try {
+            await calendar.updateEvent(event.id, shiftChanges(event, delta));
+          } finally {
+            calendar.endUndoGroup();
+          }
+          await done();
+        },
+      },
+    ];
 
-    items.push({
-      label: 'Copy to Another Date\u2026',
-      action: async () => {
-        const currentDate = event.start ? new Date(event.start) : new Date();
-        const dateFormat = getDateFormat();
-        const target = await promptDate('Copy event to date', currentDate);
-        if (!target) return;
-        const delta = daysBetween(currentDate, target);
-        const shifted = shiftEvent(stripMeta(event), delta);
-        calendar.showEventDialog(null, shifted, () => calendar.reloadData());
-      },
-    });
-
-    items.push({
-      label: 'Move to Tomorrow',
-      action: async () => {
-        calendar.beginUndoGroup(`Move "${event.title || '(no title)'}" to tomorrow`);
-        try {
-          await calendar.updateEvent(event.id, shiftChanges(event, 1));
-        } finally {
-          calendar.endUndoGroup();
-        }
-        await done();
-      },
-    });
-
-    items.push({
-      label: 'Move to Another Date\u2026',
-      action: async () => {
-        const currentDate = event.start ? new Date(event.start) : new Date();
-        const target = await promptDate('Move event to date', currentDate);
-        if (!target) return;
-        const delta = daysBetween(currentDate, target);
-        if (delta === 0) return;
-        calendar.beginUndoGroup(`Move "${event.title || '(no title)'}" to ${toDateISO(target)}`);
-        try {
-          await calendar.updateEvent(event.id, shiftChanges(event, delta));
-        } finally {
-          calendar.endUndoGroup();
-        }
-        await done();
-      },
-    });
+    // Hamburger menu uses flat layout (no sub-menus in modals)
+    if (flat) {
+      items.push(...copyMoveChildren.filter(c => c !== 'separator'));
+    } else {
+      items.push({ label: 'Copy / Move\u2026', children: copyMoveChildren });
+    }
 
     items.push({
       label: 'Save as Template\u2026',
@@ -509,77 +486,78 @@ export function activate(calendar) {
     const multiSelectedIds = calendar.getMultiSelectedIds();
     if (multiSelectedIds.size >= 2) {
       const count = multiSelectedIds.size;
-      items.push({
-        label: `Copy ${count} to Tomorrow`,
-        action: async () => {
-          const allEvents = calendar.getState('events');
-          const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
-          const destEvents = eventsForDay(allEvents, addDays(new Date(), 1));
-          calendar.beginUndoGroup(`Copy ${count} events to tomorrow`);
-          try {
-            await copyEvents(calendar, selected, destEvents, 1);
-          } finally {
-            calendar.endUndoGroup();
-          }
-          await calendar.reloadData();
-          calendar.showToast(`Copied ${count} event(s) to tomorrow`, { duration: 2500 });
-        },
-      });
-      items.push({
-        label: `Copy ${count} to Another Date\u2026`,
-        action: async () => {
-          const dateFormat = getDateFormat();
-          const target = await promptDate('Copy events to date', new Date());
-          if (!target) return;
-          const allEvents = calendar.getState('events');
-          const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
-          // Compute per-event deltas relative to each event's own date
-          calendar.beginUndoGroup(`Copy ${count} events to ${toDateISO(target)}`);
-          try {
-            for (const ev of selected) {
-              const evDay = new Date(ev.start); evDay.setHours(0, 0, 0, 0);
-              const delta = daysBetween(evDay, target);
-              const shifted = shiftEvent(stripMeta(ev), delta);
-              await calendar.addEvent(shifted);
+      items.push({ label: `Copy / Move ${count}\u2026`, children: [
+        {
+          label: `Copy ${count} to Tomorrow`,
+          action: async () => {
+            const allEvents = calendar.getState('events');
+            const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
+            const destEvents = eventsForDay(allEvents, addDays(new Date(), 1));
+            calendar.beginUndoGroup(`Copy ${count} events to tomorrow`);
+            try {
+              await copyEvents(calendar, selected, destEvents, 1);
+            } finally {
+              calendar.endUndoGroup();
             }
-          } finally {
-            calendar.endUndoGroup();
-          }
-          await calendar.reloadData();
-          calendar.showToast(`Copied ${count} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+            await calendar.reloadData();
+            calendar.showToast(`Copied ${count} event(s) to tomorrow`, { duration: 2500 });
+          },
         },
-      });
-      items.push({
-        label: `Move ${count} to Tomorrow`,
-        action: async () => {
-          await calendar.forEachSelected(async (ev) => {
-            await calendar.updateEvent(ev.id, shiftChanges(ev, 1));
-          }, `Move ${count} events to tomorrow`);
-          await calendar.reloadData();
-          calendar.showToast(`Moved ${count} event(s) to tomorrow`, { duration: 2500 });
-        },
-      });
-      items.push({
-        label: `Move ${count} to Another Date\u2026`,
-        action: async () => {
-          const target = await promptDate('Move events to date', new Date());
-          if (!target) return;
-          const allEvents = calendar.getState('events');
-          const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
-          calendar.beginUndoGroup(`Move ${count} events to ${toDateISO(target)}`);
-          try {
-            for (const ev of selected) {
-              const evDay = new Date(ev.start); evDay.setHours(0, 0, 0, 0);
-              const delta = daysBetween(evDay, target);
-              await calendar.updateEvent(ev.id, shiftChanges(ev, delta));
+        {
+          label: `Copy ${count} to Another Date\u2026`,
+          action: async () => {
+            const target = await promptDate('Copy events to date', new Date());
+            if (!target) return;
+            const allEvents = calendar.getState('events');
+            const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
+            calendar.beginUndoGroup(`Copy ${count} events to ${toDateISO(target)}`);
+            try {
+              for (const ev of selected) {
+                const evDay = new Date(ev.start); evDay.setHours(0, 0, 0, 0);
+                const delta = daysBetween(evDay, target);
+                const shifted = shiftEvent(stripMeta(ev), delta);
+                await calendar.addEvent(shifted);
+              }
+            } finally {
+              calendar.endUndoGroup();
             }
-          } finally {
-            calendar.endUndoGroup();
-          }
-          await calendar.reloadData();
-          calendar.showToast(`Moved ${count} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+            await calendar.reloadData();
+            calendar.showToast(`Copied ${count} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+          },
         },
-      });
+        'separator',
+        {
+          label: `Move ${count} to Tomorrow`,
+          action: async () => {
+            await calendar.forEachSelected(async (ev) => {
+              await calendar.updateEvent(ev.id, shiftChanges(ev, 1));
+            }, `Move ${count} events to tomorrow`);
+            await calendar.reloadData();
+            calendar.showToast(`Moved ${count} event(s) to tomorrow`, { duration: 2500 });
+          },
+        },
+        {
+          label: `Move ${count} to Another Date\u2026`,
+          action: async () => {
+            const target = await promptDate('Move events to date', new Date());
+            if (!target) return;
+            const allEvents = calendar.getState('events');
+            const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
+            calendar.beginUndoGroup(`Move ${count} events to ${toDateISO(target)}`);
+            try {
+              for (const ev of selected) {
+                const evDay = new Date(ev.start); evDay.setHours(0, 0, 0, 0);
+                const delta = daysBetween(evDay, target);
+                await calendar.updateEvent(ev.id, shiftChanges(ev, delta));
+              }
+            } finally {
+              calendar.endUndoGroup();
+            }
+            await calendar.reloadData();
+            calendar.showToast(`Moved ${count} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+          },
+        },
+      ] });
     } else {
       buildEventItems(event, items);
     }
@@ -588,7 +566,7 @@ export function activate(calendar) {
   // ── Event dialog hamburger menu ──
 
   calendar.on('eventDialog:hamburger', ({ event, items, closeDialog }) => {
-    buildEventItems(event, items, { afterAction: closeDialog });
+    buildEventItems(event, items, { afterAction: closeDialog, flat: true });
   });
 
   // ── Day context menu items (guideline 14) ──
@@ -598,100 +576,71 @@ export function activate(calendar) {
 
     const tomorrow = addDays(day, 1);
 
-    items.push({
-      label: 'Copy Day to Tomorrow',
-      action: async () => {
-        const allEvents = calendar.getState('events');
-        const src = eventsForDay(allEvents, day);
-        if (src.length === 0) {
-          calendar.showToast('No events on this day', { type: 'info', duration: 2000 });
-          return;
-        }
-        const dest = eventsForDay(allEvents, tomorrow);
-        calendar.beginUndoGroup(`Copy day to ${toDateISO(tomorrow)} (${src.length} event(s))`);
-        try {
-          await copyEvents(calendar, src, dest, 1);
-        } finally {
-          calendar.endUndoGroup();
-        }
-        await calendar.reloadData();
-        calendar.showToast(`Copied ${src.length} event(s) to ${toDateISO(tomorrow)}`, { duration: 2500 });
+    items.push({ label: 'Copy / Move Day\u2026', children: [
+      {
+        label: 'Copy Day to Tomorrow',
+        action: async () => {
+          const allEvents = calendar.getState('events');
+          const src = eventsForDay(allEvents, day);
+          if (src.length === 0) { calendar.showToast('No events on this day', { type: 'info', duration: 2000 }); return; }
+          const dest = eventsForDay(allEvents, tomorrow);
+          calendar.beginUndoGroup(`Copy day to ${toDateISO(tomorrow)} (${src.length} event(s))`);
+          try { await copyEvents(calendar, src, dest, 1); }
+          finally { calendar.endUndoGroup(); }
+          await calendar.reloadData();
+          calendar.showToast(`Copied ${src.length} event(s) to ${toDateISO(tomorrow)}`, { duration: 2500 });
+        },
       },
-    });
-
-    items.push({
-      label: 'Copy Day to Another Date\u2026',
-      action: async () => {
-        const dateFormat = getDateFormat();
-        const target = await promptDate('Copy day to date', day);
-        if (!target) return;
-        const delta = daysBetween(day, target);
-        if (delta === 0) return;
-        const allEvents = calendar.getState('events');
-        const src = eventsForDay(allEvents, day);
-        if (src.length === 0) {
-          calendar.showToast('No events on this day', { type: 'info', duration: 2000 });
-          return;
-        }
-        const dest = eventsForDay(allEvents, target);
-        calendar.beginUndoGroup(`Copy day to ${toDateISO(target)} (${src.length} event(s))`);
-        try {
-          await copyEvents(calendar, src, dest, delta);
-        } finally {
-          calendar.endUndoGroup();
-        }
-        await calendar.reloadData();
-        calendar.showToast(`Copied ${src.length} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+      {
+        label: 'Copy Day to Another Date\u2026',
+        action: async () => {
+          const target = await promptDate('Copy day to date', day);
+          if (!target) return;
+          const delta = daysBetween(day, target);
+          if (delta === 0) return;
+          const allEvents = calendar.getState('events');
+          const src = eventsForDay(allEvents, day);
+          if (src.length === 0) { calendar.showToast('No events on this day', { type: 'info', duration: 2000 }); return; }
+          const dest = eventsForDay(allEvents, target);
+          calendar.beginUndoGroup(`Copy day to ${toDateISO(target)} (${src.length} event(s))`);
+          try { await copyEvents(calendar, src, dest, delta); }
+          finally { calendar.endUndoGroup(); }
+          await calendar.reloadData();
+          calendar.showToast(`Copied ${src.length} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+        },
       },
-    });
-
-    items.push({
-      label: 'Move Day to Tomorrow',
-      action: async () => {
-        const allEvents = calendar.getState('events');
-        const src = eventsForDay(allEvents, day);
-        if (src.length === 0) {
-          calendar.showToast('No events on this day', { type: 'info', duration: 2000 });
-          return;
-        }
-        calendar.beginUndoGroup(`Move day to ${toDateISO(tomorrow)} (${src.length} event(s))`);
-        try {
-          for (const ev of src) {
-            await calendar.updateEvent(ev.id, shiftChanges(ev, 1));
-          }
-        } finally {
-          calendar.endUndoGroup();
-        }
-        await calendar.reloadData();
-        calendar.showToast(`Moved ${src.length} event(s) to ${toDateISO(tomorrow)}`, { duration: 2500 });
+      'separator',
+      {
+        label: 'Move Day to Tomorrow',
+        action: async () => {
+          const allEvents = calendar.getState('events');
+          const src = eventsForDay(allEvents, day);
+          if (src.length === 0) { calendar.showToast('No events on this day', { type: 'info', duration: 2000 }); return; }
+          calendar.beginUndoGroup(`Move day to ${toDateISO(tomorrow)} (${src.length} event(s))`);
+          try { for (const ev of src) await calendar.updateEvent(ev.id, shiftChanges(ev, 1)); }
+          finally { calendar.endUndoGroup(); }
+          await calendar.reloadData();
+          calendar.showToast(`Moved ${src.length} event(s) to ${toDateISO(tomorrow)}`, { duration: 2500 });
+        },
       },
-    });
-
-    items.push({
-      label: 'Move Day to Another Date\u2026',
-      action: async () => {
-        const target = await promptDate('Move day to date', day);
-        if (!target) return;
-        const delta = daysBetween(day, target);
-        if (delta === 0) return;
-        const allEvents = calendar.getState('events');
-        const src = eventsForDay(allEvents, day);
-        if (src.length === 0) {
-          calendar.showToast('No events on this day', { type: 'info', duration: 2000 });
-          return;
-        }
-        calendar.beginUndoGroup(`Move day to ${toDateISO(target)} (${src.length} event(s))`);
-        try {
-          for (const ev of src) {
-            await calendar.updateEvent(ev.id, shiftChanges(ev, delta));
-          }
-        } finally {
-          calendar.endUndoGroup();
-        }
-        await calendar.reloadData();
-        calendar.showToast(`Moved ${src.length} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+      {
+        label: 'Move Day to Another Date\u2026',
+        action: async () => {
+          const target = await promptDate('Move day to date', day);
+          if (!target) return;
+          const delta = daysBetween(day, target);
+          if (delta === 0) return;
+          const allEvents = calendar.getState('events');
+          const src = eventsForDay(allEvents, day);
+          if (src.length === 0) { calendar.showToast('No events on this day', { type: 'info', duration: 2000 }); return; }
+          calendar.beginUndoGroup(`Move day to ${toDateISO(target)} (${src.length} event(s))`);
+          try { for (const ev of src) await calendar.updateEvent(ev.id, shiftChanges(ev, delta)); }
+          finally { calendar.endUndoGroup(); }
+          await calendar.reloadData();
+          calendar.showToast(`Moved ${src.length} event(s) to ${toDateISO(target)}`, { duration: 2500 });
+        },
       },
-    });
+    ] });
 
     items.push({
       label: 'Save Day as Template\u2026',

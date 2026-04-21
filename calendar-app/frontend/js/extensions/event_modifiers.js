@@ -13,8 +13,7 @@
  *
  * Note: break and all-day toggle shortcuts live in the event_toggles extension.
  *
- * For backward compatibility, also checks top-level event.uncertain and
- * event.background (legacy data that predates extra_data).
+ * These fields are stored in event.extra_data.event_modifiers (not top-level).
  *
  * CSS lives in calendar/event-block.css (.uncertain, .background-event).
  */
@@ -43,15 +42,11 @@ export function activate(calendar) {
   calendar.addEventBlockDecorator((element, event, { color }) => {
     const mods = event.extra_data?.event_modifiers ?? {};
 
-    // Support both extra_data (new) and top-level fields (legacy)
-    const uncertain  = mods.uncertain  ?? event.uncertain  ?? false;
-    const background = mods.background ?? event.background ?? false;
-
-    if (uncertain) {
+    if (mods.uncertain) {
       element.classList.add('uncertain');
       element.style.setProperty('--uncertain-bg', color);
     }
-    if (background) {
+    if (mods.background) {
       element.classList.add('background-event');
     }
   });

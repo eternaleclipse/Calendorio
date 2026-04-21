@@ -181,8 +181,9 @@ export function createMonthView(container, callbacks = {}) {
       }
 
       // Event modifiers
-      if (event.uncertain) indicator.classList.add('uncertain');
-      if (event.background) indicator.classList.add('background-event');
+      const mods = event.extra_data?.event_modifiers ?? {};
+      if (mods.uncertain) indicator.classList.add('uncertain');
+      if (mods.background) indicator.classList.add('background-event');
 
       indicator.addEventListener('click', (e) => {
         e.stopPropagation();

@@ -38,6 +38,8 @@ export const SETTINGS_SCHEMA = {
       { key: 'default_view', label: 'Default view', type: 'select',
         options: [{ value: 'day', label: 'Day' }, { value: 'nday', label: 'N-Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }] },
       { key: 'nday_count', label: 'N-day view columns', type: 'number', min: 1, max: 14 },
+      { key: 'nday_navigation', label: 'N-day arrow key behavior', type: 'select',
+        options: [{ value: 'scroll', label: 'Scroll (shift window by 1 day)' }, { value: 'fixed', label: 'Fixed (move within window, jump at edges)' }] },
       { key: 'save_last_view', label: 'Restore last view on startup', type: 'checkbox' },
       { key: 'save_last_date', label: 'Restore last selected day on startup', type: 'checkbox' },
       { key: 'free_scroll', label: 'Free-scroll (extend grid past midnight)', type: 'checkbox' },

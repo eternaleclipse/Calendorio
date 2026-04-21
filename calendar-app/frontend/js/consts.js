@@ -42,6 +42,7 @@ export const INITIAL_DATA = {
     day_format: 'short',
     quick_edit_step_minutes: 15,
     quick_edit_shift_move: 'week',
+    nday_navigation: 'scroll',
     event_creation_snap_minutes: 15,
     default_defined_by: 'START_DURATION',
     free_scroll: false,

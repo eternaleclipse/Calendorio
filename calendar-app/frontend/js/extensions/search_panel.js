@@ -71,15 +71,8 @@ export function activate(calendar) {
 
   calendar.registerAction('ui.search', {
     name: 'Search events', category: 'UI',
-    defaults: ['/', 'Ctrl+f'],
+    defaults: ['/', 'Ctrl+f', 'Ctrl+p'],
     handler: () => { ensureSidebarOpen(); panel.focusFuzzy(); },
-  });
-
-  calendar.registerAction('ui.goto-event', {
-    name: 'Goto event (search)', category: 'UI',
-    description: 'Focus event search and navigate to the selected result',
-    defaults: ['Ctrl+p'],
-    handler: () => { ensureSidebarOpen(); panel.focus(); },
   });
 
   calendar.registerAction('ui.search-regex', {

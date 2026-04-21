@@ -54,6 +54,19 @@ export function activate(calendar) {
       });
     },
     onSelectAllResults: () => selectAllSearchResults(),
+    onTrashResultContextMenu: (event, x, y) => {
+      calendar.showContextMenu(x, y, [
+        { label: 'Restore', action: async () => {
+          await calendar.restoreEvent(event.id);
+          await calendar.reloadData();
+          calendar.showToast('Event restored', { type: 'success', duration: 2000 });
+        }},
+        { label: 'Permanently Delete', danger: true, action: async () => {
+          await calendar.permanentlyDeleteEvent(event.id);
+          await calendar.reloadData();
+        }},
+      ]);
+    },
   });
 
   calendar.registerSidebarPanel(wrapper);

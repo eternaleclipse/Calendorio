@@ -467,12 +467,16 @@ export function createSearchPanel(container, callbacks = {}) {
   function openContextMenuAtResult() {
     const idx = navList.getFocusedIndex();
     const event = results[idx];
-    if (!event || event._fromTrash) return;
+    if (!event) return;
     const rows = resultsList.querySelectorAll('.search-result-item');
     const row = rows[idx];
     if (!row) return;
     const rect = row.getBoundingClientRect();
-    callbacks.onResultContextMenu?.(event, rect.right, rect.top + rect.height / 2);
+    if (event._fromTrash) {
+      callbacks.onTrashResultContextMenu?.(event, rect.right, rect.top + rect.height / 2);
+    } else {
+      callbacks.onResultContextMenu?.(event, rect.right, rect.top + rect.height / 2);
+    }
   }
 
   // ── Public API ──

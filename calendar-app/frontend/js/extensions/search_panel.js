@@ -42,7 +42,10 @@ export function activate(calendar) {
       calendar.emit('navigate', { date: new Date(event.start) });
       // Dispatch synthetic contextmenu on the event block (or at coordinates if not visible)
       requestAnimationFrame(() => {
-        const block = document.querySelector(`.event-block[data-event-id="${event.id}"]`);
+        const selector = recurrenceDate
+          ? `.event-block[data-event-id="${event.id}"][data-recurrence-date="${recurrenceDate}"]`
+          : `.event-block[data-event-id="${event.id}"]`;
+        const block = document.querySelector(selector);
         const target = block || document.getElementById('calendar-container');
         target.dispatchEvent(new MouseEvent('contextmenu', {
           bubbles: true, cancelable: true,

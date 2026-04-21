@@ -243,6 +243,7 @@ export function activate(calendar) {
   // ── Implementation ──
 
   function pushUndo(entry) {
+    entry.view = entry.view ?? calendar.getState('currentView');
     undoStack.push(entry);
     if (undoStack.length > getMaxUndo()) undoStack.shift();
     updateButtons();
@@ -284,6 +285,10 @@ export function activate(calendar) {
     }
 
     calendar.emit('data:reload');
+    // Restore the view the change was made in
+    if (entry.view && entry.view !== calendar.getState('currentView')) {
+      calendar.emit('viewChange', { view: entry.view });
+    }
     if (entry.selectAfterUndo) {
       // Re-select restored events (single ID or array of IDs)
       const ids = Array.isArray(entry.selectAfterUndo) ? entry.selectAfterUndo : [entry.selectAfterUndo];

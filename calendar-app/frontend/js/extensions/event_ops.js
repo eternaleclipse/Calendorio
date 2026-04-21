@@ -23,18 +23,68 @@ function openMassEditDialog(calendar) {
     className: 'mass-edit-modal',
   });
 
-  // ── Shift time ──
-  const shiftSign = el('select', {}, [
-    el('option', { value: '+', textContent: '+' }),
-    el('option', { value: '-', textContent: '-' }),
+  // ── Shift time (segmented: ±HH:MM) ──
+  let shiftSignValue = 1; // +1 or -1
+  let shiftHours = 0;
+  let shiftMinutes = 0;
+
+  const signEl = el('span', { class: 'tp-segment', textContent: '+' });
+  const hourEl = el('span', { class: 'tp-segment', textContent: '00' });
+  const minEl = el('span', { class: 'tp-segment', textContent: '00' });
+  const shiftSegments = [signEl, hourEl, minEl];
+  let shiftFocus = 1; // default focus on hours
+
+  const shiftPicker = el('div', { class: 'time-picker', tabIndex: 0 }, [
+    signEl, el('span', { class: 'tp-sep', textContent: ' ' }),
+    hourEl, el('span', { class: 'tp-sep', textContent: ':' }), minEl,
   ]);
-  const shiftInput = el('input', {
-    type: 'text', placeholder: 'HH:MM', value: '',
-    autocomplete: 'off', style: { width: '80px' },
+
+  function updateShiftFocus() {
+    shiftSegments.forEach((s, i) => s.classList.toggle('tp-focused', i === shiftFocus));
+  }
+  function updateShiftDisplay() {
+    signEl.textContent = shiftSignValue > 0 ? '+' : '-';
+    hourEl.textContent = String(shiftHours).padStart(2, '0');
+    minEl.textContent = String(shiftMinutes).padStart(2, '0');
+  }
+  updateShiftFocus();
+
+  shiftSegments.forEach((seg, i) => seg.addEventListener('mousedown', (e) => {
+    e.preventDefault(); shiftFocus = i; shiftPicker.focus(); updateShiftFocus();
+  }));
+
+  shiftPicker.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); shiftFocus = Math.max(0, shiftFocus - 1); updateShiftFocus(); return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); shiftFocus = Math.min(2, shiftFocus + 1); updateShiftFocus(); return; }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault(); e.stopPropagation();
+      const dir = e.key === 'ArrowUp' ? 1 : -1;
+      if (shiftFocus === 0) shiftSignValue *= -1;
+      else if (shiftFocus === 1) shiftHours = Math.max(0, Math.min(99, shiftHours + dir));
+      else shiftMinutes = Math.max(0, Math.min(59, shiftMinutes + dir * (e.shiftKey ? 5 : 1)));
+      updateShiftDisplay();
+      return;
+    }
+    if (/^\d$/.test(e.key) && shiftFocus > 0) {
+      e.preventDefault();
+      const digit = parseInt(e.key);
+      if (shiftFocus === 1) shiftHours = Math.min(99, shiftHours * 10 + digit);
+      else shiftMinutes = Math.min(59, shiftMinutes * 10 + digit);
+      updateShiftDisplay();
+      return;
+    }
+    if ((e.key === '+' || e.key === '-') && shiftFocus === 0) {
+      e.preventDefault();
+      shiftSignValue = e.key === '+' ? 1 : -1;
+      updateShiftDisplay();
+    }
   });
+  shiftPicker.addEventListener('focus', updateShiftFocus);
+  shiftPicker.addEventListener('blur', () => shiftSegments.forEach(s => s.classList.remove('tp-focused')));
+
   body.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Shift time' }),
-    el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } }, [shiftSign, shiftInput]),
+    shiftPicker,
   ]));
 
   // ── Rename ──
@@ -140,7 +190,7 @@ function openMassEditDialog(calendar) {
   ]));
 
   async function handleApply() {
-    const shiftMinutes = parseShiftTime(shiftSign.value, shiftInput.value);
+    const shiftTotal = (shiftHours * 60 + shiftMinutes) * shiftSignValue;
     const newTitle = renameInput.value.trim() || null;
     const targetCalendar = calSelect.value || null;
     const flags = {};
@@ -151,7 +201,7 @@ function openMassEditDialog(calendar) {
     }
 
     // Check if anything to do
-    if (shiftMinutes === 0 && !newTitle && !targetCalendar && Object.keys(flags).length === 0 && selectedColor === undefined) {
+    if (shiftTotal === 0 && !newTitle && !targetCalendar && Object.keys(flags).length === 0 && selectedColor === undefined) {
       close();
       return;
     }
@@ -160,10 +210,10 @@ function openMassEditDialog(calendar) {
     await calendar.forEachSelected(async (event) => {
       const changes = {};
 
-      if (shiftMinutes !== 0) {
+      if (shiftTotal !== 0) {
         const resolved = resolveTime(event);
-        changes.start = toLocalISO(new Date(resolved.start.getTime() + shiftMinutes * 60000));
-        changes.end = toLocalISO(new Date(resolved.end.getTime() + shiftMinutes * 60000));
+        changes.start = toLocalISO(new Date(resolved.start.getTime() + shiftTotal * 60000));
+        changes.end = toLocalISO(new Date(resolved.end.getTime() + shiftTotal * 60000));
       }
       if (newTitle) changes.title = newTitle;
       if (targetCalendar) changes.calendar_id = targetCalendar;
@@ -188,20 +238,6 @@ function openMassEditDialog(calendar) {
   }
 }
 
-function parseShiftTime(sign, value) {
-  if (!value.trim()) return 0;
-  const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
-  if (!match) {
-    // Try plain minutes
-    const mins = parseInt(value.trim());
-    if (!isNaN(mins)) return sign === '-' ? -mins : mins;
-    return 0;
-  }
-  const hours = parseInt(match[1]);
-  const mins = parseInt(match[2]);
-  const total = hours * 60 + mins;
-  return sign === '-' ? -total : total;
-}
 
 function copyEventToDate(calendar, event) {
   const resolved = resolveTime(event);

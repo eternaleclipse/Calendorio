@@ -12,3 +12,8 @@ Additionally, make sure to always conduct a thorough review of our code before p
 I have a few ideas for new features!
 Let's up our design!
 Let's squash some bugs!
+
+Every bug we find is not something to be ashamed of. It's something to learn from!
+It's a sign that we need to improve.
+Maybe the API we made wasn't clear enough, or wasn't generic enough. Maybe our design documents, or our skills/memories weren't strict enough.
+Maybe they were too strict, and narrowed our thinking, instead of promoting exploration of the code and "bare" listening to the code.

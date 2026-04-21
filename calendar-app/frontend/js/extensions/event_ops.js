@@ -318,7 +318,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.group', {
     name: 'Group selected events', category: 'Event Actions',
-    defaults: ['Ctrl+g'],
+    defaults: ['g'],
     handler: async () => {
       const ids = [...calendar.getMultiSelectedIds()];
       if (ids.length < 2) return;

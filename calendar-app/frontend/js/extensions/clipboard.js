@@ -47,11 +47,16 @@ export function activate(calendar) {
     return cal?.name || cal?.path || calendarId;
   }
 
-  function computePasteStart(targetDay) {
-    const now = new Date();
-    const snap = calendar.getSettings('event_creation_snap_minutes', 15);
+  function computePasteStart(targetDay, preserveOriginalTime) {
     const start = new Date(targetDay);
-    start.setHours(now.getHours(), Math.round(now.getMinutes() / snap) * snap, 0, 0);
+    if (preserveOriginalTime && eventClipboard?.start) {
+      const orig = new Date(eventClipboard.start);
+      start.setHours(orig.getHours(), orig.getMinutes(), orig.getSeconds(), 0);
+    } else {
+      const now = new Date();
+      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
+      start.setHours(now.getHours(), Math.round(now.getMinutes() / snap) * snap, 0, 0);
+    }
     return start;
   }
 
@@ -128,7 +133,7 @@ export function activate(calendar) {
     defaults: ['Ctrl+v'],
     handler: () => {
       const currentDate = calendar.getState('currentDate');
-      const pasteStart = computePasteStart(currentDate);
+      const pasteStart = computePasteStart(currentDate, true);
       doPaste(pasteStart);
     },
   });
@@ -280,7 +285,7 @@ export function activate(calendar) {
     if (context === 'day' && eventClipboard) {
       items.push({
         label: 'Paste event details here',
-        action: () => doPaste(computePasteStart(day)),
+        action: () => doPaste(computePasteStart(day, true)),
       });
     }
 

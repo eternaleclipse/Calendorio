@@ -106,13 +106,17 @@ export function createTimeGridView(container, config, callbacks = {}) {
   function setupScroll() {
     const pxPerMin = parseFloat(getComputedStyle(document.documentElement)
       .getPropertyValue('--px-per-minute'));
-    const defaultScrollTo = getSettings('day_start_hour', 7) * 60 * pxPerMin;
+    const dayStartPx = getSettings('day_start_hour', 7) * 60 * pxPerMin;
     requestAnimationFrame(() => {
       if (container._freeScrollTarget != null) {
         container.scrollTop = container._freeScrollTarget;
         container._freeScrollTarget = null;
+      } else if (days.some(d => isToday(d))) {
+        const now = new Date();
+        const nowPx = (now.getHours() * 60 + now.getMinutes()) * pxPerMin;
+        container.scrollTop = Math.max(dayStartPx, nowPx - container.clientHeight / 3);
       } else {
-        container.scrollTop = defaultScrollTo;
+        container.scrollTop = dayStartPx;
       }
     });
   }

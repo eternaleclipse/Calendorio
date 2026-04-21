@@ -12,6 +12,7 @@ import { eventToCombo } from '../keyboard.js';
 import { openModal } from '../components/modal.js';
 import { createColorPicker } from '../components/color-picker.js';
 import { createDatePicker } from '../components/date-picker.js';
+import { createSegmentedPicker } from '../components/segmented-picker.js';
 
 function openMassEditDialog(calendar) {
   const ids = [...calendar.getMultiSelectedIds()];
@@ -24,63 +25,38 @@ function openMassEditDialog(calendar) {
   });
 
   // ── Shift time (segmented: ±HH:MM) ──
-  let shiftSignValue = 1; // +1 or -1
+  let shiftSignValue = 1;
   let shiftHours = 0;
   let shiftMinutes = 0;
+  const pad = (n, w) => String(n).padStart(w, '0');
 
-  const signEl = el('span', { class: 'tp-segment', textContent: '+' });
-  const hourEl = el('span', { class: 'tp-segment', textContent: '00' });
-  const minEl = el('span', { class: 'tp-segment', textContent: '00' });
-  const shiftSegments = [signEl, hourEl, minEl];
-  let shiftFocus = 1; // default focus on hours
-
-  const shiftPicker = el('div', { class: 'time-picker', tabIndex: 0 }, [
-    signEl, el('span', { class: 'tp-sep', textContent: ' ' }),
-    hourEl, el('span', { class: 'tp-sep', textContent: ':' }), minEl,
-  ]);
-
-  function updateShiftFocus() {
-    shiftSegments.forEach((s, i) => s.classList.toggle('tp-focused', i === shiftFocus));
-  }
-  function updateShiftDisplay() {
-    signEl.textContent = shiftSignValue > 0 ? '+' : '-';
-    hourEl.textContent = String(shiftHours).padStart(2, '0');
-    minEl.textContent = String(shiftMinutes).padStart(2, '0');
-  }
-  updateShiftFocus();
-
-  shiftSegments.forEach((seg, i) => seg.addEventListener('mousedown', (e) => {
-    e.preventDefault(); shiftFocus = i; shiftPicker.focus(); updateShiftFocus();
-  }));
-
-  shiftPicker.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); shiftFocus = Math.max(0, shiftFocus - 1); updateShiftFocus(); return; }
-    if (e.key === 'ArrowRight') { e.preventDefault(); shiftFocus = Math.min(2, shiftFocus + 1); updateShiftFocus(); return; }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      e.preventDefault(); e.stopPropagation();
-      const dir = e.key === 'ArrowUp' ? 1 : -1;
-      if (shiftFocus === 0) shiftSignValue *= -1;
-      else if (shiftFocus === 1) shiftHours = Math.max(0, Math.min(99, shiftHours + dir));
-      else shiftMinutes = Math.max(0, Math.min(59, shiftMinutes + dir * (e.shiftKey ? 5 : 1)));
-      updateShiftDisplay();
-      return;
-    }
-    if (/^\d$/.test(e.key) && shiftFocus > 0) {
-      e.preventDefault();
-      const digit = parseInt(e.key);
-      if (shiftFocus === 1) shiftHours = Math.min(99, shiftHours * 10 + digit);
-      else shiftMinutes = Math.min(59, shiftMinutes * 10 + digit);
-      updateShiftDisplay();
-      return;
-    }
-    if ((e.key === '+' || e.key === '-') && shiftFocus === 0) {
-      e.preventDefault();
-      shiftSignValue = e.key === '+' ? 1 : -1;
-      updateShiftDisplay();
-    }
+  const shiftPicker = createSegmentedPicker({
+    segments: [
+      {
+        width: 1, sep: null,
+        get: () => shiftSignValue > 0 ? '+' : '-',
+        adjust: () => { shiftSignValue *= -1; },
+        setDigits: null,
+        onChar: (ch) => {
+          if (ch === '+' || ch === '-') { shiftSignValue = ch === '+' ? 1 : -1; return true; }
+          return false;
+        },
+      },
+      {
+        width: 2, sep: ' ',
+        get: () => pad(shiftHours, 2),
+        adjust: (d) => { shiftHours = Math.max(0, Math.min(99, shiftHours + d)); },
+        setDigits: (n) => { shiftHours = Math.min(99, n); },
+      },
+      {
+        width: 2, sep: ':',
+        get: () => pad(shiftMinutes, 2),
+        adjust: (d) => { shiftMinutes = Math.max(0, Math.min(59, shiftMinutes + d)); },
+        setDigits: (n) => { shiftMinutes = Math.min(59, n); },
+      },
+    ],
+    initialFocus: 1,
   });
-  shiftPicker.addEventListener('focus', updateShiftFocus);
-  shiftPicker.addEventListener('blur', () => shiftSegments.forEach(s => s.classList.remove('tp-focused')));
 
   body.appendChild(el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Shift time' }),

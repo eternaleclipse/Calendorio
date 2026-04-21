@@ -112,7 +112,7 @@ function calcBlockPosition(resolved, column, totalColumns, dayDate) {
 
   return {
     top: minutesToPx(startMinutes),
-    height: Math.max(minutesToPx(durationMinutes), getSettings('event_block_min_height_px', 18)),
+    height: Math.max(minutesToPx(durationMinutes) - 1, getSettings('event_block_min_height_px', 18)),
     leftPercent: `calc(${left}% + ${insetPx}px)`,
     widthCalc: `calc(${widthPercent}% - ${insetPx * 2}px${isLastColumn ? ` - ${gapPx}px` : ''})`,
     durationMinutes,

@@ -35,7 +35,7 @@ export const INITIAL_DATA = {
     week_start_day: 0,
     default_view: 'week',
     day_start_hour: 7,
-    nday_count: 3,
+    nday_count: 5,
     time_format: '24h',
     date_format_order: 'YYYY/MM/DD',
     date_format_sep: '/',

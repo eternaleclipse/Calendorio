@@ -4,6 +4,7 @@ import * as keyboard from './keyboard.js';
 import { bus } from './util/event-bus.js';
 import { showToast } from './util/toast.js';
 import { log, initLogger, setupBusLogging, captureGlobalErrors } from './util/logger.js';
+import { initPlatform, getPlatform, isNarrowScreen } from './util/platform.js';
 import { APP_VERSION } from './consts.js';
 import { createHeaderBar } from './components/header-bar.js';
 import { createCalendarPanel } from './components/calendar-panel.js';
@@ -41,7 +42,7 @@ function doRenderView() {
 
 function toggleSidebar() {
   const sidebar = document.getElementById('calendar-panel');
-  if (window.innerWidth <= 768) {
+  if (isNarrowScreen()) {
     sidebar.classList.toggle('open');
   } else {
     sidebar.classList.toggle('collapsed');
@@ -158,8 +159,8 @@ async function init() {
   captureGlobalErrors();
 
   // Set platform class on <html> for platform-specific CSS
-  const platform = window.storageBackend?.getPlatform?.() ?? 'unknown';
-  document.documentElement.dataset.platform = platform;
+  initPlatform();
+  const platform = getPlatform();
 
   await storageInit();
 
@@ -184,7 +185,7 @@ async function init() {
     currentView: restoredView,
     currentDate: restoredDate,
     selectedEventId: null,
-    ndayCount: s.nday_count || 3,
+    ndayCount: s.nday_count ?? (isNarrowScreen() ? 3 : 5),
   });
 
   // Load keyboard shortcuts from dedicated file, fall back to settings for backward compat

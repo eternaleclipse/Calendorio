@@ -173,7 +173,7 @@ function getCurrentViewRange() {
       break;
     }
     case 'nday': {
-      const numDays = get('ndayCount') || 3;
+      const numDays = get('ndayCount');
       rangeStart = new Date(currentDate);
       rangeStart.setHours(0, 0, 0, 0);
       rangeEnd = addDays(rangeStart, numDays - 1);

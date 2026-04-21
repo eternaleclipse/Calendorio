@@ -17,7 +17,7 @@ const data = {
   deletedCalendars: [],
   currentView: 'week',    // 'day' | 'nday' | 'week' | 'month'
   currentDate: new Date(), // the anchor date for the current view
-  ndayCount: 3,            // number of days in N-day view
+  ndayCount: 5,            // number of days in N-day view
   selectedRecurrenceDate: null, // for recurring events: ISO date (YYYY-MM-DD) of focused occurrence, or null for "all"
 };
 

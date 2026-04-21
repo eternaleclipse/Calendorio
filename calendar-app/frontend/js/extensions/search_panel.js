@@ -10,6 +10,7 @@
  */
 
 import { createSearchPanel } from './search_panel_ui.js';
+import { isNarrowScreen } from '../util/platform.js';
 
 export const dependencies = ['search_panel_ui'];
 
@@ -62,7 +63,7 @@ export function activate(calendar) {
   function ensureSidebarOpen() {
     const sidebar = document.getElementById('calendar-panel');
     if (sidebar.classList.contains('collapsed')) sidebar.classList.remove('collapsed');
-    if (window.innerWidth <= 768 && !sidebar.classList.contains('open')) sidebar.classList.add('open');
+    if (isNarrowScreen() && !sidebar.classList.contains('open')) sidebar.classList.add('open');
   }
 
   calendar.registerAction('ui.search', {

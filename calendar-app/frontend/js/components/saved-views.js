@@ -136,7 +136,7 @@ export function createSavedViewsDropdown(onApply) {
     clearChildren(panel);
 
     const currentView = get('currentView');
-    const ndayCount = get('ndayCount') || 3;
+    const ndayCount = get('ndayCount');
     const defaultName = currentView === 'nday'
       ? `${ndayCount}-Day View`
       : currentView.charAt(0).toUpperCase() + currentView.slice(1) + ' View';

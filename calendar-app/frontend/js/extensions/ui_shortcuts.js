@@ -9,6 +9,7 @@
 import { showShortcutsDialog } from '../components/shortcuts-dialog.js';
 import { showSettingsDialog } from '../components/settings-dialog.js';
 import { resetModalPosition } from '../util/dom.js';
+import { isNarrowScreen } from '../util/platform.js';
 
 export function activate(calendar) {
   let shortcutsDialogOpen = false;
@@ -18,7 +19,7 @@ export function activate(calendar) {
     defaults: ['b'],
     handler: () => {
       const sidebar = document.getElementById('calendar-panel');
-      if (window.innerWidth <= 768) {
+      if (isNarrowScreen()) {
         sidebar.classList.toggle('open');
       } else {
         sidebar.classList.toggle('collapsed');

@@ -21,7 +21,7 @@ viewFactories.set('day', (container, callbacks) =>
   createDayView(container, callbacks));
 
 viewFactories.set('nday', (container, callbacks) => {
-  const numDays = get('ndayCount') || 3;
+  const numDays = get('ndayCount');
   return createNDayView(container, numDays, callbacks);
 });
 

@@ -49,7 +49,7 @@ export function activate(calendar) {
         day = new Date(current);
         day.setMonth(day.getMonth() - 1);
       } else {
-        const delta = view === 'week' ? -7 : view === 'nday' ? -(calendar.getState('ndayCount') || 3) : -1;
+        const delta = view === 'week' ? -7 : view === 'nday' ? -calendar.getState('ndayCount') : -1;
         day = addDays(current, delta);
       }
       navigate(calendar, day, { viewLevel: true });
@@ -68,7 +68,7 @@ export function activate(calendar) {
         day = new Date(current);
         day.setMonth(day.getMonth() + 1);
       } else {
-        const delta = view === 'week' ? 7 : view === 'nday' ? (calendar.getState('ndayCount') || 3) : 1;
+        const delta = view === 'week' ? 7 : view === 'nday' ? calendar.getState('ndayCount') : 1;
         day = addDays(current, delta);
       }
       navigate(calendar, day, { viewLevel: true });

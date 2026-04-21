@@ -33,13 +33,13 @@ export function createHeaderBar(container, callbacks = {}) {
   const ndayCount = el('input', {
     type: 'number',
     class: 'nday-count-input',
-    value: String(get('ndayCount') || 3),
+    value: String(get('ndayCount')),
     min: '1',
     max: '14',
     title: 'Number of days',
   });
   ndayCount.addEventListener('change', async () => {
-    const n = Math.max(1, Math.min(14, parseInt(ndayCount.value) || 3));
+    const n = Math.max(1, Math.min(14, parseInt(ndayCount.value) || get('ndayCount')));
     ndayCount.value = String(n);
     set('ndayCount', n);
     // Persist to settings
@@ -99,7 +99,7 @@ export function createHeaderBar(container, callbacks = {}) {
     if (view === 'week') {
       delta = direction * 7;
     } else if (view === 'nday') {
-      delta = direction * (get('ndayCount') || 3);
+      delta = direction * get('ndayCount');
     } else {
       delta = direction;
     }

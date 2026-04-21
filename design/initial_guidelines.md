@@ -458,7 +458,7 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 ## Undo
 
-51. **Max undo stack is configurable.** Setting `max_undo_stack` (default 1000, was hardcoded 100). The undo extension reads `calendar.getState('settings')?.max_undo_stack` at push time.
+51. **Max undo stack is configurable.** Setting `max_undo_stack` (default 10000). The undo extension reads `calendar.getState('settings')?.max_undo_stack` at push time.
 
 52. **Ctrl+Z auto-focuses restored events.** When undoing a delete, the restored event is selected and the view navigates to its date. Implemented via `selectAfterUndo` field on delete undo entries.
 

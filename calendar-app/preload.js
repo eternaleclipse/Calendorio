@@ -1,6 +1,6 @@
 import { contextBridge } from 'electron';
 import { fileURLToPath } from 'url';
-import { initConfig, saveConfig, resolveDataDir } from './utils/config.js';
+import { initConfig, saveConfig, resolveDataDir, expandTilde } from './utils/config.js';
 import { initializeDataDir } from './utils/initialize.js';
 import { readFile, writeFileAtomic } from './utils/file-ops.js';
 import { startWatching, onFileChanged, removeFileChangedListener } from './utils/watcher.js';
@@ -54,7 +54,7 @@ contextBridge.exposeInMainWorld('storageBackend', {
     let userExtDir = '';
     try {
       const raw = readFile(dataDir, 'settings.json');
-      if (raw) userExtDir = JSON.parse(raw).user_extensions_dir || '';
+      if (raw) userExtDir = expandTilde(JSON.parse(raw).user_extensions_dir || '');
     } catch { /* ignore */ }
     return getExtensionUrls(dataDir, __dirname, userExtDir);
   },

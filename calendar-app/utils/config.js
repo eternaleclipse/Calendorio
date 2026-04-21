@@ -68,6 +68,19 @@ export function initConfig() {
 }
 
 /**
+ * Expand leading ~ to the user's home directory.
+ * Handles ~/path and ~/ but not ~user/path (no multi-user support needed).
+ * @param {string} p
+ * @returns {string}
+ */
+export function expandTilde(p) {
+  if (!p || typeof p !== 'string') return p;
+  if (p === '~') return os.homedir();
+  if (p.startsWith('~/') || p.startsWith('~\\')) return path.join(os.homedir(), p.slice(2));
+  return p;
+}
+
+/**
  * Resolve the data directory from the priority chain:
  *   1. CALENDAR_DATA_DIR env var
  *   2. config.data_dir
@@ -76,5 +89,6 @@ export function initConfig() {
  * @returns {string}
  */
 export function resolveDataDir(config) {
-  return process.env[DATA_DIR_ENV_VAR] || config.data_dir || getDefaultDataDir();
+  const raw = process.env[DATA_DIR_ENV_VAR] || config.data_dir || getDefaultDataDir();
+  return expandTilde(raw);
 }

@@ -104,7 +104,7 @@ export function activate(calendar) {
       appendGroupingItems(menuItems, event, multiSelectedIds);
     }
 
-    appendExtensionItems(menuItems, 'event', { event, recurrenceDate, recurrenceIndex, isMulti, multiSelectedIds });
+    appendExtensionItems(menuItems, 'event', { event, recurrenceDate, recurrenceIndex });
 
     if (!isMulti) {
       menuItems.push('separator');

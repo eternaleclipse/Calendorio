@@ -405,11 +405,12 @@ export function activate(calendar) {
 
   // ── Event context menu items (guideline 13) ──
 
-  calendar.on('contextMenu:opening', ({ context, event, items, isMulti, multiSelectedIds }) => {
+  calendar.on('contextMenu:opening', ({ context, event, items }) => {
     if (context !== 'event') return;
     items.push('separator');
 
-    if (isMulti) {
+    const multiSelectedIds = calendar.getMultiSelectedIds();
+    if (multiSelectedIds.size >= 2) {
       const count = multiSelectedIds.size;
       items.push({
         label: `Copy ${count} to Tomorrow`,

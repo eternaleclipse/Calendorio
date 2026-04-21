@@ -12,9 +12,20 @@ function getStep(calendar) {
   return calendar.getState('settings')?.quick_edit_step_minutes ?? 15;
 }
 
-const MOVE_MODES = new Set(['move-later', 'move-earlier', 'move-next-day', 'move-prev-day']);
+const MOVE_MODES = new Set(['move-later', 'move-earlier', 'move-next-day', 'move-prev-day', 'move-next-period', 'move-prev-period']);
 
-function computeChanges(event, mode, minutes) {
+/** Add N months to a date, clamping day-of-month (e.g. Jan 31 + 1 month → Feb 28). */
+function addMonths(date, n) {
+  const d = new Date(date);
+  const targetMonth = d.getMonth() + n;
+  const dayOfMonth = d.getDate();
+  d.setMonth(targetMonth, 1); // set to 1st to avoid overflow
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(dayOfMonth, lastDay));
+  return d;
+}
+
+function computeChanges(event, mode, minutes, calendar) {
   const resolved = resolveTime(event);
   switch (mode) {
     case 'move-later': {
@@ -55,6 +66,23 @@ function computeChanges(event, mode, minutes) {
       const newEnd = addDays(resolved.end, -1);
       return { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
     }
+    case 'move-next-period':
+    case 'move-prev-period': {
+      const dir = mode === 'move-next-period' ? 1 : -1;
+      const setting = calendar?.getSettings('quick_edit_shift_move', 'week');
+      const view = calendar?.getState('currentView') ?? 'week';
+      if (setting === 'view' && view === 'month') {
+        const newStart = addMonths(resolved.start, dir);
+        const newEnd = addMonths(resolved.end, dir);
+        return { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
+      }
+      const days = setting === 'view'
+        ? (view === 'nday' ? (calendar?.getState('ndayCount') ?? 5) : view === 'day' ? 1 : 7)
+        : 7;
+      const newStart = addDays(resolved.start, days * dir);
+      const newEnd = addDays(resolved.end, days * dir);
+      return { start: toLocalISO(newStart), end: toLocalISO(newEnd) };
+    }
   }
   return {};
 }
@@ -64,9 +92,9 @@ async function quickEdit(calendar, mode, minutes) {
   const moveGroup = MOVE_MODES.has(mode);
 
   await calendar.forEachSelected(async (event) => {
-    if (event.all_day && mode !== 'move-next-day' && mode !== 'move-prev-day') return;
+    if (event.all_day && !MOVE_MODES.has(mode)) return;
     handledIds.add(event.id);
-    const changes = computeChanges(event, mode, minutes);
+    const changes = computeChanges(event, mode, minutes, calendar);
     await calendar.updateEvent(event.id, changes);
 
     // Duration-preserving moves also move group siblings (like drag does)
@@ -77,7 +105,7 @@ async function quickEdit(calendar, mode, minutes) {
       );
       for (const sib of siblings) {
         handledIds.add(sib.id);
-        const sibChanges = computeChanges(sib, mode, minutes);
+        const sibChanges = computeChanges(sib, mode, minutes, calendar);
         await calendar.updateEvent(sib.id, sibChanges);
       }
     }
@@ -134,6 +162,18 @@ export function activate(calendar) {
     name: 'Move event to previous day', category: 'Quick Edit',
     defaults: ['Ctrl+ArrowLeft'],
     handler: qe('move-prev-day', 0),
+  });
+  calendar.registerAction('event.move-next-period', {
+    name: 'Move event forward by period', category: 'Quick Edit',
+    description: 'Move by one week or one view unit (configurable)',
+    defaults: ['Ctrl+Shift+ArrowRight'],
+    handler: () => quickEdit(calendar, 'move-next-period', 0),
+  });
+  calendar.registerAction('event.move-prev-period', {
+    name: 'Move event back by period', category: 'Quick Edit',
+    description: 'Move by one week or one view unit (configurable)',
+    defaults: ['Ctrl+Shift+ArrowLeft'],
+    handler: () => quickEdit(calendar, 'move-prev-period', 0),
   });
 
   // Fixed 5-minute variants

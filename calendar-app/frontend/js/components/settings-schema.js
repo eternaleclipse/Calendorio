@@ -45,6 +45,8 @@ export const SETTINGS_SCHEMA = {
     ],
     'Events & Editing': [
       { key: 'quick_edit_step_minutes', label: 'Quick edit step', type: 'number', min: 1, max: 60, suffix: 'min' },
+      { key: 'quick_edit_shift_move', label: 'Ctrl+Shift+Arrow move distance', type: 'select',
+        options: [{ value: 'week', label: 'Always one week' }, { value: 'view', label: 'One view period' }] },
       { key: 'event_creation_snap_minutes', label: 'Event creation snap grid', type: 'number', min: 1, max: 60, suffix: 'min' },
       { key: 'default_defined_by', label: 'Default defined-by for new events', type: 'select',
         options: [

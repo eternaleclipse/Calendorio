@@ -11,6 +11,7 @@ import { resolveTime } from '../util/time-calc.js';
 import { eventToCombo } from '../keyboard.js';
 import { openModal } from '../components/modal.js';
 import { createColorPicker } from '../components/color-picker.js';
+import { createDatePicker } from '../components/date-picker.js';
 
 function openMassEditDialog(calendar) {
   const ids = [...calendar.getMultiSelectedIds()];
@@ -204,21 +205,17 @@ function parseShiftTime(sign, value) {
 
 function copyEventToDate(calendar, event) {
   const resolved = resolveTime(event);
-  const dateFmt = getDateFormat();
 
   const { modal, body, close } = openModal({ title: 'Copy to Another Date' });
 
-  const dateInput = el('input', {
-    type: 'text',
-    id: 'copy-to-date-input',
-    value: formatDateByFormat(resolved.start, dateFmt),
-    placeholder: dateFmt,
-    autocomplete: 'off',
-    style: { width: '100%' },
+  let selectedDate = new Date(resolved.start);
+  const picker = createDatePicker({
+    value: resolved.start,
+    onChange: (date) => { selectedDate = date; },
   });
   body.appendChild(el('div', { class: 'form-group' }, [
-    el('label', { textContent: `Target date (${dateFmt})` }),
-    dateInput,
+    el('label', { textContent: 'Target date' }),
+    picker,
   ]));
 
   modal.appendChild(el('div', { class: 'modal-actions' }, [
@@ -226,25 +223,14 @@ function copyEventToDate(calendar, event) {
     el('button', { class: 'btn btn-primary', textContent: 'Copy', onClick: handleCopy }),
   ]));
 
-  requestAnimationFrame(() => { dateInput.focus(); dateInput.select(); });
+  requestAnimationFrame(() => picker.focus());
 
-  modal.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    if (e.target.tagName === 'BUTTON') return;
-    e.preventDefault();
-    modal.querySelector('.btn-primary')?.click();
-  });
-
-  dateInput.addEventListener('input', () => {
-    dateInput.style.borderColor = '';
+  picker.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); modal.querySelector('.btn-primary')?.click(); }
   });
 
   function handleCopy() {
-    const parsed = parseDateByFormat(dateInput.value.trim(), dateFmt);
-    if (!parsed) {
-      dateInput.style.borderColor = 'var(--color-danger)';
-      return;
-    }
+    const parsed = selectedDate;
 
     const originalMidnight = new Date(resolved.start);
     originalMidnight.setHours(0, 0, 0, 0);

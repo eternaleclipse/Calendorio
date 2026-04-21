@@ -26,6 +26,7 @@
  */
 
 import { addDays, startOfWeek, toDateISO, getDateFormat, formatDateByFormat, parseDateByFormat } from '../util/date.js';
+import { createDatePicker } from '../components/date-picker.js';
 
 const TEMPLATES_FILE = 'templates.json';
 
@@ -103,22 +104,18 @@ function makeDialog() {
 }
 
 /** Prompt for a date. Resolves to a Date or null (cancelled). */
-function promptDate(title, defaultDate = new Date(), dateFormat = 'YYYY/MM/DD') {
+function promptDate(title, defaultDate = new Date()) {
   return new Promise(resolve => {
     const d = makeDialog();
 
     const h = document.createElement('h3');
     h.textContent = title;
 
-    const hint = document.createElement('p');
-    hint.className = 'prompt-hint';
-    hint.textContent = `Format: ${dateFormat}`;
-
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'input prompt-input';
-    input.placeholder = dateFormat;
-    input.value = formatDateByFormat(defaultDate, dateFormat);
+    let selectedDate = new Date(defaultDate);
+    const picker = createDatePicker({
+      value: defaultDate,
+      onChange: (date) => { selectedDate = date; },
+    });
 
     const row = document.createElement('div');
     row.className = 'prompt-actions';
@@ -132,31 +129,19 @@ function promptDate(title, defaultDate = new Date(), dateFormat = 'YYYY/MM/DD') 
 
     const finish = (result) => { d.close(); resolve(result); };
     cancel.addEventListener('click', () => finish(null));
-    ok.addEventListener('click', () => {
-      const parsed = parseDateByFormat(input.value.trim(), dateFormat);
-      if (!parsed) {
-        input.style.borderColor = 'var(--color-danger)';
-        return;
-      }
-      finish(parsed);
-    });
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') ok.click();
-      if (e.key === 'Escape') cancel.click();
-    });
-    input.addEventListener('input', () => {
-      input.style.borderColor = '';
+    ok.addEventListener('click', () => finish(selectedDate));
+    picker.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); ok.click(); }
+      if (e.key === 'Escape') { e.preventDefault(); cancel.click(); }
     });
 
     row.appendChild(cancel);
     row.appendChild(ok);
     d.el.appendChild(h);
-    d.el.appendChild(hint);
-    d.el.appendChild(input);
+    d.el.appendChild(picker);
     d.el.appendChild(row);
     d.open();
-    input.focus();
-    input.select();
+    picker.focus();
   });
 }
 
@@ -326,7 +311,7 @@ function buildWeekItems(calendar, items, wkStart) {
     label: 'Copy Week to Another Week\u2026',
     action: async () => {
       const dateFormat = getDateFormat();
-      const target = await promptDate('Copy week starting on\u2026', wkStart, dateFormat);
+      const target = await promptDate('Copy week starting on\u2026', wkStart);
       if (!target) return;
       const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day', 0)));
       if (delta === 0) return;
@@ -397,7 +382,7 @@ export function activate(calendar) {
       action: async () => {
         const currentDate = event.start ? new Date(event.start) : new Date();
         const dateFormat = getDateFormat();
-        const target = await promptDate('Copy event to date', currentDate, dateFormat);
+        const target = await promptDate('Copy event to date', currentDate);
         if (!target) return;
         const delta = daysBetween(currentDate, target);
         const shifted = shiftEvent(stripMeta(event), delta);
@@ -446,7 +431,7 @@ export function activate(calendar) {
         label: `Copy ${count} to Another Date\u2026`,
         action: async () => {
           const dateFormat = getDateFormat();
-          const target = await promptDate('Copy events to date', new Date(), dateFormat);
+          const target = await promptDate('Copy events to date', new Date());
           if (!target) return;
           const allEvents = calendar.getState('events');
           const selected = allEvents.filter(e => multiSelectedIds.has(e.id));
@@ -509,7 +494,7 @@ export function activate(calendar) {
       label: 'Copy Day to Another Date\u2026',
       action: async () => {
         const dateFormat = getDateFormat();
-        const target = await promptDate('Copy day to date', day, dateFormat);
+        const target = await promptDate('Copy day to date', day);
         if (!target) return;
         const delta = daysBetween(day, target);
         if (delta === 0) return;

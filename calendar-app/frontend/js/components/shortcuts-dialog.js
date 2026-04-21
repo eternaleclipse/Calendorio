@@ -26,6 +26,15 @@ export function showShortcutsDialog(onClose) {
     },
     onKeyDown(e) {
       if (isCapturing()) return false;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        const rows = listContainer.querySelectorAll('.shortcut-row');
+        const idx = navList.getFocusedIndex();
+        if (idx >= 0 && rows[idx]?._onRemoveLast) {
+          e.preventDefault();
+          rows[idx]._onRemoveLast();
+          return false;
+        }
+      }
       e.stopPropagation();
     },
     onClose() {
@@ -168,6 +177,12 @@ export function showShortcutsDialog(onClose) {
         badges.appendChild(addBtn);
         row.appendChild(badges);
         row._onAdd = () => addBtn.click();
+        row._onRemoveLast = () => {
+          if (action.shortcuts.length === 0) return;
+          removeShortcut(action.id, action.shortcuts[action.shortcuts.length - 1]);
+          save();
+          renderActions(container);
+        };
 
         const isCustom = JSON.stringify(action.shortcuts) !== JSON.stringify(action.defaults);
         if (isCustom) {

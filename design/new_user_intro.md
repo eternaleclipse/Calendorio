@@ -193,16 +193,17 @@ Currently supported views:
 - **Month view**: Calendar month grid with all events shown in each day cell.
   - month view can toggle "show all events" or "only show all-day events"
 
-- create custom views **!not implemented yet!**
-  - custom views are combinations of view-type (day / N-day / week / month) + calendar visibility settings (which calendars are shown/hidden)
+- **Custom views**: save a view type + calendar visibility as a named view. Restore it later with one action.
+  - Each custom view stores: view type (day/N-day/week/month), N-day count (if applicable), and which calendars are visible/hidden.
+  - Save via the ☆ star button in the header or via the view switcher.
 
 - Views can be switched
   - via keyboard shortcuts (`d`, `3`, `w`, `m`).
   - via the sidebar.
-  - via the "switch views menu" (defaults to `Ctrl+Alt+p`) **!not implemented yet!**
-- The "switch views menu" is a fuzzy-searchable list of all available views. **!not implemented yet!**
-  - It also shows the keyboard shortcut for each view.
-  - It also has a "save current view as custom view" option, which saves the current view configuration as a new custom view.
+  - via the **view switcher** (`Ctrl+Alt+P`): a fuzzy-searchable list of all default and saved views.
+    - Shows keyboard shortcuts for default views.
+    - Includes a "Save current as custom view" option at the bottom.
+    - Applying a saved view restores both the view type and calendar visibility.
 
 ### Actions (on views)
 
@@ -260,6 +261,7 @@ Switch between views and move through time.
 | `3` | N-day view (default 3 days) |
 | `w` | Week view |
 | `m` | Month view |
+| `Ctrl+Alt+P` | Open view switcher (fuzzy-search views) |
 | `t` | Go to today |
 | `Ctrl+J` | Scroll view down |
 | `Ctrl+K` | Scroll view up |
@@ -475,11 +477,11 @@ All popups are:
 - **Resizable**: Drag edges/corners to resize **!not implemented yet!**
 - **Searchable**: Any dialog with a list has `Ctrl+F` search with real-time filtering **!not implemented yet!**
 
-### Workspaces **!not implemented yet!**
+### Custom Views
 
-**Shortcut:** `Ctrl+Alt+P` **!not implemented yet!**
+**Shortcut:** `Ctrl+Alt+P` (view switcher)
 
-Save and restore view state (view type, visible calendars, scroll position). Switch between workspaces with fuzzy-find. **!not implemented yet!**
+Save and restore view state (view type, N-day count, visible calendars). Switch between custom views with fuzzy-find via the view switcher, or use the ☆ star dropdown in the header. Delete a custom view by pressing `Delete`/`Backspace` when it's focused in the switcher (confirmation prompt configurable in Settings).
 
 ---
 

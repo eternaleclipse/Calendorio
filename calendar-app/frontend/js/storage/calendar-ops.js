@@ -121,6 +121,25 @@ export async function toggleCalendarVisibility(id, visible) {
   await saveCalendars(calendars);
 }
 
+/**
+ * Apply a visibility snapshot: set specific calendars visible or hidden.
+ * Calendars not in either list are left unchanged (handles calendars added
+ * after the snapshot was taken).
+ *
+ * @param {string[]} visibleIds - calendar IDs to make visible
+ * @param {string[]} hiddenIds  - calendar IDs to hide
+ */
+export async function applyCalendarVisibilitySnapshot(visibleIds, hiddenIds) {
+  const calendars = loadCalendars();
+  const showSet = new Set(visibleIds);
+  const hideSet = new Set(hiddenIds);
+  for (const cal of calendars) {
+    if (showSet.has(cal.id)) cal.visible = true;
+    else if (hideSet.has(cal.id)) cal.visible = false;
+  }
+  await saveCalendars(calendars);
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 export function computeCalendarPath(calendar, allCalendars) {

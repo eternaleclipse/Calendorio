@@ -53,6 +53,7 @@ export const INITIAL_DATA = {
     duplicate_suffix_text: '(copy)',
     clipboard_in_undo_stack: false,
     confirm_delete: false,
+    confirm_delete_custom_view: true,
     event_nav_boundary_mode: 'jump',
     auto_select_event_on_nav: true,
     tab_wraps_in_day: true,

@@ -13,6 +13,7 @@ export const dependencies = [
   'event_ops',
   'event_toggles',
   'view_shortcuts',
+  'view_switcher',
   'ui_shortcuts',
   'drag',
   'drag_create',

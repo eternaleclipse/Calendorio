@@ -3,6 +3,7 @@ import { startOfWeek, addDays, formatWeekday, isToday, isSameDay, formatMonthYea
 import { getContrastColor } from '../util/color.js';
 import { get, set, getSettings, getVisibleEvents, resolveEventColor } from '../state.js';
 import { getTextDir } from '../util/rtl.js';
+import { applyDecorators } from '../components/event-block.js';
 
 const WEEKDAY_FULL   = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const WEEKDAY_SHORT  = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -155,9 +156,17 @@ export function createMonthView(container, callbacks = {}) {
       if (!entry) continue;
 
       const color = resolveEventColor(event);
+
+      const dataset = { eventId: event.id };
+      if (event._isRecurrenceInstance) {
+        dataset.recurrenceDate = event._recurrenceDate;
+        dataset.recurrenceIndex = String(event._recurrenceOccurrenceIndex);
+      }
+
       const indicator = el('div', {
-        class: 'month-event-indicator',
+        class: 'month-event-indicator event-block',
         title: event.title,
+        dataset,
       });
 
       if (event.all_day) {
@@ -180,14 +189,11 @@ export function createMonthView(container, callbacks = {}) {
         indicator.appendChild(label);
       }
 
-      // Event modifiers
-      const mods = event.extra_data?.event_modifiers ?? {};
-      if (mods.uncertain) indicator.classList.add('uncertain');
-      if (mods.background) indicator.classList.add('background-event');
+      applyDecorators(indicator, event, { color });
 
       indicator.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (callbacks.onEventClick) callbacks.onEventClick(event);
+        if (callbacks.onEventClick) callbacks.onEventClick(event, e);
       });
 
       entry.eventsContainer.appendChild(indicator);

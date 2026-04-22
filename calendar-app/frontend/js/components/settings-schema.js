@@ -57,6 +57,7 @@ export const SETTINGS_SCHEMA = {
           { value: 'END_DURATION', label: 'End + Duration' },
         ] },
       { key: 'confirm_delete', label: 'Confirm before deleting events', type: 'checkbox' },
+      { key: 'confirm_delete_custom_view', label: 'Confirm before deleting custom views', type: 'checkbox' },
       { key: 'event_nav_boundary_mode', label: 'At view boundary (↓ on last / ↑ on first event)', type: 'select',
         options: [
           { value: 'jump', label: 'Jump to next/previous view period' },

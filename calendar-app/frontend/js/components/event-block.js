@@ -21,7 +21,7 @@ export function addEventBlockDecorator(fn) {
   decorators.push(fn);
 }
 
-function applyDecorators(element, event, ctx) {
+export function applyDecorators(element, event, ctx) {
   for (const fn of decorators) {
     try {
       fn(element, event, ctx);

@@ -79,7 +79,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `data:reload` | — | Request a data reload from disk |
 | `data:reloaded` | — | Fired after reload completes |
 | `navigate` | `{ date }` | Navigate the view to a date |
-| `viewChange` | `{ view }` | Switch to a different view (day/nday/week/month) |
+| `viewChange` | `{ view, ndayCount? }` | Switch to a different view (day/nday/week/month), optionally setting N-day count |
 | `view:rendered` | `{ viewType, container }` | Fired after a view is rendered — useful for DOM hooks |
 | `settings:update` | `{ ...changes }` | Merge changes into settings and persist to disk |
 
@@ -133,7 +133,7 @@ calendar.subscribe('currentView', (view) => { ... });
 
 **`calendar.getSettings(key, defaultValue)`** — Preferred way to read settings. Returns the setting value or `defaultValue` if not set. Call without arguments to get the full settings object.
 
-Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `quick_edit_shift_move`, `nday_navigation`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `event_nav_boundary_mode`, `auto_select_event_on_nav`, `tab_wraps_in_day`, `menu_wrap_navigation`, `toast_duration_ms`, `scroll_step_px`, `zoom_hour_height_px`, `search_max_results`, `search_date_range_days`, `search_date_range_recurrence`, `search_include_hidden_calendars`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`, `user_extensions_dir`.
+Settings consumed by the core and built-in extensions include: `week_start_day`, `time_format`, `day_format`, `date_format_order`, `date_format_sep`, `default_defined_by`, `event_creation_snap_minutes`, `quick_edit_step_minutes`, `quick_edit_shift_move`, `nday_navigation`, `duplicate_suffix_copy`, `duplicate_suffix_text`, `confirm_delete`, `confirm_delete_custom_view`, `event_nav_boundary_mode`, `auto_select_event_on_nav`, `tab_wraps_in_day`, `menu_wrap_navigation`, `toast_duration_ms`, `scroll_step_px`, `zoom_hour_height_px`, `search_max_results`, `search_date_range_days`, `search_date_range_recurrence`, `search_include_hidden_calendars`, `undo_age_prompt_minutes`, `undo_persist`, `max_undo_stack`, `user_extensions_dir`.
 
 **Extension-scoped settings** — stored at `settings.extensions.<ext_name>.<key>`:
 
@@ -228,6 +228,9 @@ await calendar.restoreEvent(id);  // restores from trash
 await calendar.addCalendar({ name: 'My Calendar', ... });
 await calendar.updateCalendar(id, { color: '#ff0000' });
 await calendar.deleteCalendar(id);
+
+// Apply a visibility snapshot (saved views restore)
+await calendar.applyCalendarVisibilitySnapshot(visibleIds, hiddenIds);
 
 // Force the UI to reload from disk
 await calendar.reloadData();
@@ -510,6 +513,7 @@ Good examples to learn from — here's what each demonstrates:
 | **drag_create** | `view:rendered` lifecycle; pointer event coordination with existing handlers; `suppressNextClick` pattern; `showEventDialog` with overrides; `setExclusiveKeyHandler` for Esc |
 | **context_menu** | `showContextMenu`/`closeContextMenu`; `contextMenu:opening` bus event; DOM container listener; `registerAction` for Menu key |
 | **view_shortcuts** | `emit('viewChange')` to switch views; DOM scroll; zoom via CSS variable + `emit('settings:update')` |
+| **view_switcher** | Fuzzy-search overlay (`Ctrl+Alt+P`); reuses palette CSS + `NavigableList`; `applyCalendarVisibilitySnapshot` for saved-view restore; `emit('viewChange')` with ndayCount; `emit('settings:update')` for saving views |
 | **event_ops** | `showEventDialog`; `addEvent`/`deleteEvent`; `getVisibleEventsSorted` for post-delete selection; `openModal` import for copy-to-date dialog |
 | **event_navigation** | `selectNextEvent(opts)` with `preserveMulti`/`forceAdd`; `getVisibleEventsSorted` for same-day cycling |
 | **event_toggles** | `updateEvent` for property toggles; capture-phase keydown inside dialogs via `eventToCombo` + `getShortcuts` |

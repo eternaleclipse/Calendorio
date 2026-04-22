@@ -50,6 +50,7 @@ Configure how the app looks and behaves:
   - View anchor shift: `Alt+Shift+←/→` shifts view by 1 day (N-day fixed mode: shifts block alignment; week: shifts week start). Session-only, resets on restart.
   - (boolean): Restore last view on startup (default ON)
   - (boolean): Restore last selected day on startup (default OFF)
+  - Saved views: stored in `settings.saved_views[]`, each with view type, N-day count, and visible/hidden calendar IDs
   - (boolean): Free-scroll mode (default OFF)
   - (boolean): RTL day order (default OFF)
   - Scroll step for Ctrl+J/K in px (default 200)
@@ -59,6 +60,7 @@ Configure how the app looks and behaves:
   - Event creation snap grid in minutes (default 15) — also used for drag-to-create preview alignment
   - Default defined-by for new events: start+duration / start+end / end+duration (default start+duration)
   - (boolean): Confirm before delete (default OFF)
+  - (boolean): Confirm before deleting custom views (default ON)
   - (select): At view boundary: jump to next/previous period (default) / stop / wrap to first or last event in view
   - When no event is selected and today is in view, ↓/↑ anchor from the current time (first event after/before "now")
   - (boolean): Auto-select first event on day/week navigation (default ON)

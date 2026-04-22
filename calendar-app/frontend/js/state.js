@@ -130,15 +130,18 @@ export function resolveCalendarDuration(calendarId, fallback = 60) {
 }
 
 /**
- * Check if a calendar (and its ancestors) are all visible.
+ * Check if a calendar is visible.
+ *
+ * Only checks the calendar's own `.visible` flag — not its ancestors.
+ * The cascade in toggleCalendarVisibility() handles the common case
+ * (hiding a parent sets all descendants hidden), but if a child is
+ * explicitly re-shown, it should be respected.
  */
 export function isCalendarVisible(calendarId) {
   if (!calendarId) return true;
   const calendar = data.calendars.find(c => c.id === calendarId);
   if (!calendar) return true;
-  if (!calendar.visible) return false;
-  if (calendar.parent_id) return isCalendarVisible(calendar.parent_id);
-  return true;
+  return calendar.visible;
 }
 
 /**

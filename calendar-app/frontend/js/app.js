@@ -104,8 +104,9 @@ function initBusHandlers() {
     doRenderView();
   });
 
-  bus.on('viewChange', ({ view }) => {
+  bus.on('viewChange', ({ view, ndayCount }) => {
     set('currentView', view);
+    if (ndayCount !== undefined) set('ndayCount', ndayCount);
     doRenderView();
   });
 

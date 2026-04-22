@@ -147,3 +147,16 @@
   text-overflow: ellipsis;
   color: var(--color-text);
 }
+
+/* Override .event-block base styles for month flow layout.
+   Follows the .event-block.all-day precedent (position: relative). */
+.month-event-indicator.event-block {
+  position: relative;
+  z-index: auto;
+  border-left: none;
+  padding: 1px 3px;
+}
+
+.month-event-indicator.event-block:hover {
+  box-shadow: none;
+}

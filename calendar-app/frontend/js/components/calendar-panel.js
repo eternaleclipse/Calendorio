@@ -253,9 +253,13 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   async function refresh() {
     const data = await load();
     set('calendars', data.calendars);
-    render();
+    // render() is triggered by the subscription below
     onCalendarsChanged?.();
   }
+
+  // Re-render whenever calendar data changes (from any source: sidebar toggle,
+  // view switcher restoring visibility, undo, external file change, etc.)
+  subscribe('calendars', render);
 
   render();
 

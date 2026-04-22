@@ -1,13 +1,15 @@
 /**
  * Saved Views dropdown -- save, switch, and delete custom view configurations.
  *
- * Each saved view stores: { id, name, view_type, nday_count }.
+ * Each saved view stores:
+ *   { id, name, view_type, nday_count?, visibleCalendars: [ids], hiddenCalendars: [ids] }
  * Stored in settings.saved_views[].
  */
 
 import { el, clearChildren } from '../util/dom.js';
 import { get, set, getSettings, subscribe } from '../state.js';
-import { saveSettings } from '../storage.js';
+import { saveSettings, applyCalendarVisibilitySnapshot, load } from '../storage.js';
+import { buildViewSnapshot, isCurrentViewMatch, formatViewLabel, defaultViewName } from '../util/saved-views-ops.js';
 
 /**
  * Create the saved views dropdown button + panel.
@@ -109,12 +111,13 @@ export function createSavedViewsDropdown(onApply) {
     ]));
   }
 
-  function formatViewLabel(view) {
-    if (view.view_type === 'nday') return `${view.nday_count}-day`;
-    return view.view_type.charAt(0).toUpperCase() + view.view_type.slice(1);
-  }
-
-  function applyView(view) {
+  async function applyView(view) {
+    // Apply calendar visibility first (if the view has it)
+    if (view.visibleCalendars && view.hiddenCalendars) {
+      await applyCalendarVisibilitySnapshot(view.visibleCalendars, view.hiddenCalendars);
+      const data = await load();
+      set('calendars', data.calendars);
+    }
     set('currentView', view.view_type);
     if (view.view_type === 'nday' && view.nday_count) {
       set('ndayCount', view.nday_count);
@@ -137,15 +140,13 @@ export function createSavedViewsDropdown(onApply) {
 
     const currentView = get('currentView');
     const ndayCount = get('ndayCount');
-    const defaultName = currentView === 'nday'
-      ? `${ndayCount}-Day View`
-      : currentView.charAt(0).toUpperCase() + currentView.slice(1) + ' View';
+    const name = defaultViewName(currentView, ndayCount);
 
     const input = el('input', {
       type: 'text',
       class: 'saved-views-name-input',
       placeholder: 'View name...',
-      value: defaultName,
+      value: name,
     });
 
     const saveBtn = el('button', {
@@ -177,15 +178,15 @@ export function createSavedViewsDropdown(onApply) {
     });
 
     async function doSave() {
-      const name = input.value.trim();
-      if (!name) return;
+      const inputName = input.value.trim();
+      if (!inputName) return;
 
-      const newView = {
-        id: crypto.randomUUID(),
-        name,
-        view_type: currentView,
-        nday_count: currentView === 'nday' ? ndayCount : undefined,
-      };
+      const newView = buildViewSnapshot(
+        inputName,
+        get('currentView'),
+        get('ndayCount'),
+        get('calendars'),
+      );
 
       const settings = getSettings();
       if (!settings.saved_views) settings.saved_views = [];
@@ -202,16 +203,15 @@ export function createSavedViewsDropdown(onApply) {
     const views = settings.saved_views ?? [];
     const currentView = get('currentView');
     const ndayCount = get('ndayCount');
-    const isMatch = views.some(v =>
-      v.view_type === currentView &&
-      (v.view_type !== 'nday' || v.nday_count === ndayCount)
-    );
+    const calendars = get('calendars') ?? [];
+    const isMatch = views.some(v => isCurrentViewMatch(v, currentView, ndayCount, calendars));
     trigger.textContent = isMatch ? '\u2605' : '\u2606'; // ★ vs ☆
   }
 
   subscribe('currentView', updateTrigger);
   subscribe('ndayCount', updateTrigger);
   subscribe('settings', updateTrigger);
+  subscribe('calendars', updateTrigger);
   updateTrigger();
 
   return wrapper;

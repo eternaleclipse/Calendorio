@@ -60,6 +60,19 @@ export const SEL = {
 
   // Toast
   toast:             '.toast',
+
+  // Month view
+  monthEventIndicator: '.month-event-indicator',
+
+  // Saved views
+  savedViewsTrigger: '.saved-views-trigger',
+  savedViewsPanel:   '.saved-views-panel',
+  savedViewsItem:    '.saved-views-item',
+
+  // View switcher (reuses palette overlay)
+  paletteOverlay:    '.palette-overlay',
+  paletteItem:       '.palette-item',
+  paletteInput:      '.palette-input',
 };
 
 /** Build a selector for a specific event by ID. */

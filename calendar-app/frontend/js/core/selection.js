@@ -7,7 +7,7 @@
 
 import { get, set, getSettings, getVisibleEvents } from '../state.js';
 import { bus } from '../util/event-bus.js';
-import { startOfWeek, addDays } from '../util/date.js';
+import { startOfWeek, addDays, ndayWindowStart } from '../util/date.js';
 
 function getOffsetFromContainer(el, container) {
   let top = 0;
@@ -179,14 +179,21 @@ function getCurrentViewRange() {
       break;
     }
     case 'week': {
-      rangeStart = startOfWeek(currentDate, weekStart);
+      const weekShift = get('weekAnchorShift') || 0;
+      rangeStart = addDays(startOfWeek(currentDate, weekStart), weekShift);
       rangeEnd = addDays(rangeStart, 6);
       rangeEnd.setHours(23, 59, 59, 999);
       break;
     }
     case 'nday': {
       const numDays = get('ndayCount');
-      rangeStart = new Date(currentDate);
+      const mode = getSettings('nday_navigation', 'scroll');
+      if (mode === 'fixed') {
+        const ndayShift = get('ndayAnchorShift') || 0;
+        rangeStart = ndayWindowStart(currentDate, numDays, ndayShift);
+      } else {
+        rangeStart = new Date(currentDate);
+      }
       rangeStart.setHours(0, 0, 0, 0);
       rangeEnd = addDays(rangeStart, numDays - 1);
       rangeEnd.setHours(23, 59, 59, 999);

@@ -450,6 +450,8 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 44. **h/l match arrow keys.** Plain `h`/`l` = prev/next day (matches plain arrows). `Shift+H`/`Shift+L` = prev/next view unit (matches Shift+arrows). All four auto-select the first event in the destination view.
 
+44.1 **View anchor shift.** `Alt+Shift+←/→` (or `Alt+Shift+H/L`) shifts the view window by 1 day. In N-day fixed mode this shifts the block alignment; in week view it shifts the week start day. The offset is session-only (`ndayAnchorShift` / `weekAnchorShift` in RAM state) and resets on restart. In N-day scroll mode and other views, this is equivalent to single-day navigation with view-level event selection.
+
 ## Search
 
 45. **Search scope toggles are individually customizable.** Each scope (Title, Description, Date, Calendar, Trash) is registered as its own keyboard action. A chord prefix (`Ctrl+B` by default) also provides quick access via `Ctrl+B` then `T/S/D/C/R`. Changed from `Ctrl+K` to avoid collision with scroll-up.

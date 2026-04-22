@@ -19,6 +19,8 @@ const data = {
   currentDate: new Date(), // the anchor date for the current view
   ndayCount: 5,            // number of days in N-day view
   selectedRecurrenceDate: null, // for recurring events: ISO date (YYYY-MM-DD) of focused occurrence, or null for "all"
+  ndayAnchorShift: 0,            // session-only offset for fixed-mode N-day blocks
+  weekAnchorShift: 0,            // session-only offset for week view start
 };
 
 const listeners = {};

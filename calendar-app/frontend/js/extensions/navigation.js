@@ -5,6 +5,7 @@
  */
 
 import { addDays } from '../util/date.js';
+import { set } from '../state.js';
 
 function selectFirstEventOnDay(calendar, day) {
   if (calendar.getSettings('auto_select_event_on_nav', true) === false) return;
@@ -33,6 +34,21 @@ function navigate(calendar, day, { viewLevel = false } = {}) {
   } else {
     selectFirstEventOnDay(calendar, day);
   }
+}
+
+function shiftAnchor(calendar, direction) {
+  const view = calendar.getState('currentView');
+  if (view === 'nday') {
+    const mode = calendar.getSettings('nday_navigation', 'scroll');
+    if (mode === 'fixed') {
+      const shift = calendar.getState('ndayAnchorShift') || 0;
+      set('ndayAnchorShift', shift + direction);
+    }
+  } else if (view === 'week') {
+    const shift = calendar.getState('weekAnchorShift') || 0;
+    set('weekAnchorShift', shift + direction);
+  }
+  navigate(calendar, addDays(calendar.getState('currentDate'), direction), { viewLevel: true });
 }
 
 export function activate(calendar) {
@@ -90,5 +106,19 @@ export function activate(calendar) {
     name: 'Next day', category: 'Navigation',
     defaults: ['ArrowRight', 'l'],
     handler: () => navigate(calendar, addDays(calendar.getState('currentDate'), 1)),
+  });
+
+  calendar.registerAction('nav.shift-prev', {
+    name: 'Shift view back 1 day', category: 'Navigation',
+    description: 'Shift view anchor back by 1 day (N-day fixed mode: shifts block; week: shifts week start)',
+    defaults: ['Alt+Shift+ArrowLeft', 'Alt+Shift+h'],
+    handler: () => shiftAnchor(calendar, -1),
+  });
+
+  calendar.registerAction('nav.shift-next', {
+    name: 'Shift view forward 1 day', category: 'Navigation',
+    description: 'Shift view anchor forward by 1 day (N-day fixed mode: shifts block; week: shifts week start)',
+    defaults: ['Alt+Shift+ArrowRight', 'Alt+Shift+l'],
+    handler: () => shiftAnchor(calendar, 1),
   });
 }

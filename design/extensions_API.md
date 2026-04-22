@@ -129,7 +129,7 @@ calendar.subscribe('events', (newEvents) => { ... });
 calendar.subscribe('currentView', (view) => { ... });
 ```
 
-**Useful state keys**: `events`, `calendars`, `settings`, `currentDate`, `currentView`, `selectedEventId`, `ndayCount`.
+**Useful state keys**: `events`, `calendars`, `settings`, `currentDate`, `currentView`, `selectedEventId`, `ndayCount`, `ndayAnchorShift`, `weekAnchorShift`.
 
 **`calendar.getSettings(key, defaultValue)`** — Preferred way to read settings. Returns the setting value or `defaultValue` if not set. Call without arguments to get the full settings object.
 
@@ -525,6 +525,19 @@ Good examples to learn from — here's what each demonstrates:
 | **recurring_split** | Context menu with recurrence-specific payload (`recurrenceDate`, `recurrenceIndex`); undo groups |
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
 | **clipboard** | Internal clipboard; capture-phase DOM listeners; `undo:pause`/`undo:resume`; `contextMenu:opening` for trash/slot/day |
+
+---
+
+## Testing Extensions
+
+The test suite validates all built-in extensions automatically:
+
+- **Import validation** (`test/unit/extensions-activate.test.js`): Every `.js` file in `frontend/js/extensions/` is dynamically imported. This catches broken import graphs, missing dependencies, and syntax errors. Extensions that export `activate` are verified to export a function; helper modules (like `search_panel_ui.js`) are validated by their import resolving.
+- **Dependency validation**: For each extension that declares `export const dependencies = [...]`, the test verifies every listed dependency exists as a file in the extensions directory.
+- **Loader tests** (`test/unit/extensions-loader.test.js`): The dependency resolver and topological sort are tested with stub extension files — correct ordering, cycle detection, missing dependency handling, user extension discovery.
+- **E2e coverage**: Most extension features are exercised by the Playwright e2e specs (search panel, undo/redo, command palette, context menus, quick edit, clipboard, templates, drag, etc.).
+
+When writing a new extension, it will automatically be picked up by the import validation test. No registration needed.
 
 ---
 

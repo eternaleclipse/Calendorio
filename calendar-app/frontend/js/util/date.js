@@ -181,6 +181,25 @@ export function formatDateByFormat(date, fmt) {
     .replace('DD', d);
 }
 
+// Session-stable "today" for fixed-window mode — computed once, never shifts at midnight
+const sessionToday = new Date();
+sessionToday.setHours(0, 0, 0, 0);
+
+/**
+ * Compute the start of a stable N-day window containing anchorDate.
+ * Blocks are aligned to the session start date, shifted by `shift` days.
+ * With shift=0: [session, session+N), [session+N, session+2N), ...
+ * With shift=S: each block slides S days forward.
+ */
+export function ndayWindowStart(anchorDate, numDays, shift = 0) {
+  const anchor = new Date(anchorDate);
+  anchor.setHours(0, 0, 0, 0);
+  const dayDiff = Math.floor((anchor - sessionToday) / 86400000);
+  const shiftedDiff = dayDiff - shift;
+  const windowOffset = Math.floor(shiftedDiff / numDays) * numDays;
+  return addDays(sessionToday, windowOffset + shift);
+}
+
 /**
  * Parse a date string according to a format string like "YYYY/MM/DD".
  * Returns a Date or null if parsing fails.

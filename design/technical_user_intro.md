@@ -47,6 +47,7 @@ Configure how the app looks and behaves:
   - Default view: day / nday / week / month (default week)
   - N-day view columns: 1–14 (default 5 on wide screens, 3 on narrow)
   - N-day arrow key behavior: scroll / fixed (default scroll)
+  - View anchor shift: `Alt+Shift+←/→` shifts view by 1 day (N-day fixed mode: shifts block alignment; week: shifts week start). Session-only, resets on restart.
   - (boolean): Restore last view on startup (default ON)
   - (boolean): Restore last selected day on startup (default OFF)
   - (boolean): Free-scroll mode (default OFF)
@@ -191,5 +192,47 @@ A minimal Node.js HTTP server (`server.js`) replicates the Electron preload brid
 **Notifications:** Browser Notification API with permission request. Falls back silently if denied.
 
 **Security:** All `/api/file` paths are scoped to the data directory. Path traversal attempts return 403.
+
+---
+
+## 🧪 Testing
+
+### Architecture
+
+Three test tiers, each with its own runner:
+
+- **Unit tests (Vitest):** Pure algorithmic logic — placeholders, time-calc, recurrence, overlap, fuzzy search, keyboard collision detection, extension dependency resolution. Runs in Node with `jsdom` where DOM is needed. `test/unit/*.test.js`.
+- **Electron e2e (Playwright):** Full app testing via `_electron.launch()`. Each test gets a fresh Electron instance with an isolated data directory. Tests every feature: navigation, event CRUD, quick-edit, clipboard, undo/redo, search, settings, command palette, drag, recurrence, context menus, calendars, templates, views. `test/e2e/electron/*.spec.js`.
+- **Browser e2e (Selenium/geckodriver):** Tests the HTTP server mode in stock Firefox. Covers API endpoints (replaces the old bash smoke test), core UI interactions, and SSE file-change notifications. `test/e2e/browser/*.spec.js`.
+
+### Data Isolation
+
+Each e2e test gets its own temporary data directory:
+1. `fs.mkdtempSync()` creates a unique temp dir
+2. Static seed data from `test/fixtures/seed-data/` is copied in
+3. `CALENDAR_DATA_DIR` env var points the app at it (highest priority in `resolveDataDir`)
+4. After the test, the temp dir is deleted
+
+This reuses the app's existing env var mechanism — no app code changes needed.
+
+### Testing Gotchas
+
+- **Clicking an event opens the edit dialog** (via `onEventClick` in view-callbacks.js). Tests that need to *select* without opening a dialog use `Alt+ArrowDown` keyboard navigation or `Ctrl+Click` (adds to multi-selection).
+- **Resize handles overlay event blocks.** The e2e helpers use `dispatchEvent('click')` instead of mouse coordinates to bypass the 12px resize handle interception.
+- **Extensions must be loaded before keyboard shortcuts work.** The Playwright fixture waits for `.undo-btn` (created by the undo extension) as a signal that all extensions have finished activating.
+- **Bare keys are swallowed in inputs.** The keyboard handler passes `Enter`, `Delete`, `Shift+Arrow` etc. to the browser when an `INPUT`/`TEXTAREA`/`SELECT` is focused. Only `Ctrl`/`Meta` combos pass through. Tests blur focused inputs after dialog interactions.
+
+### npm Scripts
+
+```
+npm test                    # Unit tests (fast, run often)
+npm run test:e2e            # Electron e2e (Playwright)
+npm run test:e2e:gui        # Same, with visible window
+npm run test:browser        # Firefox e2e (Selenium)
+npm run test:browser:gui    # Same, with visible window
+npm run test:all            # All tiers sequentially
+```
+
+Headless control: set `CALENDORIO_E2E_GUI=1` for visible windows. On headless Linux (CI), Electron tests need `xvfb-run npx playwright test`.
 
 ---

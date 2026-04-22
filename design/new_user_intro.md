@@ -188,8 +188,8 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
 Currently supported views:
 
 - **Day view**: 24-hour grid for a single day.
-- **N-day view**: 24-hour grid for N consecutive days (default N=5 on wide screens, 3 on narrow; configurable in Settings). Navigation mode configurable: "scroll" (window shifts by 1 day on each arrow press) or "fixed" (arrows move within the window, jump at edges — windows anchored on today).
-- **Week view**: 7-day grid starting on configurable week start day,
+- **N-day view**: 24-hour grid for N consecutive days (default N=5 on wide screens, 3 on narrow; configurable in Settings). Navigation mode configurable: "scroll" (window shifts by 1 day on each arrow press) or "fixed" (arrows move within the window, jump at edges — windows anchored on today). In fixed mode, `Alt+Shift+←/→` shifts the block alignment by 1 day (session-only, resets on restart).
+- **Week view**: 7-day grid starting on configurable week start day. `Alt+Shift+←/→` shifts the week start by 1 day (session-only, resets on restart).
 - **Month view**: Calendar month grid with all events shown in each day cell.
   - month view can toggle "show all events" or "only show all-day events"
 
@@ -273,6 +273,8 @@ These shortcuts also auto-select the first event of the new day/week/month, if a
 | `Shift+→` / `Shift+L` | Next (view unit — day/N-days/week/month; also selects first event) |
 | `←` / `h` | Previous day (also selects first event) |
 | `→` / `l` | Next day (also selects first event) |
+| `Alt+Shift+←` / `Alt+Shift+H` | Shift view back 1 day (N-day fixed: shifts block; week: shifts start; session-only) |
+| `Alt+Shift+→` / `Alt+Shift+L` | Shift view forward 1 day (N-day fixed: shifts block; week: shifts start; session-only) |
 
 ### Event Selection & Editing
 Select, create, and modify events without the dialog.
@@ -526,3 +528,22 @@ Opens your default browser automatically. Uses the same data directory as the El
 - Notifications use the browser Notification API (requires permission grant) instead of native OS notifications
 - File change detection uses SSE polling instead of native file watching
 - `getPlatform()` returns `'browser'` instead of the OS name
+
+---
+
+## Testing
+
+Three test layers, each targeting a different concern:
+
+| Command | What | Speed |
+|---------|------|-------|
+| `npm test` | Unit tests (Vitest) — pure logic | < 1s |
+| `npm run test:e2e` | Electron e2e (Playwright) — full app | ~1 min |
+| `npm run test:browser` | Firefox e2e (Selenium) — server mode | ~30s |
+| `npm run test:all` | All of the above | ~2 min |
+
+Run `npm test` often during development. Run e2e before merging.
+
+By default, e2e tests run **headless** (no window). Set `CALENDORIO_E2E_GUI=1` for visible windows during debugging.
+
+(technical note: see `test/TESTING.md` for architecture details, writing new tests, and CI setup)

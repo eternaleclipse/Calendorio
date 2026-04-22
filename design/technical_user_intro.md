@@ -187,9 +187,29 @@ A persistent "parking lot" for events — a day-column in the right panel, not b
 calendorio --help              # Show available flags
 calendorio --list-files        # List paths to all data files (aligned output)
 calendorio --list-extensions   # Show extensions in load order (built-in + user)
+calendorio --import events.ics # Import events from an .ics file
+calendorio --export events.ics # Export all events to an .ics file
 ```
 
 The config supports `~` expansion in paths (`data_dir`, `user_extensions_dir`).
+
+### iCal Import/Export
+
+The `ical` extension implements RFC 5545 VEVENT support with a minimal built-in parser (no dependencies). Supported subset:
+
+- **VEVENT properties:** SUMMARY, DESCRIPTION, DTSTART, DTEND, DURATION, RRULE, EXDATE, LOCATION, URL, VALARM (TRIGGER), CATEGORIES, UID
+- **Deferred:** VTODO, VJOURNAL, VFREEBUSY, VTIMEZONE (timezone-aware datetimes are converted to local time)
+- **Date formats:** DATE (all-day), DATETIME (local), DATETIME with Z suffix (UTC → local conversion)
+- **RRULE:** FREQ, INTERVAL, BYDAY, COUNT, UNTIL (ordinal BYDAY like `2MO` stripped to `MO`)
+- **VALARM:** TRIGGER duration mapped to Calendorio reminder types (minutes/hours/days/weeks before)
+
+**CLI (Electron):** `--import FILE.ics` reads the file and appends events to `events.json`. `--export FILE.ics` writes all events as `.ics`.
+
+**CLI (Python):** `calendorio import FILE.ics [--calendar NAME]` and `calendorio export FILE.ics [--from DATE] [--to DATE] [--calendar NAME]`.
+
+**GUI import:** File picker or drag-and-drop `.ics` onto the calendar area. Uses `FileReader` API (no Electron IPC needed). Confirmation prompt (configurable via `import_confirm` extension setting, default true). Calendar selection dialog with "Create new calendar" option + conflict resolution (same title + start → keep new/old/both).
+
+**GUI export:** `Blob` + `<a download>` pattern — works in both Electron and browser mode without native file dialogs.
 
 ---
 

@@ -28,5 +28,6 @@ export const dependencies = [
   'refresh_watcher',
   'trash',
   'storage_area',
+  'ical',
 ];
 export function activate() {}

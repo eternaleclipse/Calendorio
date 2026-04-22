@@ -238,6 +238,26 @@ Currently supported views:
 
 Currently there is no external calendar support, but a gmail integration is in mind. Having both "read-only" and "read-write" modes.
 
+### iCal Import/Export
+
+Calendorio supports the iCalendar (.ics) standard for exchanging events with other apps (Google Calendar, Apple Calendar, Outlook, etc.).
+
+**Import:**
+- Drag-and-drop an `.ics` file onto the calendar area
+- Or use the command palette → "Import .ics file" (opens file picker)
+- A confirmation prompt shows how many events will be imported (can be disabled in Settings → Extensions → iCal Import/Export)
+- Choose which calendar to import into — or create a new calendar on the spot
+- Conflict handling: if an imported event matches an existing one (same title + start time), you're asked to keep new / keep old / keep both
+- All imported events are added as a single undoable action
+
+**Export:**
+- Right-click a day → "Export day to .ics"
+- Event dialog hamburger menu → "Export to .ics"
+- Command palette → "Export selected events to .ics" or "Export all events to .ics"
+- Search panel → "Export Results to .ics" button (appears when search results exist)
+
+Supported iCal fields: title, description, start/end times, duration, recurrence rules, location, URL, reminders.
+
 ---
 
 ## Navigation & Shortcuts
@@ -521,6 +541,8 @@ Save and restore view state (view type, N-day count, visible calendars). Switch 
 calendorio --help              # Show available flags
 calendorio --list-files        # List paths to all data files (aligned output)
 calendorio --list-extensions   # Show extensions in load order (built-in + user)
+calendorio --import events.ics # Import events from an .ics file
+calendorio --export events.ics # Export all events to an .ics file
 ```
 
 The config supports `~` expansion in paths (`data_dir`, `user_extensions_dir`).

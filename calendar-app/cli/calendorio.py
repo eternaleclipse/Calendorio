@@ -18,11 +18,14 @@ Usage:
     calendorio settings [show | set KEY VALUE]
     calendorio trash [list | empty | restore ID]
     calendorio config [show | set KEY VALUE]
+    calendorio import FILE.ics [--calendar NAME]
+    calendorio export FILE.ics [--from DATE] [--to DATE] [--calendar NAME]
 """
 
 import argparse
 import json
 import os
+import re
 import sys
 import uuid
 import fcntl
@@ -511,6 +514,393 @@ def cmd_config(args, data):
     return 0
 
 
+# ── iCal parsing (minimal RFC 5545 VEVENT subset) ──
+
+def _ical_unfold(text):
+    """Join continuation lines (RFC 5545 line unfolding)."""
+    return re.sub(r'\r\n', '\n', text).replace('\r', '\n')
+
+
+def _ical_unfold_lines(text):
+    text = _ical_unfold(text)
+    return re.sub(r'\n[ \t]', '', text)
+
+
+def _ical_parse_line(line):
+    """Parse NAME[;PARAM=VALUE]*:VALUE into (name, params, value)."""
+    in_quote = False
+    colon_idx = -1
+    for i, ch in enumerate(line):
+        if ch == '"':
+            in_quote = not in_quote
+        if ch == ':' and not in_quote:
+            colon_idx = i
+            break
+    if colon_idx == -1:
+        return None
+    head, value = line[:colon_idx], line[colon_idx + 1:]
+    parts, current, in_quote = [], '', False
+    for ch in head:
+        if ch == '"':
+            in_quote = not in_quote
+        if ch == ';' and not in_quote:
+            parts.append(current)
+            current = ''
+        else:
+            current += ch
+    parts.append(current)
+    name = parts[0].upper()
+    params = {}
+    for p in parts[1:]:
+        eq = p.find('=')
+        if eq == -1:
+            continue
+        pn = p[:eq].upper()
+        pv = p[eq + 1:].strip('"')
+        params[pn] = pv
+    return name, params, value
+
+
+def _ical_parse_dt(raw, params=None):
+    """Parse iCal date(time) → (iso_string, all_day)."""
+    params = params or {}
+    is_date = params.get('VALUE') == 'DATE' or len(raw) == 8
+    is_utc = raw.endswith('Z')
+    clean = raw.rstrip('Z')
+    if is_date:
+        return f"{clean[:4]}-{clean[4:6]}-{clean[6:8]}T00:00", True
+    y, m, d = clean[:4], clean[4:6], clean[6:8]
+    hh, mm = clean[9:11], clean[11:13]
+    if is_utc:
+        from datetime import timezone
+        ss = clean[13:15] or '00'
+        utc = datetime(int(y), int(m), int(d), int(hh), int(mm), int(ss), tzinfo=timezone.utc)
+        local = utc.astimezone()  # convert to system local timezone
+        return local.strftime('%Y-%m-%dT%H:%M'), False
+    return f"{y}-{m}-{d}T{hh}:{mm}", False
+
+
+RFC_DAY_MAP = {'MO': 0, 'TU': 1, 'WE': 2, 'TH': 3, 'FR': 4, 'SA': 5, 'SU': 6}
+
+
+def _ical_parse_rrule(rrule_str):
+    """Parse RRULE string → Calendorio recurrence dict."""
+    parts = {}
+    for seg in rrule_str.split(';'):
+        eq = seg.find('=')
+        if eq == -1:
+            continue
+        parts[seg[:eq].upper()] = seg[eq + 1:]
+    freq_map = {'DAILY': 'daily', 'WEEKLY': 'weekly', 'MONTHLY': 'monthly', 'YEARLY': 'yearly'}
+    rec = {
+        'type': freq_map.get(parts.get('FREQ', ''), 'daily'),
+        'interval': int(parts.get('INTERVAL', 1)),
+        'days_of_week': None,
+        'end_type': 'never', 'end_count': None, 'end_date': None,
+        'exceptions': [],
+    }
+    if 'BYDAY' in parts:
+        rec['days_of_week'] = [RFC_DAY_MAP[d.lstrip('+-0123456789')] for d in parts['BYDAY'].split(',') if d.lstrip('+-0123456789') in RFC_DAY_MAP]
+    if 'COUNT' in parts:
+        rec['end_type'] = 'count'
+        rec['end_count'] = int(parts['COUNT'])
+    elif 'UNTIL' in parts:
+        rec['end_type'] = 'date'
+        u = parts['UNTIL'].rstrip('Z')
+        rec['end_date'] = f"{u[:4]}-{u[4:6]}-{u[6:8]}"
+    return rec
+
+
+def _ical_parse_duration(s):
+    """Parse iCal DURATION → minutes."""
+    if not s:
+        return 0
+    sign = -1 if s.startswith('-') else 1
+    minutes = 0
+    for val, mul in [(r'(\d+)W', 10080), (r'(\d+)D', 1440), (r'(\d+)H', 60), (r'(\d+)M(?!O)', 1)]:
+        m = re.search(val, s)
+        if m:
+            minutes += int(m.group(1)) * mul
+    return sign * minutes
+
+
+def _ical_parse_trigger(s):
+    """Parse VALARM TRIGGER → Calendorio reminder dict."""
+    if not s:
+        return {'type': 'at_time_of_event'}
+    mins = abs(_ical_parse_duration(s))
+    if mins == 0:
+        return {'type': 'at_time_of_event'}
+    if mins % 10080 == 0:
+        return {'type': 'weeks_before', 'value': mins // 10080}
+    if mins % 1440 == 0:
+        return {'type': 'days_before', 'value': mins // 1440}
+    if mins % 60 == 0:
+        return {'type': 'hours_before', 'value': mins // 60}
+    return {'type': 'minutes_before', 'value': mins}
+
+
+def parse_ics(text):
+    """Parse .ics text → list of parsed VEVENT dicts."""
+    unfolded = _ical_unfold_lines(text)
+    tokens = []
+    for line in unfolded.split('\n'):
+        line = line.strip()
+        if not line:
+            continue
+        parsed = _ical_parse_line(line)
+        if parsed:
+            tokens.append(parsed)
+
+    events = []
+    current = None
+    in_alarm = False
+    alarm_tokens = None
+    for name, params, value in tokens:
+        if name == 'BEGIN' and value.upper() == 'VEVENT':
+            current = {'tokens': [], 'alarms': []}
+            continue
+        if name == 'END' and value.upper() == 'VEVENT':
+            if current:
+                events.append(current)
+            current = None
+            continue
+        if not current:
+            continue
+        if name == 'BEGIN' and value.upper() == 'VALARM':
+            in_alarm = True
+            alarm_tokens = []
+            continue
+        if name == 'END' and value.upper() == 'VALARM':
+            if alarm_tokens is not None:
+                current['alarms'].append(alarm_tokens)
+            in_alarm = False
+            alarm_tokens = None
+            continue
+        if in_alarm:
+            if alarm_tokens is not None:
+                alarm_tokens.append((name, params, value))
+        else:
+            current['tokens'].append((name, params, value))
+
+    results = []
+    for ev in events:
+        r = {'summary': '', 'description': '', 'dtstart': None, 'dtend': None,
+             'duration': None, 'rrule': None, 'exdates': [], 'location': None,
+             'url': None, 'valarms': [], 'uid': None, 'categories': []}
+        for name, params, value in ev['tokens']:
+            unescape = lambda s: re.sub(r'\\(.)', lambda m: '\n' if m.group(1) in ('n', 'N') else m.group(1), s)
+            if name == 'SUMMARY':
+                r['summary'] = unescape(value)
+            elif name == 'DESCRIPTION':
+                r['description'] = unescape(value)
+            elif name == 'DTSTART':
+                r['dtstart'] = (value, params)
+            elif name == 'DTEND':
+                r['dtend'] = (value, params)
+            elif name == 'DURATION':
+                r['duration'] = value
+            elif name == 'RRULE':
+                r['rrule'] = value
+            elif name == 'LOCATION':
+                r['location'] = unescape(value)
+            elif name == 'URL':
+                r['url'] = value
+            elif name == 'UID':
+                r['uid'] = value
+            elif name == 'CATEGORIES':
+                r['categories'].extend(c.strip() for c in value.split(','))
+            elif name == 'EXDATE':
+                for d in value.split(','):
+                    iso, _ = _ical_parse_dt(d.strip(), params)
+                    r['exdates'].append(iso[:10])
+        for alarm in ev['alarms']:
+            trigger = None
+            for aname, _, avalue in alarm:
+                if aname == 'TRIGGER':
+                    trigger = avalue
+            if trigger is not None:
+                r['valarms'].append(trigger)
+        results.append(r)
+    return results
+
+
+def _ical_escape(s):
+    """Escape text for iCal values."""
+    if not s:
+        return ''
+    return s.replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\n', '\\n')
+
+
+def _to_ical_dt(iso_str, all_day):
+    """Convert Calendorio ISO datetime to iCal format."""
+    clean = iso_str.replace('-', '').replace(':', '')
+    if all_day:
+        return clean[:8]
+    return clean[:13] + '00'
+
+
+def _to_ical_duration(minutes):
+    """Convert minutes to iCal DURATION."""
+    if minutes <= 0:
+        return 'PT0M'
+    if minutes % 10080 == 0:
+        return f'P{minutes // 10080}W'
+    if minutes % 1440 == 0:
+        return f'P{minutes // 1440}D'
+    h, m = divmod(minutes, 60)
+    if h and m:
+        return f'PT{h}H{m}M'
+    if h:
+        return f'PT{h}H'
+    return f'PT{m}M'
+
+
+DAY_ABBREV = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
+
+
+def generate_ics(events):
+    """Generate .ics text from a list of Calendorio event dicts."""
+    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Calendorio//EN', 'CALSCALE:GREGORIAN']
+    for ev in events:
+        lines.append('BEGIN:VEVENT')
+        lines.append(f"UID:{ev.get('id', str(uuid.uuid4()))}")
+        stamp = (ev.get('updated_at') or datetime.utcnow().isoformat() + 'Z').replace('-', '').replace(':', '').split('.')[0]
+        lines.append(f'DTSTAMP:{stamp[:15]}Z')
+        if ev.get('start'):
+            dt_val = _to_ical_dt(ev['start'], ev.get('all_day'))
+            lines.append(f"DTSTART;VALUE=DATE:{dt_val}" if ev.get('all_day') else f"DTSTART:{dt_val}")
+        db = ev.get('defined_by', [])
+        if isinstance(db, list) and len(db) == 2 and db[0] == 'start' and db[1] == 'end' and ev.get('end'):
+            dt_val = _to_ical_dt(ev['end'], ev.get('all_day'))
+            lines.append(f"DTEND;VALUE=DATE:{dt_val}" if ev.get('all_day') else f"DTEND:{dt_val}")
+        elif ev.get('duration_minutes'):
+            lines.append(f"DURATION:{_to_ical_duration(ev['duration_minutes'])}")
+        elif ev.get('end'):
+            dt_val = _to_ical_dt(ev['end'], ev.get('all_day'))
+            lines.append(f"DTEND;VALUE=DATE:{dt_val}" if ev.get('all_day') else f"DTEND:{dt_val}")
+        if ev.get('title'):
+            lines.append(f"SUMMARY:{_ical_escape(ev['title'])}")
+        if ev.get('description'):
+            lines.append(f"DESCRIPTION:{_ical_escape(ev['description'])}")
+        if ev.get('location'):
+            lines.append(f"LOCATION:{_ical_escape(ev['location'])}")
+        if ev.get('web_link'):
+            lines.append(f"URL:{ev['web_link']}")
+        rec = ev.get('recurrence')
+        if rec and rec.get('type'):
+            freq_map = {'daily': 'DAILY', 'weekly': 'WEEKLY', 'monthly': 'MONTHLY', 'yearly': 'YEARLY'}
+            parts = [f"FREQ={freq_map.get(rec['type'], 'DAILY')}"]
+            if rec.get('interval', 1) > 1:
+                parts.append(f"INTERVAL={rec['interval']}")
+            if rec.get('days_of_week'):
+                parts.append(f"BYDAY={','.join(DAY_ABBREV[d] for d in rec['days_of_week'])}")
+            if rec.get('end_type') == 'count' and rec.get('end_count'):
+                parts.append(f"COUNT={rec['end_count']}")
+            elif rec.get('end_type') == 'date' and rec.get('end_date'):
+                parts.append(f"UNTIL={rec['end_date'].replace('-', '')}")
+            lines.append(f"RRULE:{';'.join(parts)}")
+            for ex in rec.get('exceptions') or []:
+                ex_val = ex.replace('-', '')
+                lines.append(f"EXDATE;VALUE=DATE:{ex_val}" if ev.get('all_day') else f"EXDATE:{ex_val}T000000")
+        for reminder in ev.get('reminders') or []:
+            rtype = reminder.get('type', 'at_time_of_event')
+            mul = {'minutes_before': 1, 'hours_before': 60, 'days_before': 1440, 'weeks_before': 10080}
+            mins = (reminder.get('value', 0) or 0) * mul.get(rtype, 0)
+            trigger = 'PT0M' if mins == 0 else f"-{_to_ical_duration(mins)}"
+            lines.extend(['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', f'TRIGGER:{trigger}', 'END:VALARM'])
+        lines.append('END:VEVENT')
+    lines.append('END:VCALENDAR')
+    return '\r\n'.join(lines) + '\r\n'
+
+
+def cmd_import(args, data):
+    """Import events from an .ics file."""
+    ics_path = Path(args.file)
+    if not ics_path.exists():
+        print(f"File not found: {ics_path}", file=sys.stderr)
+        return 1
+    ics_text = ics_path.read_text(encoding='utf-8')
+    parsed = parse_ics(ics_text)
+    if not parsed:
+        print("No events found in file.")
+        return 0
+
+    calendar_id = 'local-default'
+    if args.calendar:
+        cal = data.find_calendar_by_name(args.calendar)
+        if not cal:
+            print(f"Calendar not found: {args.calendar}", file=sys.stderr)
+            return 1
+        calendar_id = cal['id']
+
+    events = data.load_events()
+    count = 0
+    for p in parsed:
+        if not p['dtstart']:
+            continue
+        iso, all_day = _ical_parse_dt(p['dtstart'][0], p['dtstart'][1])
+        now = now_iso()
+        ev = {
+            'id': generate_id(), 'title': p['summary'], 'description': p['description'],
+            'calendar_id': calendar_id, 'all_day': all_day, 'start': iso,
+            'end': None, 'duration_minutes': None, 'defined_by': ['start', 'duration'],
+            'start_tz': None, 'end_tz': None, 'color': None,
+            'location': p['location'], 'web_link': p['url'],
+            'reminders': None, 'recurrence': None,
+            'group_event_id': None, 'is_break': False,
+            'multi_day_display': 'inline', 'extra_data': {},
+            'created_at': now, 'updated_at': now,
+        }
+        if p['dtend']:
+            end_iso, _ = _ical_parse_dt(p['dtend'][0], p['dtend'][1])
+            ev['end'] = end_iso
+            ev['duration_minutes'] = int((datetime.fromisoformat(end_iso) - datetime.fromisoformat(iso)).total_seconds() / 60)
+            ev['defined_by'] = ['start', 'end']
+        elif p['duration']:
+            ev['duration_minutes'] = _ical_parse_duration(p['duration'])
+            ev['end'] = to_local_iso(datetime.fromisoformat(iso) + timedelta(minutes=ev['duration_minutes']))
+        else:
+            ev['duration_minutes'] = 1440 if all_day else 60
+            ev['end'] = to_local_iso(datetime.fromisoformat(iso) + timedelta(minutes=ev['duration_minutes']))
+        if p['rrule']:
+            ev['recurrence'] = _ical_parse_rrule(p['rrule'])
+            if p['exdates']:
+                ev['recurrence']['exceptions'] = p['exdates']
+        if p['valarms']:
+            ev['reminders'] = [_ical_parse_trigger(t) for t in p['valarms']]
+        events.append(ev)
+        count += 1
+
+    data.save_events(events)
+    print(f"Imported {count} event(s) from {args.file}")
+    return 0
+
+
+def cmd_export(args, data):
+    """Export events to an .ics file."""
+    events = data.load_events()
+    calendars = data.load_calendars()
+
+    if args.from_date:
+        start = parse_datetime(args.from_date)
+        events = [e for e in events if e.get('start') and datetime.fromisoformat(e['start']) >= start]
+    if args.to_date:
+        end = parse_datetime(args.to_date)
+        events = [e for e in events if e.get('start') and datetime.fromisoformat(e['start']) <= end]
+    if args.calendar:
+        cal = data.find_calendar_by_name(args.calendar)
+        if not cal:
+            print(f"Calendar not found: {args.calendar}", file=sys.stderr)
+            return 1
+        events = [e for e in events if e.get('calendar_id') == cal['id']]
+
+    ics_text = generate_ics(events)
+    Path(args.file).write_text(ics_text, encoding='utf-8')
+    print(f"Exported {len(events)} event(s) to {args.file}")
+    return 0
+
+
 # ── Argument parser ──
 
 def build_parser():
@@ -588,6 +978,18 @@ def build_parser():
     cfg_set.add_argument("key", help="Config key (e.g. data_dir, default_timezone)")
     cfg_set.add_argument("value", help="Config value")
 
+    # import
+    p_import = sub.add_parser("import", help="Import events from an .ics file")
+    p_import.add_argument("file", help="Path to .ics file")
+    p_import.add_argument("--calendar", "-c", help="Target calendar name")
+
+    # export
+    p_export = sub.add_parser("export", help="Export events to an .ics file")
+    p_export.add_argument("file", help="Output .ics file path")
+    p_export.add_argument("--from", dest="from_date", help="Start date filter")
+    p_export.add_argument("--to", dest="to_date", help="End date filter")
+    p_export.add_argument("--calendar", "-c", help="Filter by calendar name")
+
     return parser
 
 
@@ -613,6 +1015,8 @@ def main():
         "settings": cmd_settings,
         "trash": cmd_trash,
         "config": cmd_config,
+        "import": cmd_import,
+        "export": cmd_export,
     }
 
     handler = commands.get(args.command)

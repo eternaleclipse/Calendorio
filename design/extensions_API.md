@@ -548,6 +548,7 @@ Good examples to learn from — here's what each demonstrates:
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
 | **clipboard** | Internal clipboard; capture-phase DOM listeners; `undo:pause`/`undo:resume`; `contextMenu:opening` for trash/slot/day |
 | **storage_area** | `registerRightPanel`; `createDayColumn` with custom `eventsProvider`; `drag:drop` interception; `search:registerScope`; `extra_data.storage` flag pattern; undo groups for batch clear |
+| **ical** | File I/O via `FileReader`/`Blob` (no `readDataFile`); `contextMenu:opening` for day export; `eventDialog:hamburger`; drag-and-drop file import; `MutationObserver` for DOM reactivity; `fireAction` to chain actions; `beginUndoGroup`/`endUndoGroup` for batched import |
 
 ---
 

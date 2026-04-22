@@ -514,12 +514,13 @@ The config supports `~` expansion in paths (`data_dir`, `user_extensions_dir`).
 Calendorio can run in any browser (Firefox, Chrome, etc.) without Electron via a local HTTP server.
 
 ```
-npm run serve                  # Start server on port 3000
-npm run serve -- --port 8080   # Custom port
-npm run serve -- --open        # Open browser automatically
+npm run serve                      # Start on localhost:3000, opens browser
+npm run serve -- --port 8080       # Custom port
+npm run serve -- --headless        # Don't open browser on startup
+npm run serve -- --ip 0.0.0.0     # Listen on all interfaces (e.g. LAN access)
 ```
 
-Then open `http://localhost:3000` in your browser. Uses the same data directory as the Electron app — both modes read/write the same files.
+Opens your default browser automatically. Uses the same data directory as the Electron app — both modes read/write the same files.
 
 **Differences from Electron mode:**
 - Notifications use the browser Notification API (requires permission grant) instead of native OS notifications

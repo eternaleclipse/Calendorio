@@ -6,7 +6,7 @@
  * works in both Electron and browser environments.
  *
  * Usage:
- *   node server.js [--port <n>] [--open] [--help]
+ *   node server.js [--port <n>] [--ip <addr>] [--headless] [--help]
  *
  * ES module.
  */
@@ -38,7 +38,8 @@ if (args.includes('--help') || args.includes('-h')) {
   console.log('');
   console.log('Options:');
   console.log('  --port <n>   Port to listen on (default: 3000, or PORT env var)');
-  console.log('  --open       Open browser after starting');
+  console.log('  --ip <addr>  IP to bind to (default: 127.0.0.1)');
+  console.log('  --headless   Don\'t open the browser on startup');
   console.log('  --help, -h   Show this help message');
   process.exit(0);
 }
@@ -48,7 +49,12 @@ const port = portFlagIdx !== -1 && args[portFlagIdx + 1]
   ? parseInt(args[portFlagIdx + 1], 10)
   : parseInt(process.env.PORT || '3000', 10);
 
-const shouldOpen = args.includes('--open');
+const ipFlagIdx = args.indexOf('--ip');
+const host = ipFlagIdx !== -1 && args[ipFlagIdx + 1]
+  ? args[ipFlagIdx + 1]
+  : '127.0.0.1';
+
+const headless = args.includes('--headless');
 
 // ── Startup (same as preload.js) ─────────────────────────────────────────────
 
@@ -346,13 +352,13 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(port, () => {
-  const url = `http://localhost:${port}`;
+server.listen(port, host, () => {
+  const url = `http://${host}:${port}`;
   console.log(`Calendorio v${APP_VERSION} — browser mode`);
   console.log(`  Server:    ${url}`);
   console.log(`  Data dir:  ${dataDir}`);
 
-  if (shouldOpen) {
+  if (!headless) {
     const cmd = process.platform === 'darwin' ? 'open' : 'xdg-open';
     execFile(cmd, [url], (err) => {
       if (err) console.warn(`Could not open browser: ${err.message}`);

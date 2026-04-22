@@ -1,5 +1,6 @@
 import { getSettings } from '../state.js';
 import { createSegmentedPicker } from './segmented-picker.js';
+import { buildDateSegments } from './date-picker.js';
 
 /**
  * Custom time picker with keyboard navigation.
@@ -20,41 +21,10 @@ export function createTimePicker({ value, id, onChange }) {
   let date = parseValue(value);
   const pad = (n, w) => String(n).padStart(w, '0');
 
-  function daysInMonth(d) {
-    return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  }
-
   const yearMin = getSettings('time_picker_year_min', 2000);
   const yearMax = getSettings('time_picker_year_max', 2099);
-  const fmtOrder = getSettings('date_format_order', 'YYYY/MM/DD');
-  const fmtSep = getSettings('date_format_sep', '/');
 
-  const dateDefs = {
-    YYYY: {
-      width: 4, ctrlStep: 1,
-      get: () => pad(date.getFullYear(), 4),
-      adjust: (d) => date.setFullYear(date.getFullYear() + d),
-      setDigits: (n) => date.setFullYear(Math.max(yearMin, Math.min(yearMax, n))),
-    },
-    MM: {
-      width: 2, ctrlStep: 3,
-      get: () => pad(date.getMonth() + 1, 2),
-      adjust: (d) => date.setMonth(date.getMonth() + d),
-      setDigits: (n) => date.setMonth(Math.max(0, Math.min(11, n - 1))),
-    },
-    DD: {
-      width: 2, ctrlStep: 1,
-      get: () => pad(date.getDate(), 2),
-      adjust: (d) => date.setDate(date.getDate() + d),
-      setDigits: (n) => date.setDate(Math.max(1, Math.min(daysInMonth(date), n))),
-    },
-  };
-
-  const dateParts = fmtOrder.split('/');
-  const dateSegments = dateParts.map((part, i) => ({
-    ...dateDefs[part],
-    sep: i > 0 ? fmtSep : null,
-  }));
+  const { segments: dateSegments } = buildDateSegments(() => date, { yearMin, yearMax });
 
   const segments = [
     ...dateSegments,
@@ -74,7 +44,7 @@ export function createTimePicker({ value, id, onChange }) {
 
   const container = createSegmentedPicker({
     segments,
-    initialFocus: 3, // default focus on hour
+    initialFocus: dateSegments.length, // default focus on hour
     className: 'time-picker',
     id,
     onChange: () => onChange?.(toISOLocal(date)),

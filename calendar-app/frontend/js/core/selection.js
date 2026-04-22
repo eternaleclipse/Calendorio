@@ -237,6 +237,17 @@ function findNowAnchor(sorted, direction) {
 }
 
 /**
+ * Return the event that should be selected on first keypress (no current selection).
+ * When today is in view, anchors near "now"; otherwise returns first or last event.
+ */
+export function getInitialEvent(direction = 'next') {
+  const sorted = getVisibleEventsSorted();
+  if (sorted.length === 0) return null;
+  const anchor = findNowAnchor(sorted, direction);
+  return anchor || (direction === 'next' ? sorted[0] : sorted[sorted.length - 1]);
+}
+
+/**
  * Get visible events sorted by day then start time, with recurring events expanded.
  */
 export function getVisibleEventsSorted() {
@@ -257,7 +268,7 @@ export function getVisibleEventsSorted() {
   return events;
 }
 
-export function selectNextEvent() {
+export function selectNextEvent(opts = {}) {
   const sorted = getVisibleEventsSorted();
   if (sorted.length === 0) return;
 
@@ -266,7 +277,7 @@ export function selectNextEvent() {
 
   if (!currentId) {
     const first = findNowAnchor(sorted, 'next') || sorted[0];
-    selectEvent(first.id, { recurrenceDate: first._recurrenceDate || null });
+    selectEvent(first.id, { ...opts, recurrenceDate: first._recurrenceDate || null });
     return;
   }
 
@@ -284,18 +295,19 @@ export function selectNextEvent() {
   if (idx !== -1 && idx < sorted.length - 1) {
     // Normal case: move to next event in current view
     const next = sorted[idx + 1];
-    selectEvent(next.id, { recurrenceDate: next._recurrenceDate || null });
+    selectEvent(next.id, { ...opts, recurrenceDate: next._recurrenceDate || null });
   } else if (idx === -1) {
     // Still not found — select the first event in view as fallback
     const first = sorted[0];
-    selectEvent(first.id, { recurrenceDate: first._recurrenceDate || null });
-  } else if (getSettings('event_nav_cross_view', true) !== false) {
+    selectEvent(first.id, { ...opts, recurrenceDate: first._recurrenceDate || null });
+  } else if (!(opts.preserveMulti || opts.forceAdd) && getSettings('event_nav_cross_view', true) !== false) {
     // At boundary: jump to the next event beyond the current view
+    // (skip cross-view jump for multi-selection operations)
     jumpToAdjacentEvent('next');
   }
 }
 
-export function selectPrevEvent() {
+export function selectPrevEvent(opts = {}) {
   const sorted = getVisibleEventsSorted();
   if (sorted.length === 0) return;
 
@@ -304,7 +316,7 @@ export function selectPrevEvent() {
 
   if (!currentId) {
     const last = findNowAnchor(sorted, 'prev') || sorted[sorted.length - 1];
-    selectEvent(last.id, { recurrenceDate: last._recurrenceDate || null });
+    selectEvent(last.id, { ...opts, recurrenceDate: last._recurrenceDate || null });
     return;
   }
 
@@ -322,13 +334,14 @@ export function selectPrevEvent() {
   if (idx > 0) {
     // Normal case: move to previous event in current view
     const prev = sorted[idx - 1];
-    selectEvent(prev.id, { recurrenceDate: prev._recurrenceDate || null });
+    selectEvent(prev.id, { ...opts, recurrenceDate: prev._recurrenceDate || null });
   } else if (idx === -1) {
     // Still not found — select the last event in view as fallback
     const last = sorted[sorted.length - 1];
-    selectEvent(last.id, { recurrenceDate: last._recurrenceDate || null });
-  } else if (getSettings('event_nav_cross_view', true) !== false) {
+    selectEvent(last.id, { ...opts, recurrenceDate: last._recurrenceDate || null });
+  } else if (!(opts.preserveMulti || opts.forceAdd) && getSettings('event_nav_cross_view', true) !== false) {
     // At boundary: jump to the previous event before the current view
+    // (skip cross-view jump for multi-selection operations)
     jumpToAdjacentEvent('prev');
   }
 }

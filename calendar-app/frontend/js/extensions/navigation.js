@@ -8,6 +8,12 @@ import { addDays } from '../util/date.js';
 
 function selectFirstEventOnDay(calendar, day) {
   if (calendar.getSettings('auto_select_event_on_nav', true) === false) return;
+  const isToday = day.toDateString() === new Date().toDateString();
+  if (isToday) {
+    const first = calendar.getInitialEvent('next');
+    calendar.selectEvent(first ? first.id : null, { recurrenceDate: first?._recurrenceDate || null });
+    return;
+  }
   const dayStr = day.toDateString();
   const sorted = calendar.getVisibleEventsSorted();
   const first = sorted.find(e => e.start && new Date(e.start).toDateString() === dayStr);
@@ -16,8 +22,7 @@ function selectFirstEventOnDay(calendar, day) {
 
 function selectFirstEventInView(calendar) {
   if (calendar.getSettings('auto_select_event_on_nav', true) === false) return;
-  const sorted = calendar.getVisibleEventsSorted();
-  const first = sorted[0];
+  const first = calendar.getInitialEvent('next');
   calendar.selectEvent(first ? first.id : null, { recurrenceDate: first?._recurrenceDate || null });
 }
 

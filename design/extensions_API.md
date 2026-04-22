@@ -245,11 +245,14 @@ calendar.selectEvents(ids);                                // set multi-selectio
 calendar.selectEvents(ids, { append: true });              // add these IDs to existing multi-selection
 calendar.getSelectedEvent();                               // returns the selected event object or null
 calendar.getVisibleEventsSorted();                         // events in current view, sorted by day then time
-calendar.selectNextEvent();                                // next event; first press anchors to "now" if today is in view
-calendar.selectPrevEvent();                                // previous event; first press anchors to "now" if today is in view
+calendar.selectNextEvent(opts);                            // next event; first press anchors to "now" if today is in view
+calendar.selectPrevEvent(opts);                            // previous event; first press anchors to "now" if today is in view
 calendar.getMultiSelectedIds();                            // Set of multi-selected event IDs
+calendar.getInitialEvent(direction);                       // "now"-anchored event for first keypress ('next' or 'prev')
 calendar.forEachSelected(fn, undoDescription);             // apply async fn(event) to each selected event
 ```
+
+`selectNextEvent` and `selectPrevEvent` accept the same options as `selectEvent` (`preserveMulti`, `forceAdd`, etc.). When `preserveMulti` or `forceAdd` is set, cross-view jumping is suppressed. `getInitialEvent(direction)` returns the event object (or null) without selecting it — useful for view-navigation auto-select.
 
 `forEachSelected` is the standard way to make an operation multi-selection-aware.
 When 2+ events are selected it wraps in an undo group automatically.
@@ -501,14 +504,14 @@ Good examples to learn from — here's what each demonstrates:
 
 | Extension | What it shows |
 |---|---|
-| **navigation** | `registerAction`; `emit('navigate')`; `getVisibleEventsSorted` for auto-selecting first event |
+| **navigation** | `registerAction`; `emit('navigate')`; `getInitialEvent` for now-anchored auto-select |
 | **quick_edit** | `getSelectedEvent`; `updateEvent`; reading settings for configurable step size |
 | **drag** | `view:rendered` hook for lifecycle; `setExclusiveKeyHandler` for Esc-to-cancel; `updateEvent`; grouped event sibling movement |
 | **drag_create** | `view:rendered` lifecycle; pointer event coordination with existing handlers; `suppressNextClick` pattern; `showEventDialog` with overrides; `setExclusiveKeyHandler` for Esc |
 | **context_menu** | `showContextMenu`/`closeContextMenu`; `contextMenu:opening` bus event; DOM container listener; `registerAction` for Menu key |
 | **view_shortcuts** | `emit('viewChange')` to switch views; DOM scroll; zoom via CSS variable + `emit('settings:update')` |
 | **event_ops** | `showEventDialog`; `addEvent`/`deleteEvent`; `getVisibleEventsSorted` for post-delete selection; `openModal` import for copy-to-date dialog |
-| **event_navigation** | `selectNextEvent`/`selectPrevEvent`; `getVisibleEventsSorted` for same-day cycling |
+| **event_navigation** | `selectNextEvent(opts)` with `preserveMulti`/`forceAdd`; `getVisibleEventsSorted` for same-day cycling |
 | **event_toggles** | `updateEvent` for property toggles; capture-phase keydown inside dialogs via `eventToCombo` + `getShortcuts` |
 | **ui_shortcuts** | Component imports (`showShortcutsDialog`, `showSettingsDialog`); `reloadData`; DOM class toggling |
 | **trash** | Sidebar footer widget via DOM; state subscription for reactive count; `restoreEvent`/`restoreCalendar`/`permanentlyDeleteEvent`; NavigableList |

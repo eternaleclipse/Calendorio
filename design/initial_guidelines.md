@@ -488,7 +488,7 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 57. **User extensions directory.** Setting `user_extensions_dir` (default `""`) — path to load additional extensions from. When set, the loader discovers `.js` files in that directory after built-in extensions.
 
-58. **First-press anchors to "now".** When no event is selected and today is visible in the current view, ↓ selects the first event after the current time and ↑ selects the last event before it. When today is not in view, the original first/last behavior applies.
+58. **First-press anchors to "now".** When no event is selected and today is visible in the current view, ↓ selects the first event after the current time and ↑ selects the last event before it. When today is not in view, the original first/last behavior applies. This applies uniformly: Arrow keys, Tab, multi-selection navigation (Alt+Arrow, Alt+Shift+Arrow), and auto-select on view/day navigation all anchor near "now" when today is in view.
 
 ## Not in Scope (Explicitly Deferred)
 

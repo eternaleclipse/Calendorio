@@ -59,20 +59,15 @@ function listExtensions() {
 
   const extensions = getExtensionUrls(dataDir, appDir, userExtDir);
   const isUserEntry = e => e.startsWith('./') || e.startsWith('../') || path.isAbsolute(e);
-  const builtInCount = extensions.filter(x => !isUserEntry(x.entry)).length;
-  const userCount = extensions.length - builtInCount;
+  const builtIn = extensions.filter(x => !isUserEntry(x.entry));
+  const user = extensions.filter(x => isUserEntry(x.entry));
 
-  const counts = [];
-  if (builtInCount) counts.push(`${builtInCount} built-in`);
-  if (userCount) counts.push(`${userCount} user`);
-  console.log(`Extensions (${counts.join(', ') || 'none'})`);
+  console.log(`Built-in (${builtIn.length}):`);
+  for (const { entry } of builtIn) console.log(`  ${entry}`);
 
-  if (!extensions.length) return;
-
-  const maxLen = Math.max(...extensions.map(x => x.entry.length));
-  for (const { entry } of extensions) {
-    const tag = isUserEntry(entry) ? 'user' : 'built-in';
-    console.log(`  ${entry.padEnd(maxLen)}  ${tag}`);
+  if (user.length) {
+    console.log(`\nUser (${user.length}):`);
+    for (const { entry } of user) console.log(`  ${entry}`);
   }
 }
 

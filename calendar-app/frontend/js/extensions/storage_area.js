@@ -55,7 +55,6 @@ export function activate(calendar) {
     await calendar.updateEvent(eventId, {
       extra_data: { ...existing, storage: true, storage_day: 0 },
     });
-    calendar.reloadData();
   }
 
   async function moveToStorageAtTime(eventId, deltaMinutes) {
@@ -78,7 +77,6 @@ export function activate(calendar) {
       duration_minutes: dur,
       extra_data: { ...existing, storage: true, storage_day: 0 },
     });
-    calendar.reloadData();
   }
 
   async function restoreFromStorage(eventId) {
@@ -87,7 +85,6 @@ export function activate(calendar) {
     await calendar.updateEvent(eventId, {
       extra_data: stripStorageFlags(event.extra_data),
     });
-    calendar.reloadData();
   }
 
   async function moveFromStorageToDay(eventId, targetDay, deltaMinutes) {
@@ -109,7 +106,6 @@ export function activate(calendar) {
       duration_minutes: dur,
       extra_data: stripStorageFlags(event.extra_data),
     });
-    calendar.reloadData();
   }
 
   async function clearStorage() {
@@ -183,9 +179,9 @@ export function activate(calendar) {
   const columnContainer = el('div', { class: 'storage-column-container' });
   wrapper.appendChild(columnContainer);
 
-  // Create the storage day column
-  const referenceDate = new Date();
-  referenceDate.setHours(0, 0, 0, 0);
+  // Fixed reference date for rendering — never goes stale across midnight.
+  // Events are always remapped to this date; actual dates live in the data.
+  const referenceDate = new Date(2000, 0, 1);
 
   const storageCol = createDayColumn(referenceDate, {
     onEventClick: (event) => {
@@ -316,14 +312,19 @@ export function activate(calendar) {
     name: 'Move event to/from storage',
     category: 'Storage',
     defaults: ['Ctrl+Shift+s'],
-    handler: () => {
+    handler: async () => {
       const sel = calendar.getSelectedEvent();
       if (!sel) return;
       if (sel.extra_data?.storage) {
-        restoreFromStorage(sel.id);
+        // Restore: use forEachSelected for multi-select support
+        await calendar.forEachSelected(async (event) => {
+          if (event.extra_data?.storage) await restoreFromStorage(event.id);
+        }, 'Restore from storage');
       } else {
         if (!calendar.isRightPanelOpen()) calendar.showRightPanel();
-        moveToStorage(sel.id);
+        await calendar.forEachSelected(async (event) => {
+          if (!event.extra_data?.storage) await moveToStorage(event.id);
+        }, 'Move to storage');
       }
     },
   });
@@ -332,12 +333,13 @@ export function activate(calendar) {
     name: 'Move event to storage',
     category: 'Storage',
     defaults: [],
-    handler: () => {
+    handler: async () => {
       const sel = calendar.getSelectedEvent();
-      if (sel && !sel.extra_data?.storage) {
-        if (!calendar.isRightPanelOpen()) calendar.showRightPanel();
-        moveToStorage(sel.id);
-      }
+      if (!sel || sel.extra_data?.storage) return;
+      if (!calendar.isRightPanelOpen()) calendar.showRightPanel();
+      await calendar.forEachSelected(async (event) => {
+        if (!event.extra_data?.storage) await moveToStorage(event.id);
+      }, 'Move to storage');
     },
   });
 
@@ -345,9 +347,12 @@ export function activate(calendar) {
     name: 'Move event from storage to stored date',
     category: 'Storage',
     defaults: [],
-    handler: () => {
+    handler: async () => {
       const sel = calendar.getSelectedEvent();
-      if (sel?.extra_data?.storage) restoreFromStorage(sel.id);
+      if (!sel?.extra_data?.storage) return;
+      await calendar.forEachSelected(async (event) => {
+        if (event.extra_data?.storage) await restoreFromStorage(event.id);
+      }, 'Restore from storage');
     },
   });
 

@@ -174,8 +174,15 @@ function initDragCreate(calendarContainer, calendar) {
     if (dragState.preview) dragState.preview.remove();
     dragState = null;
 
+    // Detect storage column by data attribute
+    const storageDay = dragState.column.dataset.storageDay;
+    const overrides = { start, duration_minutes: durationMinutes };
+    if (storageDay != null) {
+      overrides.extra_data = { storage: true, storage_day: parseInt(storageDay) || 0 };
+    }
+
     calendar.selectEvent(null);
-    calendar.showEventDialog(null, { start, duration_minutes: durationMinutes }, () => {
+    calendar.showEventDialog(null, overrides, () => {
       calendar.reloadData();
     });
   }
@@ -205,6 +212,7 @@ function initDragCreate(calendarContainer, calendar) {
 
 export function activate(calendar) {
   let handler = null;
+  let rpHandler = null;
 
   calendar.on('view:rendered', ({ viewType, container }) => {
     if (handler) handler.destroy();
@@ -214,5 +222,13 @@ export function activate(calendar) {
     if (viewType === 'month') return;
 
     handler = initDragCreate(container, calendar);
+
+    // Also enable drag-create in the right panel (storage area)
+    if (rpHandler) rpHandler.destroy();
+    rpHandler = null;
+    const rightPanel = document.getElementById('right-panel');
+    if (rightPanel?.querySelector('.day-column')) {
+      rpHandler = initDragCreate(rightPanel, calendar);
+    }
   });
 }

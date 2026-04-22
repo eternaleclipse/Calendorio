@@ -227,16 +227,22 @@ export function activate(calendar) {
       start.setHours(0, 0, 0, 0);
       start.setMinutes(minutes);
 
+      // Detect storage column by data attribute
+      const storageDay = column.dataset.storageDay;
+      const storageExtra = storageDay != null
+        ? { extra_data: { storage: true, storage_day: parseInt(storageDay) || 0 } }
+        : {};
+
       const menuItems = [
         { label: 'New event here', action: () => {
-          calendar.showEventDialog(null, { start }, () => calendar.reloadData());
+          calendar.showEventDialog(null, { start, ...storageExtra }, () => calendar.reloadData());
         }},
         { label: 'New all-day event', action: () => {
           const adStart = new Date(day);
           adStart.setHours(0, 0, 0, 0);
           const adEnd = new Date(adStart);
           adEnd.setHours(23, 59, 59, 999);
-          calendar.showEventDialog(null, { start: adStart, end: adEnd, all_day: true }, () => calendar.reloadData());
+          calendar.showEventDialog(null, { start: adStart, end: adEnd, all_day: true, ...storageExtra }, () => calendar.reloadData());
         }},
       ];
       appendSlotExtensionItems(menuItems, { day, start });

@@ -306,7 +306,7 @@ Select, create, and modify events without the dialog.
 | `Ctrl+Shift+→` | Move event forward by period (week or view unit, configurable) |
 
 - (technical note: pressing ↓/j on the last event in the current view auto-jumps to the next event — the view navigates to that event's day/week/month. Same for ↑/k on the first event.)
-  - This behavior can be toggled in Settings, under "Event navigation jumps across views".
+  - This behavior is controlled by "At view boundary" in Settings: jump to next/previous period (default), stop, or wrap to the other end of the current view.
 - When no event is selected and today is in the current view, the first keypress lands near "now" — ↓ anchors to the first event after the current time and ↑ to the last event before it. This applies to all navigation: Arrow keys, Tab, multi-selection (Alt+Arrow), and auto-select on day/view navigation.
 
 *Step size*: Configurable in Settings (default 15 minutes)

@@ -300,10 +300,14 @@ export function selectNextEvent(opts = {}) {
     // Still not found — select the first event in view as fallback
     const first = sorted[0];
     selectEvent(first.id, { ...opts, recurrenceDate: first._recurrenceDate || null });
-  } else if (!(opts.preserveMulti || opts.forceAdd) && getSettings('event_nav_cross_view', true) !== false) {
-    // At boundary: jump to the next event beyond the current view
-    // (skip cross-view jump for multi-selection operations)
-    jumpToAdjacentEvent('next');
+  } else if (!(opts.preserveMulti || opts.forceAdd)) {
+    const mode = getSettings('event_nav_boundary_mode', 'jump');
+    if (mode === 'jump') {
+      jumpToAdjacentEvent('next');
+    } else if (mode === 'wrap') {
+      const first = sorted[0];
+      selectEvent(first.id, { ...opts, recurrenceDate: first._recurrenceDate || null });
+    }
   }
 }
 
@@ -339,10 +343,14 @@ export function selectPrevEvent(opts = {}) {
     // Still not found — select the last event in view as fallback
     const last = sorted[sorted.length - 1];
     selectEvent(last.id, { ...opts, recurrenceDate: last._recurrenceDate || null });
-  } else if (!(opts.preserveMulti || opts.forceAdd) && getSettings('event_nav_cross_view', true) !== false) {
-    // At boundary: jump to the previous event before the current view
-    // (skip cross-view jump for multi-selection operations)
-    jumpToAdjacentEvent('prev');
+  } else if (!(opts.preserveMulti || opts.forceAdd)) {
+    const mode = getSettings('event_nav_boundary_mode', 'jump');
+    if (mode === 'jump') {
+      jumpToAdjacentEvent('prev');
+    } else if (mode === 'wrap') {
+      const last = sorted[sorted.length - 1];
+      selectEvent(last.id, { ...opts, recurrenceDate: last._recurrenceDate || null });
+    }
   }
 }
 

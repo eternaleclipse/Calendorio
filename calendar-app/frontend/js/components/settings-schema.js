@@ -57,7 +57,12 @@ export const SETTINGS_SCHEMA = {
           { value: 'END_DURATION', label: 'End + Duration' },
         ] },
       { key: 'confirm_delete', label: 'Confirm before deleting events', type: 'checkbox' },
-      { key: 'event_nav_cross_view', label: 'Event navigation jumps across views', type: 'checkbox' },
+      { key: 'event_nav_boundary_mode', label: 'At view boundary (↓ on last / ↑ on first event)', type: 'select',
+        options: [
+          { value: 'jump', label: 'Jump to next/previous view period' },
+          { value: 'stop', label: 'Stop (do nothing)' },
+          { value: 'wrap', label: 'Wrap to first/last event in current view' },
+        ] },
       { key: 'auto_select_event_on_nav', label: 'Auto-select first event on day/week navigation', type: 'checkbox' },
       { key: 'tab_wraps_in_day', label: 'Tab wraps around events in the same day', type: 'checkbox' },
       { key: 'menu_wrap_navigation', label: 'Wrap around in menus (arrow keys cycle top \u2194 bottom)', type: 'checkbox' },

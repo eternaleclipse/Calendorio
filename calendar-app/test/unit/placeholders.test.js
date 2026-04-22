@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { expandPlaceholders } from '../frontend/js/util/placeholders.js';
+import { expandPlaceholders } from '../../frontend/js/util/placeholders.js';
 
 describe('expandPlaceholders', () => {
   // Wednesday, 2026-04-15

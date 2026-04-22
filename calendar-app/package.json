@@ -8,10 +8,20 @@
     "start": "electron .",
     "serve": "node server.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:unit": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "npx playwright test",
+    "test:e2e:gui": "CALENDORIO_E2E_GUI=1 npx playwright test",
+    "test:browser": "node test/e2e/browser/run.js",
+    "test:browser:gui": "CALENDORIO_E2E_GUI=1 node test/e2e/browser/run.js",
+    "test:all": "vitest run && npx playwright test && node test/e2e/browser/run.js"
   },
   "devDependencies": {
+    "@playwright/test": "^1.59.1",
     "electron": "^35.0.0",
+    "geckodriver": "^4.5.1",
+    "jsdom": "^29.0.2",
+    "selenium-webdriver": "^4.43.0",
     "vitest": "^3.1.0"
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { layoutOverlapping } from '../frontend/js/util/overlap.js';
+import { layoutOverlapping } from '../../frontend/js/util/overlap.js';
 
 function makeEvent(id, startHour, startMin, endHour, endMin) {
   return {

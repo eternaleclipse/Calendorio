@@ -1,10 +1,14 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  registerAction, getCollisions, normalizeCombo,
-} from '../frontend/js/keyboard.js';
+  registerAction, getCollisions, normalizeCombo, init,
+} from '../../frontend/js/keyboard.js';
 
 // keyboard.js registers actions in a module-level Map.
 // Each test file gets a fresh module instance via vitest isolation.
+// init() must be called to build the comboToActions lookup that
+// getCollisions() reads from. It also sets initialized=true so that
+// subsequent registerAction calls trigger a lookup rebuild.
 
 describe('normalizeCombo', () => {
   it('lowercases single-char keys', () => {
@@ -24,6 +28,7 @@ describe('getCollisions', () => {
   it('returns empty when no collisions', () => {
     registerAction('test.a', { name: 'A', category: 'Test', defaults: ['Ctrl+a'], handler: () => {} });
     registerAction('test.b', { name: 'B', category: 'Test', defaults: ['Ctrl+b'], handler: () => {} });
+    init({});
     expect(getCollisions()).toEqual([]);
   });
 

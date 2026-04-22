@@ -5,7 +5,7 @@
  * - User overrides are loaded from settings and stored as { actionId: [combo, ...] }.
  * - Multiple combos can be assigned to one action (append, not replace).
  * - A combo is a string like "t", "Ctrl+a", "Shift+ArrowDown", "Meta+k".
- *   Note: Ctrl and Meta are treated as distinct modifiers (Mac ⌘ vs PC Ctrl).
+ *   Note: Ctrl and Meta are treated as distinct modifiers.
  * - Capture mode: for the shortcuts dialog, captures the next keypress as a combo string.
  * - Collision detection: getCollisions() returns combos mapped to 2+ actions.
  * - Shortcut undo: undoShortcutChange() reverses the last add/remove/reset operation.
@@ -99,7 +99,7 @@ function rebuildLookup() {
 
 /**
  * Convert a KeyboardEvent to a combo string.
- * Ctrl and Meta are kept separate so Mac ⌘ and PC Ctrl can be bound independently.
+ * Ctrl and Meta are kept separate so they can be bound independently.
  * Returns null for bare modifier presses.
  * Single-character keys are lowercased so combos are case-insensitive.
  */

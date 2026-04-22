@@ -14,7 +14,7 @@ export function isNarrowScreen() {
 }
 
 /**
- * Returns the platform string ('linux', 'darwin', 'win32', 'android', 'unknown').
+ * Returns the platform string ('linux', 'win32', 'android', 'unknown').
  * Reads from the Electron preload bridge; falls back to 'unknown'.
  */
 export function getPlatform() {

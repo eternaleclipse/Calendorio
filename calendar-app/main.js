@@ -29,9 +29,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'frontend', 'index.html'));
 
   // Remove default "Edit > Select All" and other unwanted menu items
-  if (process.platform !== 'darwin') {
-    Menu.setApplicationMenu(null);
-  }
+  Menu.setApplicationMenu(null);
 }
 
 app.whenReady().then(createWindow);

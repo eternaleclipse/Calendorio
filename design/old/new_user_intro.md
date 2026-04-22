@@ -290,7 +290,7 @@ Supports formats:
 - Mobile gestures for event operations (click-and-hold for multi-select)
 
 ### Platform-Specific
-- Desktop notifications (Linux: `notify-send`, macOS/Windows: native)
+- Desktop notifications (Linux: `notify-send`, Windows: native)
 - Android: native notification integration via Capacitor
 
 ---

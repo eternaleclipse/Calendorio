@@ -138,7 +138,7 @@ Replace all inline constants with imports from `calendar-app/consts.js`:
 
 ### 4d. Expose platform + watched file list
 ```js
-storageBackend.getPlatform = () => process.platform;   // 'linux', 'darwin', 'win32', ...
+storageBackend.getPlatform = () => process.platform;   // 'linux', 'win32', ...
 storageBackend.startWatching = () => startWatching();
 storageBackend.getWatchedFiles = () => DATA_FILES_TO_WATCH; // from consts
 ```

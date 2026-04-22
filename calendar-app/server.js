@@ -388,7 +388,7 @@ server.listen(port, host, () => {
   console.log(`  Data dir:  ${dataDir}`);
 
   if (!headless) {
-    const cmd = process.platform === 'darwin' ? 'open' : 'xdg-open';
+    const cmd = process.platform === 'win32' ? 'start' : 'xdg-open';
     execFile(cmd, [url], (err) => {
       if (err) console.warn(`Could not open browser: ${err.message}`);
     });

@@ -253,7 +253,7 @@ Save current view state (view type, visible calendars, scroll position) and swit
 - Mobile gestures for event operations (click-and-hold for multi-select)
 
 ### Platform-Specific
-- Desktop notifications (Linux: `notify-send`, macOS/Windows: native)
+- Desktop notifications (Linux: `notify-send`, Windows: native)
 - Android: native notification integration via Capacitor
 
 ---

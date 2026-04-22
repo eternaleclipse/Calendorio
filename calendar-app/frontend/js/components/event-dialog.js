@@ -11,6 +11,7 @@ import { get, getSettings, resolveCalendarDuration } from '../state.js';
 import { deleteEvent, addEvent, updateEvent } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { selectEvent } from '../core/selection.js';
+import { getShortcuts, formatCombo } from '../keyboard.js';
 
 /**
  * Show the event create/edit dialog.
@@ -51,31 +52,21 @@ export function showEventDialog(event, defaults = {}, onDone) {
     });
   }
 
-  // ── Title input ──
-  body.appendChild(el('div', { class: 'form-group' }, [
+  // ── Build all field sections ──
+  // The fieldOrder array near the end controls the visual order of fields.
+  // To reorder the dialog in the future, just rearrange entries there.
+
+  // 1. Title
+  const titleGroup = el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Title' }),
     el('input', { type: 'text', id: 'evt-title', value: formData.title, placeholder: 'Event title', dir: 'auto' }),
-  ]));
+  ]);
 
-  // ── All-day toggle ──
-  body.appendChild(buildCheckbox('evt-allday', 'All-day event', formData.all_day));
+  // 2. Time fields (start/end/duration based on defined-by)
+  const timeRow = el('div', { class: 'form-row', id: 'evt-time-row' });
+  buildTimeFields(timeRow, formData.defined_by, formData, isNew ? formData._touched : null);
 
-  // ── Show-in-all-day-area toggle (for multi-day or non-standard timed events) ──
-  const inAlldayRowCheck = buildCheckbox('evt-in-allday-row', 'Show in all-day area', formData.in_allday_row);
-  body.appendChild(inAlldayRowCheck);
-
-  // ── Break event toggle ──
-  const breakCheck = buildCheckbox('evt-break', 'Break event', formData.is_break);
-  breakCheck.appendChild(el('span', {
-    style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginLeft: '6px' },
-    textContent: '(splits overlapping duration-defined events)',
-  }));
-  body.appendChild(breakCheck);
-
-  // ── Recurrence ──
-  body.appendChild(buildRecurrenceUI(formData));
-
-  // ── 2-of-3 radio selector ──
+  // 3. Defined-by radio selector
   const radioGroup = el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Define by' }),
     el('div', { class: 'radio-group' }, [
@@ -84,53 +75,37 @@ export function showEventDialog(event, defaults = {}, onDone) {
       makeRadio('defined-by', 'end-duration', 'End + Duration', formData.defined_by.includes('end') && formData.defined_by.includes('duration')),
     ]),
   ]);
-  body.appendChild(radioGroup);
 
-  // ── Time inputs ──
-  const timeRow = el('div', { class: 'form-row', id: 'evt-time-row' });
-  buildTimeFields(timeRow, formData.defined_by, formData, isNew ? formData._touched : null);
-  body.appendChild(timeRow);
+  // 4. Description
+  const descGroup = el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Description' }),
+    el('textarea', { id: 'evt-desc', placeholder: 'Notes...', textContent: formData.description, dir: 'auto' }),
+  ]);
 
-  // Wire radio changes — also mark time as touched
-  for (const radio of modal.querySelectorAll('input[name="defined-by"]')) {
-    radio.addEventListener('change', () => {
-      if (isNew) formData._touched?.add('time');
-      syncFormDataFromInputs(modal, formData);
-      buildTimeFields(timeRow, getDefinedBy(modal), formData, isNew ? formData._touched : null);
-    });
-  }
+  // 5. Extension-injected fields (location, web link, reminders) insert after
+  //    #evt-desc via eventDialog:opened — no code needed here.
 
-  // Wire all-day toggle to show/hide time fields
-  const allDayCheckbox = modal.querySelector('#evt-allday');
-  function updateAllDayVisibility() {
-    const isAllDay = allDayCheckbox.checked;
-    radioGroup.style.display = isAllDay ? 'none' : '';
-    timeRow.style.display = isAllDay ? 'none' : '';
-    inAlldayRowCheck.style.display = isAllDay ? 'none' : '';
-    breakCheck.style.display = isAllDay ? 'none' : '';
-  }
-  allDayCheckbox.addEventListener('change', updateAllDayVisibility);
-  updateAllDayVisibility(); // Apply initial state
+  // 6. Toggle fields with shortcut hints
+  const { group: togglesGroup, inAlldayRowCheck, breakCheck } = buildTogglesSection(formData);
 
-  // ── Calendar selector ──
+  // 7. Calendar selector
+  let calendarGroup = null;
   if (calendars.length > 0) {
-    const calendarSelect = el('div', { class: 'form-group' }, [
+    calendarGroup = el('div', { class: 'form-group' }, [
       el('label', { textContent: 'Calendar' }),
       el('select', { id: 'evt-calendar' },
         calendars.map(c => el('option', { value: c.id, textContent: c.path || c.name }))
       ),
     ]);
-    calendarSelect.querySelector('select').value = formData.calendar_id || LOCAL_CALENDAR_ID;
-    body.appendChild(calendarSelect);
+    calendarGroup.querySelector('select').value = formData.calendar_id || LOCAL_CALENDAR_ID;
   }
 
-  // ── Color picker ──
+  // 8. Color picker
   let currentCalendar = calendars.find(c => c.id === formData.calendar_id);
   const colorFormGroup = el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Color' }),
   ]);
   function rebuildColorPicker() {
-    // Remove old picker, keep the <label>
     const oldPicker = colorFormGroup.querySelector('.color-picker');
     if (oldPicker) oldPicker.remove();
     colorFormGroup.appendChild(createColorPicker({
@@ -144,9 +119,69 @@ export function showEventDialog(event, defaults = {}, onDone) {
     }));
   }
   rebuildColorPicker();
-  body.appendChild(colorFormGroup);
 
-  // ── Calendar change → update inheritable defaults ──
+  // 9. Recurrence
+  const recurrenceGroup = buildRecurrenceUI(formData);
+
+  // 10. Timezone (shown/hidden per setting)
+  const showTz = getSettings('show_timezone_selector', false);
+  const tzSection = el('div', { class: 'form-group', id: 'evt-tz-section' });
+  if (showTz) {
+    tzSection.appendChild(el('label', { textContent: 'Timezone' }));
+    const tzRow = el('div', { class: 'form-row' });
+    tzRow.appendChild(el('div', { class: 'form-group' }, [
+      el('label', { textContent: 'Start', style: { fontSize: 'var(--font-size-sm)' } }),
+      buildTimezoneSelect('evt-start-tz', formData.start_tz),
+    ]));
+    tzRow.appendChild(el('div', { class: 'form-group' }, [
+      el('label', { textContent: 'End', style: { fontSize: 'var(--font-size-sm)' } }),
+      buildTimezoneSelect('evt-end-tz', formData.end_tz),
+    ]));
+    tzSection.appendChild(tzRow);
+  }
+
+  // ── Append fields in order ──
+  // To reorder the dialog, rearrange entries in this array.
+  // Note: extensions insert after #evt-desc, so fields after descGroup get
+  // pushed down by extension-injected content (location, web link, reminders).
+  const fieldOrder = [
+    titleGroup,                    // 1. Title
+    timeRow,                       // 2. Start / End / Duration
+    radioGroup,                    // 3. Defined-by selector
+    descGroup,                     // 4. Description (extensions insert after this)
+    togglesGroup,                  // 6. Toggle fields
+    calendarGroup,                 // 7. Calendar
+    colorFormGroup,                // 8. Color
+    recurrenceGroup,               // 9. Recurrence
+    showTz ? tzSection : null,     // 10. Timezone
+  ];
+  for (const field of fieldOrder) if (field) body.appendChild(field);
+
+  // ── Wire event handlers ──
+
+  // Radio changes → rebuild time fields
+  for (const radio of modal.querySelectorAll('input[name="defined-by"]')) {
+    radio.addEventListener('change', () => {
+      if (isNew) formData._touched?.add('time');
+      syncFormDataFromInputs(modal, formData);
+      buildTimeFields(timeRow, getDefinedBy(modal), formData, isNew ? formData._touched : null);
+    });
+  }
+
+  // All-day toggle → show/hide time-related fields
+  const allDayCheckbox = modal.querySelector('#evt-allday');
+  function updateAllDayVisibility() {
+    const isAllDay = allDayCheckbox.checked;
+    timeRow.style.display = isAllDay ? 'none' : '';
+    radioGroup.style.display = isAllDay ? 'none' : '';
+    inAlldayRowCheck.style.display = isAllDay ? 'none' : '';
+    breakCheck.style.display = isAllDay ? 'none' : '';
+    if (showTz) tzSection.style.display = isAllDay ? 'none' : '';
+  }
+  allDayCheckbox.addEventListener('change', updateAllDayVisibility);
+  updateAllDayVisibility();
+
+  // Calendar change → update inheritable defaults
   if (isNew) {
     const calendarSelectEl = modal.querySelector('#evt-calendar');
     calendarSelectEl?.addEventListener('change', () => {
@@ -154,41 +189,27 @@ export function showEventDialog(event, defaults = {}, onDone) {
       formData.calendar_id = newCalendarId;
       currentCalendar = calendars.find(c => c.id === newCalendarId);
 
-      // Color: reset to inherit unless user explicitly chose one
       if (!formData._touched?.has('color')) {
         formData.color = null;
         rebuildColorPicker();
       }
 
-      // Duration: update unless user manually edited time fields
       if (!formData._touched?.has('time') && !formData._touched?.has('duration')) {
         const newDur = resolveCalendarDuration(newCalendarId);
         formData.duration_minutes = newDur;
-        // Recompute end from start + new duration
         if (formData.start) {
           formData.end = toLocalISO(new Date(new Date(formData.start).getTime() + newDur * 60000));
         }
-        // Rebuild time fields to reflect new values
         syncFormDataFromInputs(modal, formData);
         buildTimeFields(timeRow, getDefinedBy(modal), formData);
       }
 
-      // Reminders: reset to inherit unless user explicitly set them
       if (!formData._touched?.has('reminders')) {
         formData.reminders = null;
         bus.emit('eventDialog:calendarChanged', { modal, formData, calendarId: newCalendarId });
       }
     });
   }
-
-  // ── Description ──
-  body.appendChild(el('div', { class: 'form-group' }, [
-    el('label', { textContent: 'Description' }),
-    el('textarea', { id: 'evt-desc', placeholder: 'Notes...', textContent: formData.description, dir: 'auto' }),
-  ]));
-
-  // ── Modifiers ──
-  body.appendChild(buildModifiersSection(formData));
 
   // ── Actions ──
   modal.appendChild(buildActions(isNew, event, modal, formData, close, onDone));
@@ -197,7 +218,6 @@ export function showEventDialog(event, defaults = {}, onDone) {
   requestAnimationFrame(() => modal.querySelector('#evt-title')?.focus());
 
   // ── Change detection ──
-  // Sync first so the initial snapshot uses the same code path as hasChanges()
   syncFormDataFromInputs(modal, formData);
   const initialSnapshot = snapshotForm(modal, formData);
 
@@ -301,6 +321,44 @@ function buildCheckbox(id, label, checked) {
   return row;
 }
 
+function buildCheckboxWithHint(id, label, checked, actionId) {
+  const row = buildCheckbox(id, label, checked);
+  if (actionId) {
+    const shortcuts = getShortcuts(actionId);
+    if (shortcuts.length > 0) {
+      row.appendChild(el('span', {
+        style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginLeft: '6px', opacity: '0.6' },
+        textContent: shortcuts.map(formatCombo).join(', '),
+      }));
+    }
+  }
+  return row;
+}
+
+function buildTogglesSection(formData) {
+  const group = el('div', {
+    class: 'form-group',
+    style: { borderTop: '1px solid var(--color-border)', paddingTop: '12px', marginTop: '8px' },
+  });
+
+  group.appendChild(buildCheckboxWithHint('evt-allday', 'All-day event', formData.all_day, 'event.toggle-allday'));
+
+  const inAlldayRowCheck = buildCheckbox('evt-in-allday-row', 'Show in all-day area', formData.in_allday_row);
+  group.appendChild(inAlldayRowCheck);
+
+  const breakCheck = buildCheckboxWithHint('evt-break', 'Break event', formData.is_break, 'event.toggle-break');
+  breakCheck.appendChild(el('span', {
+    style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginLeft: '6px' },
+    textContent: '(splits overlapping duration-defined events)',
+  }));
+  group.appendChild(breakCheck);
+
+  group.appendChild(buildCheckboxWithHint('evt-uncertain', 'Uncertain / Maybe', formData.uncertain, 'event.toggle-uncertain'));
+  group.appendChild(buildCheckboxWithHint('evt-background', 'Background / Theme', formData.background, 'event.toggle-background'));
+
+  return { group, inAlldayRowCheck, breakCheck };
+}
+
 function buildTimezoneSelect(id, currentValue) {
   const offsetMins = -new Date().getTimezoneOffset();
   const sign = offsetMins >= 0 ? '+' : '-';
@@ -324,7 +382,6 @@ function buildTimezoneSelect(id, currentValue) {
 
 function buildTimeFields(container, db, formData, touched) {
   clearChildren(container);
-  const showTz = getSettings('show_timezone_selector', false);
   if (db.includes('start')) {
     const startPicker = createTimePicker({
       value: formData.start,
@@ -333,7 +390,6 @@ function buildTimeFields(container, db, formData, touched) {
     });
     const group = el('div', { class: 'form-group' }, [el('label', { textContent: 'Start' })]);
     group.appendChild(startPicker);
-    if (showTz) group.appendChild(buildTimezoneSelect('evt-start-tz', formData.start_tz));
     container.appendChild(group);
   }
   if (db.includes('end')) {
@@ -344,7 +400,6 @@ function buildTimeFields(container, db, formData, touched) {
     });
     const group = el('div', { class: 'form-group' }, [el('label', { textContent: 'End' })]);
     group.appendChild(endPicker);
-    if (showTz) group.appendChild(buildTimezoneSelect('evt-end-tz', formData.end_tz));
     container.appendChild(group);
   }
   if (db.includes('duration')) {
@@ -394,26 +449,6 @@ function buildTimeFields(container, db, formData, touched) {
   }
 }
 
-function buildModifiersSection(formData) {
-  const group = el('div', { class: 'form-group', style: { borderTop: '1px solid var(--color-border)', paddingTop: '12px', marginTop: '8px' } });
-  group.appendChild(el('label', { textContent: 'Modifiers', style: { marginBottom: '8px' } }));
-
-  const uncertainCheck = buildCheckbox('evt-uncertain', 'Uncertain / Maybe', formData.uncertain);
-  uncertainCheck.appendChild(el('span', {
-    style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginLeft: '6px' },
-    textContent: '(wobbly edges)',
-  }));
-  group.appendChild(uncertainCheck);
-
-  const bgCheck = buildCheckbox('evt-background', 'Background / Theme', formData.background);
-  bgCheck.appendChild(el('span', {
-    style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginLeft: '6px' },
-    textContent: '(transparent overlay)',
-  }));
-  group.appendChild(bgCheck);
-
-  return group;
-}
 
 function buildActions(isNew, event, modal, formData, close, onDone) {
   const actions = el('div', { class: 'modal-actions' });

@@ -4,7 +4,7 @@ import { createSegmentedPicker } from './segmented-picker.js';
 /**
  * Custom time picker with keyboard navigation.
  *
- * Segments: [year]-[month]-[day] [hour]:[minute]
+ * Segments: date (ordered by date_format_order setting) [hour]:[minute]
  * Arrow up/down: adjust focused segment by 1
  * Shift+up/down: adjust by 5
  * Ctrl+up/down: adjust by 15 (minutes) or 3 (months/hours)
@@ -26,26 +26,38 @@ export function createTimePicker({ value, id, onChange }) {
 
   const yearMin = getSettings('time_picker_year_min', 2000);
   const yearMax = getSettings('time_picker_year_max', 2099);
+  const fmtOrder = getSettings('date_format_order', 'YYYY/MM/DD');
+  const fmtSep = getSettings('date_format_sep', '/');
 
-  const segments = [
-    {
-      width: 4, sep: null, ctrlStep: 1,
+  const dateDefs = {
+    YYYY: {
+      width: 4, ctrlStep: 1,
       get: () => pad(date.getFullYear(), 4),
       adjust: (d) => date.setFullYear(date.getFullYear() + d),
       setDigits: (n) => date.setFullYear(Math.max(yearMin, Math.min(yearMax, n))),
     },
-    {
-      width: 2, sep: '-', ctrlStep: 3,
+    MM: {
+      width: 2, ctrlStep: 3,
       get: () => pad(date.getMonth() + 1, 2),
       adjust: (d) => date.setMonth(date.getMonth() + d),
       setDigits: (n) => date.setMonth(Math.max(0, Math.min(11, n - 1))),
     },
-    {
-      width: 2, sep: '-', ctrlStep: 1,
+    DD: {
+      width: 2, ctrlStep: 1,
       get: () => pad(date.getDate(), 2),
       adjust: (d) => date.setDate(date.getDate() + d),
       setDigits: (n) => date.setDate(Math.max(1, Math.min(daysInMonth(date), n))),
     },
+  };
+
+  const dateParts = fmtOrder.split('/');
+  const dateSegments = dateParts.map((part, i) => ({
+    ...dateDefs[part],
+    sep: i > 0 ? fmtSep : null,
+  }));
+
+  const segments = [
+    ...dateSegments,
     {
       width: 2, sep: ' ', ctrlStep: 3,
       get: () => pad(date.getHours(), 2),

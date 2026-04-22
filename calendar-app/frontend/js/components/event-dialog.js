@@ -576,7 +576,7 @@ function syncRecurrenceFromInputs(modal, formData) {
   if (rec.end_type === 'count') {
     rec.end_count = parseInt(modal.querySelector('#evt-recur-count')?.value) || 10;
   } else if (rec.end_type === 'date') {
-    rec.end_date = modal.querySelector('#evt-recur-end-date')?.value || null;
+    rec.end_date = modal.querySelector('#evt-recur-end-date')?.getValue?.() || null;
   }
 
   // Preserve starting_index for forked recurrences (editable when shown)

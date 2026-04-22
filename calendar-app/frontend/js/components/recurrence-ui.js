@@ -5,6 +5,7 @@
  */
 
 import { el, clearChildren } from '../util/dom.js';
+import { createDatePicker } from './date-picker.js';
 
 /**
  * Build the recurrence section of the event dialog.
@@ -125,13 +126,10 @@ function buildEndDetail(endDetailBox, endSelect, rule) {
       }),
     ]));
   } else if (endType === 'date') {
+    const endDateVal = rule.end_date ? new Date(rule.end_date + 'T00:00:00') : new Date();
     endDetailBox.appendChild(el('div', { class: 'recurrence-row' }, [
       el('span', { textContent: 'End date: ' }),
-      el('input', {
-        type: 'date', id: 'evt-recur-end-date',
-        value: rule.end_date || '',
-        style: { width: '160px' },
-      }),
+      createDatePicker({ value: endDateVal, id: 'evt-recur-end-date', onChange: () => {} }),
     ]));
   }
 }

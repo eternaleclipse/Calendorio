@@ -1,5 +1,6 @@
 import { getSettings } from '../state.js';
 import { createSegmentedPicker } from './segmented-picker.js';
+import { toDateISO } from '../util/date.js';
 
 /**
  * Segmented date picker with keyboard navigation.
@@ -67,5 +68,6 @@ export function createDatePicker({ value, id, onChange }) {
   });
 
   container.getDate = () => new Date(date);
+  container.getValue = () => toDateISO(date);
   return container;
 }

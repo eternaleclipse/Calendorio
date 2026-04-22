@@ -13,6 +13,9 @@ import { saveSettings } from '../storage.js';
 import { getLoadedExtensions, getRegisteredExtensionSettings } from '../core/extensions.js';
 import { setLevel } from '../util/logger.js';
 import { SETTINGS_SCHEMA } from './settings-schema.js';
+import { INITIAL_DATA } from '../consts.js';
+
+const SETTING_DEFAULTS = INITIAL_DATA.settings();
 
 // ── Generic renderer ────────────────────────────────────────────────────────
 
@@ -51,7 +54,7 @@ function renderField(field, value) {
       inputEl = el('input', numAttrs);
       getValue = () => {
         const raw = parseInt(inputEl.value);
-        const def = value ?? 0;
+        const def = value ?? SETTING_DEFAULTS[field.key] ?? field.default ?? 0;
         const v = isNaN(raw) ? def : raw;
         const lo = field.min ?? -Infinity;
         const hi = field.max ?? Infinity;

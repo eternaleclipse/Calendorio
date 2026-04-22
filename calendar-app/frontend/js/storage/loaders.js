@@ -3,7 +3,7 @@
  * Private to the storage layer — not exported from storage.js.
  */
 
-import { DATA_FILES, DATA_VERSION } from '../consts.js';
+import { DATA_FILES, DATA_VERSION, INITIAL_DATA } from '../consts.js';
 
 const backend = window.storageBackend;
 
@@ -42,8 +42,9 @@ export function loadCalendars() {
 }
 
 export function loadSettings() {
-  const { version, ...settings } = readJSON(DATA_FILES.settings);
-  return settings;
+  const { version, ...stored } = readJSON(DATA_FILES.settings);
+  const { version: _, ...defaults } = INITIAL_DATA.settings();
+  return { ...defaults, ...stored };
 }
 
 export function loadDeletedEvents() {

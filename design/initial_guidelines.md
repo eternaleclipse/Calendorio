@@ -349,6 +349,8 @@ Most user-facing features are already implemented as extensions. The core only h
 
 **Auto-discovery.** Built-in extensions are auto-discovered from `frontend/js/extensions/`. Adding a new `.js` file is enough — no list to update. Load order is controlled by `EXTENSION_LOAD_ORDER` in `utils/consts.js`; only extensions that genuinely need to load early are listed (currently just `undo`). Everything else loads at default priority, sorted alphabetically.
 
+**CLI diagnostic.** `--list-extensions` prints every extension that would load (built-in and user) in resolved dependency order, then exits.
+
 **Future: extension groups.** Once extension dependencies are implemented, a `core` meta-extension (no code, only dependencies) can ensure essential extensions always load together. A separate `base` group would cover optional features like templates or reminders.
 
 **Future: unified menu interface.** Multiple components (command palette, context menu, shortcuts dialog, trash dialog) independently implement keyboard-navigable lists (↑↓/Enter/Esc). A future session will extract a shared "navigable list" component as the common kernel, while preserving each consumer's unique behavior (fuzzy search, positioning, scope toggles, etc.).

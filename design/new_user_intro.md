@@ -489,3 +489,15 @@ Save and restore view state (view type, visible calendars, scroll position). Swi
 ## RTL (Right-to-Left) Support
 - Auto-detects language based on first character
 - Per-element RTL/LTR (Hebrew title, English description each render correctly)
+
+---
+
+## CLI Usage
+
+```
+calendorio --help              # Show available flags
+calendorio --list-files        # List paths to all data files (aligned output)
+calendorio --list-extensions   # Show extensions in load order (built-in + user)
+```
+
+The config supports `~` expansion in paths (`data_dir`, `user_extensions_dir`).

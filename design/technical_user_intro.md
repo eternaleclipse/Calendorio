@@ -165,8 +165,9 @@ Errors and crashes are always logged regardless of level (unless Off).
 ## 🔧 CLI Usage
 
 ```
-calendorio --help          # Show available flags
-calendorio --list-files    # List paths to all data files (aligned output)
+calendorio --help              # Show available flags
+calendorio --list-files        # List paths to all data files (aligned output)
+calendorio --list-extensions   # Show extensions in load order (built-in + user)
 ```
 
 The config supports `~` expansion in paths (`data_dir`, `user_extensions_dir`).

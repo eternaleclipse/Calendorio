@@ -427,6 +427,8 @@ This means: "load me after context_menu and undo." Missing deps log a warning; c
 
 **User extensions** — discovered from the `user_extensions_dir` setting (default: `<data_dir>/../extensions/`, i.e. `~/.calendorio/extensions/`). Any `.js` files there are loaded after all built-ins. Paths in `extensions.json` (`./relative.js` or `/absolute/path.js`) also work.
 
+**CLI diagnostic** — `calendorio --list-extensions` prints every extension that would load (built-in and user) in resolved order, then exits. Useful for verifying dependency resolution and user extension discovery.
+
 **Error handling** — each extension gets a fresh API object. If `activate()` throws, the error shows as a toast; other extensions keep loading.
 
 ---

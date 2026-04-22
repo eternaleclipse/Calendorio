@@ -8,8 +8,13 @@
  */
 
 import path from 'path';
-import { findConfigPath, loadConfig, resolveDataDir } from './config.js';
+import { fileURLToPath } from 'url';
+import { findConfigPath, loadConfig, resolveDataDir, expandTilde } from './config.js';
 import { getSeedFiles, APP_VERSION } from './consts.js';
+import { readFile } from './file-ops.js';
+import { getExtensionUrls } from './extensions-loader.js';
+
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 // ── Command handlers ──────────────────────────────────────────────────────────
 
@@ -19,8 +24,9 @@ function showHelp() {
   console.log('Usage: npm start [-- <flags>]');
   console.log('');
   console.log('Flags:');
-  console.log('  --help, -h       Show this help message');
-  console.log('  --list-files     Show config and data file paths');
+  console.log('  --help, -h           Show this help message');
+  console.log('  --list-files         Show config and data file paths');
+  console.log('  --list-extensions    Show extensions in load order');
 }
 
 function listFiles() {
@@ -40,12 +46,43 @@ function listFiles() {
   }
 }
 
+function listExtensions() {
+  const config = loadConfig();
+  const dataDir = resolveDataDir(config);
+  const appDir = path.dirname(__dirname);
+
+  let userExtDir = '';
+  try {
+    const raw = readFile(dataDir, 'settings.json');
+    if (raw) userExtDir = expandTilde(JSON.parse(raw).user_extensions_dir || '');
+  } catch { /* ignore */ }
+
+  const extensions = getExtensionUrls(dataDir, appDir, userExtDir);
+  const isUserEntry = e => e.startsWith('./') || e.startsWith('../') || path.isAbsolute(e);
+  const builtInCount = extensions.filter(x => !isUserEntry(x.entry)).length;
+  const userCount = extensions.length - builtInCount;
+
+  const counts = [];
+  if (builtInCount) counts.push(`${builtInCount} built-in`);
+  if (userCount) counts.push(`${userCount} user`);
+  console.log(`Extensions (${counts.join(', ') || 'none'})`);
+
+  if (!extensions.length) return;
+
+  const maxLen = Math.max(...extensions.map(x => x.entry.length));
+  for (const { entry } of extensions) {
+    const tag = isUserEntry(entry) ? 'user' : 'built-in';
+    console.log(`  ${entry.padEnd(maxLen)}  ${tag}`);
+  }
+}
+
 // ── Dispatch table ────────────────────────────────────────────────────────────
 
 const CLI_COMMANDS = {
-  '--help':       showHelp,
-  '-h':           showHelp,
-  '--list-files': listFiles,
+  '--help':             showHelp,
+  '-h':                 showHelp,
+  '--list-files':       listFiles,
+  '--list-extensions':  listExtensions,
 };
 
 // ── Entry point ───────────────────────────────────────────────────────────────

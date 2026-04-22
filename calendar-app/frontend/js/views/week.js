@@ -19,7 +19,10 @@ export function createWeekView(container, callbacks = {}) {
     getCornerLabel(anchorDate, settings) {
       const shift = get('weekAnchorShift') || 0;
       const weekStart = addDays(startOfWeek(anchorDate, settings.week_start_day), shift);
-      return `W${weekNumber(weekStart)}`;
+      const label = `W${weekNumber(weekStart)}`;
+      if (!shift) return label;
+      const sign = shift > 0 ? '+' : '';
+      return `${label} <span class="shift-indicator" title="Reset shift">(${sign}${shift})</span>`;
     },
     getTitle(anchorDate, days) {
       if (days.length === 0) return '';

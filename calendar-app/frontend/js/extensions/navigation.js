@@ -108,6 +108,22 @@ export function activate(calendar) {
     handler: () => navigate(calendar, addDays(calendar.getState('currentDate'), 1)),
   });
 
+  calendar.registerAction('nav.reset-shift', {
+    name: 'Reset view shift', category: 'Navigation',
+    description: 'Reset the view anchor shift back to default alignment',
+    defaults: [],
+    handler: () => {
+      const view = calendar.getState('currentView');
+      if (view === 'nday') set('ndayAnchorShift', 0);
+      else if (view === 'week') set('weekAnchorShift', 0);
+      calendar.emit('navigate', { date: calendar.getState('currentDate') });
+    },
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.shift-indicator')) calendar.fireAction('nav.reset-shift');
+  });
+
   calendar.registerAction('nav.shift-prev', {
     name: 'Shift view back 1 day', category: 'Navigation',
     description: 'Shift view anchor back by 1 day (N-day fixed mode: shifts block; week: shifts week start)',

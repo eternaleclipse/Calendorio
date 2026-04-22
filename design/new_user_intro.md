@@ -188,8 +188,8 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
 Currently supported views:
 
 - **Day view**: 24-hour grid for a single day.
-- **N-day view**: 24-hour grid for N consecutive days (default N=5 on wide screens, 3 on narrow; configurable in Settings). Navigation mode configurable: "scroll" (window shifts by 1 day on each arrow press) or "fixed" (arrows move within the window, jump at edges — windows anchored on today). In fixed mode, `Alt+Shift+←/→` shifts the block alignment by 1 day (session-only, resets on restart).
-- **Week view**: 7-day grid starting on configurable week start day. `Alt+Shift+←/→` shifts the week start by 1 day (session-only, resets on restart).
+- **N-day view**: 24-hour grid for N consecutive days (default N=5 on wide screens, 3 on narrow; configurable in Settings). Navigation mode configurable: "scroll" (window shifts by 1 day on each arrow press) or "fixed" (arrows move within the window, jump at edges — windows anchored on today). In fixed mode, `Alt+Shift+←/→` shifts the block alignment by 1 day (session-only, resets on restart). When shifted, the corner label shows the offset (e.g., "5d (+2)") — click it to reset.
+- **Week view**: 7-day grid starting on configurable week start day. `Alt+Shift+←/→` shifts the week start by 1 day (session-only, resets on restart). When shifted, the corner label shows the offset (e.g., "W16 (+1)") — click it to reset.
 - **Month view**: Calendar month grid with all events shown in each day cell.
   - month view can toggle "show all events" or "only show all-day events"
 

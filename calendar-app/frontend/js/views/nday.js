@@ -22,7 +22,11 @@ export function createNDayView(container, numDays, callbacks = {}) {
       return days;
     },
     getCornerLabel() {
-      return `${numDays}d`;
+      const mode = getSettings('nday_navigation', 'scroll');
+      const shift = mode === 'fixed' ? (get('ndayAnchorShift') || 0) : 0;
+      if (!shift) return `${numDays}d`;
+      const sign = shift > 0 ? '+' : '';
+      return `${numDays}d <span class="shift-indicator" title="Reset shift">(${sign}${shift})</span>`;
     },
     getTitle(anchorDate, days) {
       if (days.length === 0) return '';

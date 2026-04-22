@@ -23,6 +23,7 @@ export function activate(calendar) {
 
   calendar.registerSettings('Storage Area', [
     { key: 'panel_width', label: 'Panel width (px)', type: 'number', min: 120, max: 600, default: 280, suffix: 'px' },
+    { key: 'remember_open', label: 'Remember open/closed across restarts', type: 'checkbox', default: true },
   ]);
 
   function applyWidth() {
@@ -31,6 +32,12 @@ export function activate(calendar) {
   }
   applyWidth();
   calendar.subscribe('settings', applyWidth);
+
+  // Restore open/closed state from last session
+  if (calendar.getExtensionSetting('remember_open', true) &&
+      calendar.getExtensionSetting('panel_open', false)) {
+    calendar.showRightPanel();
+  }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -283,11 +290,24 @@ export function activate(calendar) {
 
   // ── Keyboard actions ────────────────────────────────────────────────────
 
+  function persistOpenState() {
+    if (calendar.getExtensionSetting('remember_open', true)) {
+      calendar.setExtensionSetting('panel_open', calendar.isRightPanelOpen());
+    }
+  }
+
+  function ensureOpen() {
+    if (!calendar.isRightPanelOpen()) {
+      calendar.showRightPanel();
+      persistOpenState();
+    }
+  }
+
   calendar.registerAction('storage.toggle', {
     name: 'Toggle storage panel',
     category: 'Storage',
     defaults: ['s'],
-    handler: () => calendar.toggleRightPanel(),
+    handler: () => { calendar.toggleRightPanel(); persistOpenState(); },
   });
 
   calendar.registerAction('storage.toggle-focus', {
@@ -302,7 +322,7 @@ export function activate(calendar) {
         return;
       }
       // Otherwise, open panel and select first storage event
-      if (!calendar.isRightPanelOpen()) calendar.showRightPanel();
+      ensureOpen();
       const first = getStorageEvents()[0];
       if (first) calendar.selectEvent(first.id);
     },
@@ -321,7 +341,7 @@ export function activate(calendar) {
           if (event.extra_data?.storage) await restoreFromStorage(event.id);
         }, 'Restore from storage');
       } else {
-        if (!calendar.isRightPanelOpen()) calendar.showRightPanel();
+        ensureOpen();
         await calendar.forEachSelected(async (event) => {
           if (!event.extra_data?.storage) await moveToStorage(event.id);
         }, 'Move to storage');
@@ -336,7 +356,7 @@ export function activate(calendar) {
     handler: async () => {
       const sel = calendar.getSelectedEvent();
       if (!sel || sel.extra_data?.storage) return;
-      if (!calendar.isRightPanelOpen()) calendar.showRightPanel();
+      ensureOpen();
       await calendar.forEachSelected(async (event) => {
         if (!event.extra_data?.storage) await moveToStorage(event.id);
       }, 'Move to storage');
@@ -361,7 +381,7 @@ export function activate(calendar) {
     category: 'Storage',
     defaults: [],
     handler: () => {
-      if (!calendar.isRightPanelOpen()) calendar.showRightPanel();
+      ensureOpen();
       const first = getStorageEvents()[0];
       if (first) calendar.selectEvent(first.id);
     },

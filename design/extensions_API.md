@@ -245,8 +245,8 @@ calendar.selectEvents(ids);                                // set multi-selectio
 calendar.selectEvents(ids, { append: true });              // add these IDs to existing multi-selection
 calendar.getSelectedEvent();                               // returns the selected event object or null
 calendar.getVisibleEventsSorted();                         // events in current view, sorted by day then time
-calendar.selectNextEvent();                                // move selection to next event
-calendar.selectPrevEvent();                                // move selection to previous event
+calendar.selectNextEvent();                                // next event; first press anchors to "now" if today is in view
+calendar.selectPrevEvent();                                // previous event; first press anchors to "now" if today is in view
 calendar.getMultiSelectedIds();                            // Set of multi-selected event IDs
 calendar.forEachSelected(fn, undoDescription);             // apply async fn(event) to each selected event
 ```

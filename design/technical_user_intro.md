@@ -59,6 +59,7 @@ Configure how the app looks and behaves:
   - Default defined-by for new events: start+duration / start+end / end+duration (default start+duration)
   - (boolean): Confirm before delete (default OFF)
   - (boolean): Event navigation jumps across views (default ON)
+  - When no event is selected and today is in view, ↓/↑ anchor from the current time (first event after/before "now")
   - (boolean): Auto-select first event on day/week navigation (default ON)
   - (boolean): Tab wraps around events in the same day (default ON)
   - (boolean): Show timezone selector in event dialog (default OFF)

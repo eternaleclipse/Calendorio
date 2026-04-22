@@ -307,6 +307,7 @@ Select, create, and modify events without the dialog.
 
 - (technical note: pressing ↓/j on the last event in the current view auto-jumps to the next event — the view navigates to that event's day/week/month. Same for ↑/k on the first event.)
   - This behavior can be toggled in Settings, under "Event navigation jumps across views".
+- When no event is selected and today is in the current view, ↓ anchors to the first event after the current time and ↑ to the last event before it — the first keypress lands near "now".
 
 *Step size*: Configurable in Settings (default 15 minutes)
 

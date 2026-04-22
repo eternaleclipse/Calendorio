@@ -214,6 +214,29 @@ function getCurrentViewRange() {
 }
 
 /**
+ * When today is in the current view, find the event nearest to "now"
+ * for initial selection (no event currently selected).
+ * Returns null when today is not in view.
+ */
+function findNowAnchor(sorted, direction) {
+  const { rangeStart, rangeEnd } = getCurrentViewRange();
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayEnd = new Date(todayStart);
+  todayEnd.setHours(23, 59, 59, 999);
+
+  if (todayStart > rangeEnd || todayEnd < rangeStart) return null;
+
+  if (direction === 'next') {
+    return sorted.find(e => new Date(e.start) >= now) || sorted[sorted.length - 1];
+  }
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    if (new Date(sorted[i].start) < now) return sorted[i];
+  }
+  return sorted[0];
+}
+
+/**
  * Get visible events sorted by day then start time, with recurring events expanded.
  */
 export function getVisibleEventsSorted() {
@@ -242,7 +265,7 @@ export function selectNextEvent() {
   const currentRecDate = get('selectedRecurrenceDate');
 
   if (!currentId) {
-    const first = sorted[0];
+    const first = findNowAnchor(sorted, 'next') || sorted[0];
     selectEvent(first.id, { recurrenceDate: first._recurrenceDate || null });
     return;
   }
@@ -280,7 +303,7 @@ export function selectPrevEvent() {
   const currentRecDate = get('selectedRecurrenceDate');
 
   if (!currentId) {
-    const last = sorted[sorted.length - 1];
+    const last = findNowAnchor(sorted, 'prev') || sorted[sorted.length - 1];
     selectEvent(last.id, { recurrenceDate: last._recurrenceDate || null });
     return;
   }

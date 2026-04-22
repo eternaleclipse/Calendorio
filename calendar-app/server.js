@@ -1,0 +1,361 @@
+/**
+ * Minimal HTTP server for running Calendorio in a browser.
+ *
+ * Replicates the window.storageBackend interface (normally provided by
+ * Electron's preload.js) via REST endpoints, so the same frontend code
+ * works in both Electron and browser environments.
+ *
+ * Usage:
+ *   node server.js [--port <n>] [--open] [--help]
+ *
+ * ES module.
+ */
+
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { initConfig, saveConfig, resolveDataDir, expandTilde } from './utils/config.js';
+import { initializeDataDir } from './utils/initialize.js';
+import { readFile, writeFileAtomic } from './utils/file-ops.js';
+import { startWatching, onFileChanged } from './utils/watcher.js';
+import { getExtensionUrls } from './utils/extensions-loader.js';
+import { notify } from './utils/platform-notify.js';
+import { initLog, appendLog } from './utils/log-ops.js';
+import { execFile } from 'child_process';
+import { APP_VERSION } from './utils/consts.js';
+
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
+
+// ── CLI ──────────────────────────────────────────────────────────────────────
+
+const args = process.argv.slice(2);
+
+if (args.includes('--help') || args.includes('-h')) {
+  console.log(`Calendorio v${APP_VERSION} — browser mode server`);
+  console.log('');
+  console.log('Usage: node server.js [options]');
+  console.log('');
+  console.log('Options:');
+  console.log('  --port <n>   Port to listen on (default: 3000, or PORT env var)');
+  console.log('  --open       Open browser after starting');
+  console.log('  --help, -h   Show this help message');
+  process.exit(0);
+}
+
+const portFlagIdx = args.indexOf('--port');
+const port = portFlagIdx !== -1 && args[portFlagIdx + 1]
+  ? parseInt(args[portFlagIdx + 1], 10)
+  : parseInt(process.env.PORT || '3000', 10);
+
+const shouldOpen = args.includes('--open');
+
+// ── Startup (same as preload.js) ─────────────────────────────────────────────
+
+const config = initConfig();
+const dataDir = resolveDataDir(config);
+initializeDataDir(dataDir);
+initLog(dataDir);
+
+// ── File watching + SSE clients ──────────────────────────────────────────────
+
+const sseClients = new Set();
+
+startWatching(dataDir);
+onFileChanged((relativePath) => {
+  const data = JSON.stringify({ file: relativePath });
+  for (const res of sseClients) {
+    res.write(`data: ${data}\n\n`);
+  }
+});
+
+// ── MIME types ───────────────────────────────────────────────────────────────
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js':   'text/javascript; charset=utf-8',
+  '.mjs':  'text/javascript; charset=utf-8',
+  '.css':  'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg':  'image/svg+xml',
+  '.png':  'image/png',
+  '.ico':  'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+// ── Path security ────────────────────────────────────────────────────────────
+
+/**
+ * Resolve a relative path against a base and verify it stays within bounds.
+ * Returns the resolved absolute path, or null if it escapes the base.
+ */
+function safePath(base, relative) {
+  if (!relative) return null;
+  const resolved = path.resolve(base, relative);
+  if (resolved === base || resolved.startsWith(base + path.sep)) return resolved;
+  return null;
+}
+
+// ── Request body helper ──────────────────────────────────────────────────────
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
+    req.on('error', reject);
+  });
+}
+
+// ── Extension URL transformation ─────────────────────────────────────────────
+
+/**
+ * Transform file:// extension URLs into HTTP-servable paths.
+ * Built-in extensions under frontend/js/extensions/ → /js/extensions/name.js
+ * User extensions → /api/user-ext/<encoded-path>
+ */
+function transformExtensionUrls(extUrls) {
+  const frontendDir = path.join(__dirname, 'frontend');
+  return extUrls.map(({ entry, url }) => {
+    // file:// URL → absolute path
+    let absPath;
+    try {
+      absPath = fileURLToPath(url);
+    } catch {
+      absPath = url;
+    }
+
+    // Built-in: under frontend/ directory → relative web path
+    if (absPath.startsWith(frontendDir)) {
+      const rel = absPath.slice(frontendDir.length).replace(/\\/g, '/');
+      return { entry, url: rel };
+    }
+
+    // User extension: serve via proxy route
+    return { entry, url: `/api/user-ext/${encodeURIComponent(absPath)}` };
+  });
+}
+
+// Resolve user extensions directory (mirrors preload.js logic)
+function getUserExtDir() {
+  try {
+    const raw = readFile(dataDir, 'settings.json');
+    if (raw) return expandTilde(JSON.parse(raw).user_extensions_dir || '');
+  } catch { /* ignore */ }
+  return '';
+}
+
+// ── API handler ──────────────────────────────────────────────────────────────
+
+async function handleAPI(req, res, url) {
+  const route = url.pathname.slice(4); // strip '/api'
+
+  // GET /api/platform
+  if (req.method === 'GET' && route === '/platform') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end(process.platform);
+    return;
+  }
+
+  // GET /api/data-dir
+  if (req.method === 'GET' && route === '/data-dir') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end(dataDir);
+    return;
+  }
+
+  // GET /api/config
+  if (req.method === 'GET' && route === '/config') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(config));
+    return;
+  }
+
+  // PUT /api/config
+  if (req.method === 'PUT' && route === '/config') {
+    const body = await readBody(req);
+    const newConfig = JSON.parse(body);
+    Object.assign(config, newConfig);
+    saveConfig(config);
+    res.writeHead(200);
+    res.end();
+    return;
+  }
+
+  // GET /api/timezone
+  if (req.method === 'GET' && route === '/timezone') {
+    const tz = (config.default_timezone && config.default_timezone !== 'auto')
+      ? config.default_timezone
+      : Intl.DateTimeFormat().resolvedOptions().timeZone;
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end(tz);
+    return;
+  }
+
+  // GET /api/file?path=<relative>
+  if (req.method === 'GET' && route === '/file') {
+    const relPath = url.searchParams.get('path');
+    if (!relPath || !safePath(dataDir, relPath)) {
+      res.writeHead(403);
+      res.end('Forbidden: path outside data directory');
+      return;
+    }
+    const content = readFile(dataDir, relPath);
+    if (content === null) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end(content);
+    return;
+  }
+
+  // PUT /api/file?path=<relative>
+  if (req.method === 'PUT' && route === '/file') {
+    const relPath = url.searchParams.get('path');
+    if (!relPath || !safePath(dataDir, relPath)) {
+      res.writeHead(403);
+      res.end('Forbidden: path outside data directory');
+      return;
+    }
+    const body = await readBody(req);
+    await writeFileAtomic(dataDir, relPath, body);
+    res.writeHead(200);
+    res.end();
+    return;
+  }
+
+  // GET /api/extensions
+  if (req.method === 'GET' && route === '/extensions') {
+    const userExtDir = getUserExtDir();
+    const rawUrls = getExtensionUrls(dataDir, __dirname, userExtDir);
+    const httpUrls = transformExtensionUrls(rawUrls);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(httpUrls));
+    return;
+  }
+
+  // GET /api/user-ext/<encoded-abs-path>  — serve a user extension file
+  if (req.method === 'GET' && route.startsWith('/user-ext/')) {
+    const absPath = decodeURIComponent(route.slice('/user-ext/'.length));
+    // Security: only serve .js files that exist
+    if (!absPath.endsWith('.js') || !fs.existsSync(absPath)) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    const content = fs.readFileSync(absPath, 'utf-8');
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+    res.end(content);
+    return;
+  }
+
+  // POST /api/notify
+  if (req.method === 'POST' && route === '/notify') {
+    const body = JSON.parse(await readBody(req));
+    notify(body.title, body.body, body.options || {});
+    res.writeHead(200);
+    res.end();
+    return;
+  }
+
+  // POST /api/log
+  if (req.method === 'POST' && route === '/log') {
+    const line = await readBody(req);
+    appendLog(line);
+    res.writeHead(200);
+    res.end();
+    return;
+  }
+
+  // GET /api/events — SSE stream for file change notifications
+  if (req.method === 'GET' && route === '/events') {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+    });
+    res.write(':ok\n\n');
+    sseClients.add(res);
+    req.on('close', () => sseClients.delete(res));
+    return;
+  }
+
+  res.writeHead(404);
+  res.end('Not found');
+}
+
+// ── Static file handler ──────────────────────────────────────────────────────
+
+function serveStatic(req, res, url) {
+  let filePath = url.pathname;
+  if (filePath === '/') filePath = '/index.html';
+
+  // Strip leading slash — path.resolve treats absolute paths specially
+  const relPath = filePath.replace(/^\/+/, '');
+  const absPath = safePath(path.join(__dirname, 'frontend'), relPath);
+  if (!absPath) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+
+  if (!fs.existsSync(absPath) || fs.statSync(absPath).isDirectory()) {
+    res.writeHead(404);
+    res.end('Not found');
+    return;
+  }
+
+  const ext = path.extname(absPath);
+  const mime = MIME_TYPES[ext] || 'application/octet-stream';
+  const content = fs.readFileSync(absPath);
+  res.writeHead(200, { 'Content-Type': mime });
+  res.end(content);
+}
+
+// ── Server ───────────────────────────────────────────────────────────────────
+
+const server = http.createServer(async (req, res) => {
+  // CORS headers (for localhost development)
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  const url = new URL(req.url, `http://${req.headers.host}`);
+
+  try {
+    if (url.pathname.startsWith('/api/')) {
+      await handleAPI(req, res, url);
+    } else {
+      serveStatic(req, res, url);
+    }
+  } catch (err) {
+    console.error('Server error:', err);
+    if (!res.headersSent) {
+      res.writeHead(500);
+      res.end('Internal server error');
+    }
+  }
+});
+
+server.listen(port, () => {
+  const url = `http://localhost:${port}`;
+  console.log(`Calendorio v${APP_VERSION} — browser mode`);
+  console.log(`  Server:    ${url}`);
+  console.log(`  Data dir:  ${dataDir}`);
+
+  if (shouldOpen) {
+    const cmd = process.platform === 'darwin' ? 'open' : 'xdg-open';
+    execFile(cmd, [url], (err) => {
+      if (err) console.warn(`Could not open browser: ${err.message}`);
+    });
+  }
+});

@@ -175,3 +175,21 @@ calendorio --list-extensions   # Show extensions in load order (built-in + user)
 The config supports `~` expansion in paths (`data_dir`, `user_extensions_dir`).
 
 ---
+
+## 🌐 Browser Mode
+
+A minimal Node.js HTTP server (`server.js`) replicates the Electron preload bridge via REST endpoints, allowing the same frontend to run in any browser.
+
+**Architecture:** `http-backend.js` (loaded before `app.js`) detects the absence of `window.storageBackend` and creates one backed by `fetch`/`XHR` calls to `localhost`. In Electron, the module is a no-op. The server reuses the same `utils/` modules as `preload.js` — no code duplication.
+
+**File I/O:** `readFile()` uses synchronous XHR (the existing storage layer calls it synchronously). `writeFileAtomic()` uses async fetch. Both hit `server.js` which delegates to the same `file-ops.js` atomic-write logic.
+
+**File watching:** SSE stream at `/api/events`. The server starts `watcher.js` and pushes change events to all connected browser clients.
+
+**Extensions:** Server resolves the dependency tree (same `extensions-loader.js`) and returns HTTP URLs. Built-in extensions are served as static files; user extensions are proxied via `/api/user-ext/`.
+
+**Notifications:** Browser Notification API with permission request. Falls back silently if denied.
+
+**Security:** All `/api/file` paths are scoped to the data directory. Path traversal attempts return 403.
+
+---

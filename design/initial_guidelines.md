@@ -26,7 +26,7 @@ Synchronization between devices is handled by an external program (e.g. Syncthin
 
 ### Core Philosophy - Extra Details
 
-1.1. **Storage abstraction.** The calendar code talks to `storage.js`, which talks to a platform backend (`preload.js` on Electron, Capacitor plugin on Android). Swapping platforms means writing a new backend, not touching the calendar code.
+1.1. **Storage abstraction.** The calendar code talks to `storage.js`, which talks to a platform backend (`preload.js` on Electron, `http-backend.js` in browser mode, Capacitor plugin on Android). Swapping platforms means writing a new backend, not touching the calendar code.
 1.2. **Notification abstraction.** The calendar code calls `notify(message, options)`, which is implemented by the platform backend. This allows native notifications on each platform without coupling the calendar logic to any specific API.
 
 2.1 **Local data storage - synchable.** Everything should be stored in datastructures that are easy to sync/merge. That is, `.json`, `.ini`, `.txt`.
@@ -493,7 +493,7 @@ Break and all-day shortcuts live in core because they are structural properties 
 ## Not in Scope (Explicitly Deferred)
 
 - No accounts, no authentication, no multi-user
-- No server-side logic, no REST API, no WebSocket (Electron's local file access is sufficient)
+- ~~No server-side logic, no REST API, no WebSocket~~ — browser mode adds a minimal HTTP server (`server.js`) that replicates the Electron preload interface via REST + SSE. No framework dependencies.
 - No framework (React/Vue/Svelte) unless complexity truly demands it
 - No build step unless ES module limits are hit
 

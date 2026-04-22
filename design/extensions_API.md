@@ -315,10 +315,10 @@ calendar.removeExternalChangeListener(handler);
 ### 9. Know what platform you're on
 
 ```js
-const platform = calendar.getPlatform(); // 'linux' | 'android' | 'unknown'
+const platform = calendar.getPlatform(); // 'linux' | 'android' | 'browser' | 'unknown'
 ```
 
-Handy for platform-specific UI or notification behavior.
+Returns `'browser'` when running via `server.js` in browser mode. Handy for platform-specific UI or notification behavior.
 
 ---
 

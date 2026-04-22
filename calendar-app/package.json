@@ -6,6 +6,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "serve": "node server.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

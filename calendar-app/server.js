@@ -105,10 +105,22 @@ function safePath(base, relative) {
 
 // ── Request body helper ──────────────────────────────────────────────────────
 
+/** Max request body size (10 MB). */
+const MAX_BODY_BYTES = 10 * 1024 * 1024;
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on('data', (chunk) => chunks.push(chunk));
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        req.destroy();
+        reject(new Error('Request body too large'));
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
     req.on('error', reject);
   });
@@ -123,6 +135,7 @@ function readBody(req) {
  */
 function transformExtensionUrls(extUrls) {
   const frontendDir = path.join(__dirname, 'frontend');
+  const userExtDir = resolveUserExtDir();
   return extUrls.map(({ entry, url }) => {
     // file:// URL → absolute path
     let absPath;
@@ -138,18 +151,26 @@ function transformExtensionUrls(extUrls) {
       return { entry, url: rel };
     }
 
-    // User extension: serve via proxy route
-    return { entry, url: `/api/user-ext/${encodeURIComponent(absPath)}` };
+    // User extension: encode as path relative to user extensions directory
+    const relToExt = path.relative(userExtDir, absPath).replace(/\\/g, '/');
+    return { entry, url: `/api/user-ext/${encodeURIComponent(relToExt)}` };
   });
 }
 
-// Resolve user extensions directory (mirrors preload.js logic)
-function getUserExtDir() {
+/**
+ * Resolve the user extensions directory to an absolute path.
+ * Mirrors the logic in extensions-loader.js discoverUserExtensions().
+ */
+function resolveUserExtDir() {
+  let raw = '';
   try {
-    const raw = readFile(dataDir, 'settings.json');
-    if (raw) return expandTilde(JSON.parse(raw).user_extensions_dir || '');
+    const settings = readFile(dataDir, 'settings.json');
+    if (settings) raw = expandTilde(JSON.parse(settings).user_extensions_dir || '');
   } catch { /* ignore */ }
-  return '';
+
+  if (!raw) return path.join(path.dirname(dataDir), 'extensions');
+  if (!path.isAbsolute(raw)) return path.resolve(path.dirname(dataDir), raw);
+  return raw;
 }
 
 // ── API handler ──────────────────────────────────────────────────────────────
@@ -235,7 +256,7 @@ async function handleAPI(req, res, url) {
 
   // GET /api/extensions
   if (req.method === 'GET' && route === '/extensions') {
-    const userExtDir = getUserExtDir();
+    const userExtDir = resolveUserExtDir();
     const rawUrls = getExtensionUrls(dataDir, __dirname, userExtDir);
     const httpUrls = transformExtensionUrls(rawUrls);
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -243,16 +264,17 @@ async function handleAPI(req, res, url) {
     return;
   }
 
-  // GET /api/user-ext/<encoded-abs-path>  — serve a user extension file
+  // GET /api/user-ext/<encoded-path>  — serve a user extension file
   if (req.method === 'GET' && route.startsWith('/user-ext/')) {
-    const absPath = decodeURIComponent(route.slice('/user-ext/'.length));
-    // Security: only serve .js files that exist
-    if (!absPath.endsWith('.js') || !fs.existsSync(absPath)) {
-      res.writeHead(404);
-      res.end();
+    const reqPath = decodeURIComponent(route.slice('/user-ext/'.length));
+    const userExtDir = resolveUserExtDir();
+    const resolved = safePath(userExtDir, reqPath);
+    if (!resolved || !resolved.endsWith('.js') || !fs.existsSync(resolved)) {
+      res.writeHead(403);
+      res.end('Forbidden: path outside user extensions directory');
       return;
     }
-    const content = fs.readFileSync(absPath, 'utf-8');
+    const content = fs.readFileSync(resolved, 'utf-8');
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
     res.end(content);
     return;
@@ -323,9 +345,11 @@ function serveStatic(req, res, url) {
 
 // ── Server ───────────────────────────────────────────────────────────────────
 
+const serverOrigin = `http://${host}:${port}`;
+
 const server = http.createServer(async (req, res) => {
-  // CORS headers (for localhost development)
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // CORS: only allow requests from our own origin
+  res.setHeader('Access-Control-Allow-Origin', serverOrigin);
   res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -344,10 +368,15 @@ const server = http.createServer(async (req, res) => {
       serveStatic(req, res, url);
     }
   } catch (err) {
-    console.error('Server error:', err);
     if (!res.headersSent) {
-      res.writeHead(500);
-      res.end('Internal server error');
+      if (err.message === 'Request body too large') {
+        res.writeHead(413);
+        res.end('Payload too large');
+      } else {
+        console.error('Server error:', err);
+        res.writeHead(500);
+        res.end('Internal server error');
+      }
     }
   }
 });

@@ -34,7 +34,7 @@ export function activate(calendar) {
     },
   });
 
-  container.addEventListener('contextmenu', (e) => {
+  function onContextMenu(e) {
     e.preventDefault();
     calendar.closeContextMenu();
 
@@ -62,7 +62,13 @@ export function activate(calendar) {
     }
 
     handleSlotContextMenu(e);
-  });
+  }
+
+  container.addEventListener('contextmenu', onContextMenu);
+
+  // Also handle right-clicks in the right panel (storage area)
+  const rightPanel = document.getElementById('right-panel');
+  if (rightPanel) rightPanel.addEventListener('contextmenu', onContextMenu);
 
   function handleEventContextMenu(e, block, fromKeyboard = false) {
     const eventId = block.dataset.eventId;

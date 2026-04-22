@@ -149,20 +149,26 @@ describe('storage flag manipulation', () => {
     expect(updated.myExt.key).toBe('value'); // other ext data preserved
   });
 
-  it('stripStorageFlags removes only storage keys', () => {
+  it('stripStorageFlags sets storage keys to undefined for deep-merge removal', () => {
     const extraData = { storage: true, storage_day: 0, myExt: { key: 'value' } };
     const { storage, storage_day, ...rest } = extraData;
+    const stripped = { ...rest, storage: undefined, storage_day: undefined };
 
-    expect(rest).toEqual({ myExt: { key: 'value' } });
-    expect(rest.storage).toBeUndefined();
-    expect(rest.storage_day).toBeUndefined();
+    expect(stripped.myExt.key).toBe('value');
+    expect(stripped.storage).toBeUndefined();
+    expect(stripped.storage_day).toBeUndefined();
   });
 
-  it('stripStorageFlags returns empty object when no other keys', () => {
-    const extraData = { storage: true, storage_day: 0 };
-    const { storage, storage_day, ...rest } = extraData;
+  it('deep-merge with stripped flags clears storage from existing extra_data', () => {
+    // Simulate updateEvent's deep-merge behavior
+    const existing = { storage: true, storage_day: 0, myExt: { key: 'value' } };
+    const { storage, storage_day, ...rest } = existing;
+    const changes = { ...rest, storage: undefined, storage_day: undefined };
+    const merged = { ...existing, ...changes };
 
-    expect(Object.keys(rest).length).toBe(0);
+    expect(merged.storage).toBeUndefined();
+    expect(merged.storage_day).toBeUndefined();
+    expect(merged.myExt.key).toBe('value');
   });
 
   it('restoreFromStorage preserves date and time', () => {

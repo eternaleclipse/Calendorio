@@ -28,7 +28,9 @@ export function activate(calendar) {
 
   function stripStorageFlags(extraData) {
     const { storage, storage_day, ...rest } = extraData || {};
-    return Object.keys(rest).length ? rest : {};
+    // Explicit undefined so updateEvent's extra_data deep-merge clears the keys
+    // (undefined values are dropped by JSON.stringify on save)
+    return { ...rest, storage: undefined, storage_day: undefined };
   }
 
   // ── Data operations ─────────────────────────────────────────────────────
@@ -224,6 +226,23 @@ export function activate(calendar) {
   // Stay current when events change
   calendar.subscribe('events', refresh);
   updateCountBadge();
+
+  // ── Scroll sync with main view ──────────────────────────────────────────
+
+  const mainContainer = document.getElementById('calendar-container');
+  let syncing = false;
+
+  function syncScroll(source, target) {
+    if (syncing) return;
+    syncing = true;
+    target.scrollTop = source.scrollTop;
+    syncing = false;
+  }
+
+  if (mainContainer) {
+    mainContainer.addEventListener('scroll', () => syncScroll(mainContainer, columnContainer));
+    columnContainer.addEventListener('scroll', () => syncScroll(columnContainer, mainContainer));
+  }
 
   // ── Drag integration ────────────────────────────────────────────────────
 

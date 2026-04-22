@@ -19,6 +19,19 @@ export const dependencies = ['undo'];
 
 export function activate(calendar) {
 
+  // ── Settings ─────────────────────────────────────────────────────────────
+
+  calendar.registerSettings('Storage Area', [
+    { key: 'panel_width', label: 'Panel width (px)', type: 'number', min: 120, max: 600, default: 280, suffix: 'px' },
+  ]);
+
+  function applyWidth() {
+    const w = calendar.getExtensionSetting('panel_width', 280);
+    document.documentElement.style.setProperty('--right-panel-width', w + 'px');
+  }
+  applyWidth();
+  calendar.subscribe('settings', applyWidth);
+
   // ── Helpers ──────────────────────────────────────────────────────────────
 
   function getStorageEvents(storageDay = 0) {

@@ -492,6 +492,8 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 58. **First-press anchors to "now".** When no event is selected and today is visible in the current view, ↓ selects the first event after the current time and ↑ selects the last event before it. When today is not in view, the original first/last behavior applies. This applies uniformly: Arrow keys, Tab, multi-selection navigation (Alt+Arrow, Alt+Shift+Arrow), and auto-select on view/day navigation all anchor near "now" when today is in view.
 
+59. **Storage area.** A persistent "parking lot" — a day-column in a right panel, not bound to any date. Events are flagged with `extra_data: { storage: true, storage_day: 0 }` and live in the regular events array. The `storage_day` field supports future expansion to multiple storage columns (UI renders 1 for now). Core provides `registerRightPanel(element)` + toggle methods. The `storage_area` extension is a base extension with `dependencies = ['undo']`. Shortcuts: `s` (toggle panel), `Shift+S` (toggle focus), `Ctrl+Shift+S` (move to/from storage). All operations are standard `updateEvent` calls — undo works automatically. Search panel supports a dynamic "Storage" scope via `search:registerScope` bus event. Drag between calendar and storage works via `drag:drop` bus event interception.
+
 ## Not in Scope (Explicitly Deferred)
 
 - No accounts, no authentication, no multi-user

@@ -83,6 +83,7 @@ import { addEventBlockDecorator } from '../components/event-block.js';
 import { selectEvent, selectEvents, getSelectedEvent, getVisibleEventsSorted, selectNextEvent, selectPrevEvent, getMultiSelectedIds, getInitialEvent } from './selection.js';
 import { showEventDialog } from '../components/event-dialog.js';
 import { showContextMenu, closeContextMenu, isContextMenuOpen } from '../components/context-menu.js';
+import { isNarrowScreen } from '../util/platform.js';
 import { createLogger } from '../util/logger.js';
 
 const loadedExtensions = [];
@@ -232,6 +233,49 @@ export function createExtensionAPI(extensionName = '') {
     registerSidebarPanel: (element) => {
       const sidebar = document.getElementById('calendar-panel');
       if (sidebar) sidebar.prepend(element);
+    },
+
+    // ── Right panel ──
+    /**
+     * Append an element to the right panel (#right-panel).
+     * Call from within activate() — the panel exists by the time extensions load.
+     * @param {HTMLElement} element
+     */
+    registerRightPanel: (element) => {
+      const panel = document.getElementById('right-panel');
+      if (panel) panel.appendChild(element);
+    },
+
+    /** Show the right panel (remove collapsed / add open on mobile). */
+    showRightPanel: () => {
+      const panel = document.getElementById('right-panel');
+      if (!panel) return;
+      if (isNarrowScreen()) { panel.classList.add('open'); }
+      else { panel.classList.remove('collapsed'); }
+    },
+
+    /** Hide the right panel. */
+    hideRightPanel: () => {
+      const panel = document.getElementById('right-panel');
+      if (!panel) return;
+      if (isNarrowScreen()) { panel.classList.remove('open'); }
+      else { panel.classList.add('collapsed'); }
+    },
+
+    /** Toggle the right panel visibility. */
+    toggleRightPanel: () => {
+      const panel = document.getElementById('right-panel');
+      if (!panel) return;
+      if (isNarrowScreen()) { panel.classList.toggle('open'); }
+      else { panel.classList.toggle('collapsed'); }
+    },
+
+    /** Check if the right panel is currently visible. */
+    isRightPanelOpen: () => {
+      const panel = document.getElementById('right-panel');
+      if (!panel) return false;
+      if (isNarrowScreen()) return panel.classList.contains('open');
+      return !panel.classList.contains('collapsed');
     },
 
     // ── Event block decorators (#2 event_modifiers) ──

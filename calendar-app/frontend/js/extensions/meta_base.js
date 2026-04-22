@@ -27,5 +27,6 @@ export const dependencies = [
   'reminders',
   'refresh_watcher',
   'trash',
+  'storage_area',
 ];
 export function activate() {}

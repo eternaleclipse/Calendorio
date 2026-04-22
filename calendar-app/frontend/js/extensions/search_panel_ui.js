@@ -37,6 +37,8 @@ export function createSearchPanel(container, callbacks = {}) {
 
   // Checkbox element references for programmatic toggling (Ctrl+K chord)
   const scopeCheckboxes = {};
+  // Dynamic scopes registered by extensions (key -> { active, setter })
+  const dynamicScopes = {};
 
   let results = [];
 
@@ -313,16 +315,20 @@ export function createSearchPanel(container, callbacks = {}) {
     }
 
     // Date range ON + "each" mode: expand recurring events into individual occurrences
+    const includeStorage = isScopeActive('storage');
     let candidates;
     if (dateRangeEnabled && recurrenceMode === 'each') {
       const rStart = new Date(rangeMin);
       const rEnd = new Date(rangeMax + 1); // getExpandedEvents uses exclusive end
-      candidates = getExpandedEvents(rStart, rEnd, { includeHidden });
+      candidates = getExpandedEvents(rStart, rEnd, { includeHidden, includeStorage });
     } else {
       // Date range OFF, or date range ON + "base" mode: use raw parent events
       candidates = get('events');
       if (!includeHidden) {
         candidates = candidates.filter(e => isCalendarVisible(e.calendar_id));
+      }
+      if (!includeStorage) {
+        candidates = candidates.filter(e => !e.extra_data?.storage);
       }
     }
 
@@ -522,5 +528,24 @@ export function createSearchPanel(container, callbacks = {}) {
     return results.filter(e => !e._fromTrash).map(e => e.id);
   }
 
-  return { focus, focusRegex, focusFuzzy, clear, update, toggleScope, toggleDateRange, adjustDateRange, getResultIds };
+  /**
+   * Register a dynamic scope from an extension.
+   * @param {string} key - scope key (e.g. 'storage')
+   * @param {string} htmlLabel - label with bracket-shortcut markup
+   * @param {boolean} defaultOn - initial checked state
+   * @param {string} [hoverText] - tooltip text
+   */
+  function addScope(key, htmlLabel, defaultOn, hoverText) {
+    if (scopeCheckboxes[key]) return; // already registered
+    let active = defaultOn;
+    dynamicScopes[key] = { get: () => active };
+    scopeRow.appendChild(makeScope(key, htmlLabel, () => active, v => { active = v; }, hoverText));
+  }
+
+  /** Check if a dynamic scope is active. */
+  function isScopeActive(key) {
+    return scopeCheckboxes[key]?.checked ?? false;
+  }
+
+  return { focus, focusRegex, focusFuzzy, clear, update, toggleScope, toggleDateRange, adjustDateRange, getResultIds, addScope, isScopeActive };
 }

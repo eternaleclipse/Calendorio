@@ -104,6 +104,13 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `'week'` | `{ weekStart }` | Week row right-click |
 | `'trash'` | `{ event }` | Trashed event in search results |
 
+**Drag and search hooks** (emitted by drag and search extensions, handled by other extensions):
+
+| Event | Payload | Purpose |
+|---|---|---|
+| `drag:drop` | `{ eventId, event, mode, snappedDelta, dayDelta, targetColumn, originColumn, handled }` | Emitted before a drag operation is applied. Set `handled = true` to intercept (e.g., storage area cross-panel drops). |
+| `search:registerScope` | `{ key, label, hoverText, defaultOn }` | Register a dynamic search scope checkbox from an extension. |
+
 Extensions can also emit their own events — use a namespaced prefix (`myExt:eventName`) to avoid collisions.
 
 ---
@@ -351,6 +358,17 @@ const wrapper = document.createElement('div');
 calendar.registerSidebarPanel(wrapper);
 ```
 
+**Right panel** — inject content into the right-side panel (used by storage area):
+```js
+const wrapper = document.createElement('div');
+// ... build your panel DOM ...
+calendar.registerRightPanel(wrapper);
+calendar.showRightPanel();   // show the panel
+calendar.hideRightPanel();   // hide the panel
+calendar.toggleRightPanel(); // toggle visibility
+calendar.isRightPanelOpen(); // check if visible
+```
+
 **Event block decorators** — called after every event block is rendered, for visual customization:
 ```js
 calendar.addEventBlockDecorator((element, event, { color }) => {
@@ -529,6 +547,7 @@ Good examples to learn from — here's what each demonstrates:
 | **recurring_split** | Context menu with recurrence-specific payload (`recurrenceDate`, `recurrenceIndex`); undo groups |
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
 | **clipboard** | Internal clipboard; capture-phase DOM listeners; `undo:pause`/`undo:resume`; `contextMenu:opening` for trash/slot/day |
+| **storage_area** | `registerRightPanel`; `createDayColumn` with custom `eventsProvider`; `drag:drop` interception; `search:registerScope`; `extra_data.storage` flag pattern; undo groups for batch clear |
 
 ---
 

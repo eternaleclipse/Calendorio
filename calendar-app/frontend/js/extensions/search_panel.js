@@ -131,7 +131,7 @@ export function activate(calendar) {
 
   calendar.registerAction('search.scope-chord', {
     name: 'Search scope chord prefix', category: 'Search',
-    description: 'Then press T/S/D/C/R to toggle a search scope',
+    description: 'Then press T/S/D/C/R/O to toggle a search scope',
     defaults: ['Ctrl+b'],
     handler: () => {
       calendar.startCapture((combo) => {
@@ -141,8 +141,15 @@ export function activate(calendar) {
         else if (ch === 'd') panel.toggleScope('date');
         else if (ch === 'c') panel.toggleScope('cal');
         else if (ch === 'r') panel.toggleScope('trash');
+        else if (ch === 'o') panel.toggleScope('storage');
       });
     },
+  });
+
+  // ── Dynamic scope registration from extensions ──
+
+  calendar.on('search:registerScope', ({ key, label, hoverText, defaultOn }) => {
+    panel.addScope?.(key, label, defaultOn ?? false, hoverText);
   });
 
   // ── Date range shortcuts ──

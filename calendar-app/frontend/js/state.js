@@ -151,11 +151,13 @@ export function isCalendarVisible(calendarId) {
  * @param {Date} rangeEnd
  * @param {Object} [opts]
  * @param {boolean} [opts.includeHidden=true] - include events from hidden calendars
+ * @param {boolean} [opts.includeStorage=false] - include events flagged as storage
  * @returns {Array} mix of parent events and expanded recurrence instances
  */
-export function getExpandedEvents(rangeStart, rangeEnd, { includeHidden = true } = {}) {
+export function getExpandedEvents(rangeStart, rangeEnd, { includeHidden = true, includeStorage = false } = {}) {
   const result = [];
   for (const event of data.events) {
+    if (!includeStorage && event.extra_data?.storage) continue;
     if (!includeHidden && !isCalendarVisible(event.calendar_id)) continue;
 
     if (event.recurrence && event.recurrence.type) {

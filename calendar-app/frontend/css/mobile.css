@@ -22,6 +22,21 @@
     display: block;
   }
 
+  .right-panel {
+    position: fixed;
+    right: 0;
+    top: var(--header-height);
+    bottom: 0;
+    width: 260px;
+    z-index: 50;
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+  }
+
+  .right-panel.open {
+    transform: translateX(0);
+  }
+
   .modal {
     width: 95vw;
     padding: 16px;

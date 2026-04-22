@@ -180,7 +180,8 @@ function buildVisualItems(timedEvents) {
  * @param {Object} callbacks - { onEventClick, onSlotClick }
  * @returns {{ column: HTMLElement, allDayCell: HTMLElement, update: Function }}
  */
-export function createDayColumn(day, callbacks = {}, { totalHours = 24 } = {}) {
+export function createDayColumn(day, callbacks = {}, opts = {}) {
+  const { totalHours = 24 } = opts;
   const column = el('div', { class: 'day-column', dataset: { date: day.toISOString() } });
   const allDayCell = el('div', { class: 'all-day-cell', dataset: { date: day.toISOString() } });
 
@@ -217,7 +218,9 @@ export function createDayColumn(day, callbacks = {}, { totalHours = 24 } = {}) {
     column.querySelectorAll('.event-block, .segment-connector, .now-line').forEach(el => el.remove());
     clearChildren(allDayCell);
 
-    const { timedEvents, allDayEvents } = partitionEvents(day);
+    const { timedEvents, allDayEvents } = opts.eventsProvider
+      ? opts.eventsProvider()
+      : partitionEvents(day);
     const visualItems = buildVisualItems(timedEvents);
 
     for (const item of visualItems) {

@@ -60,7 +60,8 @@ function initDragInteraction(calendarContainer, calendar) {
     if (!column) return;
     const columnRect = column.getBoundingClientRect();
 
-    const allColumns = [...calendarContainer.querySelectorAll('.day-column')];
+    const rpCols = [...(document.getElementById('right-panel')?.querySelectorAll('.day-column') || [])];
+    const allColumns = [...calendarContainer.querySelectorAll('.day-column'), ...rpCols];
     const originColumnIndex = allColumns.indexOf(column);
 
     dragState = {
@@ -209,6 +210,16 @@ function initDragInteraction(calendarContainer, calendar) {
       return;
     }
 
+    // Let extensions (e.g. storage_area) intercept cross-panel drops
+    const targetColumn = allColumns[targetColumnIndex];
+    const originColumn = allColumns[originColumnIndex];
+    const dropData = { eventId, event, mode, snappedDelta, dayDelta, targetColumn, originColumn, handled: false };
+    calendar.emit('drag:drop', dropData);
+    if (dropData.handled) {
+      dragState = null;
+      return;
+    }
+
     let newTimes;
     if (mode === 'move') {
       newTimes = applyMove(resolved, snappedDelta);
@@ -330,6 +341,7 @@ function initDragInteraction(calendarContainer, calendar) {
 
 export function activate(calendar) {
   let dragHandler = null;
+  let rpDragHandler = null;
 
   calendar.on('view:rendered', ({ viewType, container }) => {
     if (dragHandler) dragHandler.destroy();
@@ -339,5 +351,13 @@ export function activate(calendar) {
     if (viewType === 'month') return;
 
     dragHandler = initDragInteraction(container, calendar);
+
+    // Also enable drag on the right panel (storage area) if it has day columns
+    if (rpDragHandler) rpDragHandler.destroy();
+    rpDragHandler = null;
+    const rightPanel = document.getElementById('right-panel');
+    if (rightPanel?.querySelector('.day-column')) {
+      rpDragHandler = initDragInteraction(rightPanel, calendar);
+    }
   });
 }

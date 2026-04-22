@@ -17,6 +17,7 @@
   --color-warning: #f59e0b;
 
   --sidebar-width: 240px;
+  --right-panel-width: 280px;
   --header-height: 52px;
   --sync-banner-height: 36px;
 
@@ -85,6 +86,21 @@ html, body {
   flex: 1;
   overflow: auto;
   position: relative;
+}
+
+.right-panel {
+  width: var(--right-panel-width);
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+  overflow-y: auto;
+  flex-shrink: 0;
+  transition: width 0.2s ease, border-left-width 0.2s ease;
+}
+
+.right-panel.collapsed {
+  width: 0;
+  overflow: hidden;
+  border-left-width: 0;
 }
 
 /* Scrollbar styling */

@@ -315,6 +315,20 @@ Select, create, and modify events without the dialog.
 
 *Step size*: Configurable in Settings (default 15 minutes)
 
+### Storage Area
+A persistent "parking lot" — a day-column on the right side that is not bound to any date. Stash events during planning, move them to real days when ready.
+
+| Shortcut | Action |
+|----------|--------|
+| `s` | Toggle storage panel |
+| `Shift+S` | Toggle focus between storage and main view |
+| `Ctrl+Shift+S` | Move selected event to/from storage |
+
+- Events keep their time-of-day in storage. Shift+↑/↓ and Ctrl+↑/↓ work normally.
+- Drag events between the calendar and storage panel.
+- Ctrl+Z undoes every storage operation.
+- Search: toggle the **Storage** scope (Ctrl+B, O) to include storage events in results.
+
 ### Display & Sidebar
 | Shortcut | Action |
 |----------|--------|

@@ -1,0 +1,65 @@
+/* ── Storage Panel ── */
+
+.storage-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.storage-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.storage-panel-header h3 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  margin: 0;
+}
+
+.storage-count {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.storage-clear-btn {
+  margin-left: auto;
+  font-size: var(--font-size-sm);
+  padding: 2px 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.storage-clear-btn:hover {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.storage-column-container {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+}
+
+.storage-column-container .day-column {
+  width: 100%;
+}
+
+.storage-column-container .all-day-cell {
+  min-height: 28px;
+  border-bottom: 1px solid var(--color-border);
+  padding: 2px 4px;
+}
+
+/* Focus indicator when storage panel is focused */
+.storage-panel-focused {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}

@@ -157,7 +157,21 @@ Errors and crashes are always logged regardless of level (unless Off).
 - `"base"`: checks only the parent event's start date. Faster but misses occurrences that fall in the range when the parent started outside it.
 - Trash/deleted events always use base mode (trash is for recovery, not browsing).
 
-**`getExpandedEvents(rangeStart, rangeEnd, { includeHidden })`** is the generalized expansion function in `state.js`. `getVisibleEvents` is now a thin wrapper: `getExpandedEvents(start, end, { includeHidden: false })`.
+**`getExpandedEvents(rangeStart, rangeEnd, { includeHidden, includeStorage })`** is the generalized expansion function in `state.js`. `getVisibleEvents` is now a thin wrapper: `getExpandedEvents(start, end, { includeHidden: false })`. Storage events (`extra_data.storage = true`) are excluded by default; pass `includeStorage: true` to include them (used by the search panel's Storage scope).
+
+---
+
+## 📦 Storage Area
+
+A persistent "parking lot" for events — a day-column in the right panel, not bound to any date. Events keep their real date+time; only the rendering normalizes them to a reference date.
+
+**Data model.** Storage events live in the regular events array with `extra_data: { storage: true, storage_day: 0 }`. This lets all existing interactions (selection, quick edit, drag, resize, undo) work with zero modifications.
+
+**Right panel API.** Core provides `calendar.registerRightPanel(element)` plus `showRightPanel()` / `hideRightPanel()` / `toggleRightPanel()` / `isRightPanelOpen()` — symmetric with the left sidebar but with show/hide control.
+
+**Drag integration.** `drag.js` collects `.day-column` elements from both `#calendar-container` and `#right-panel`, emitting a `drag:drop` bus event before applying changes. The storage extension intercepts cross-panel drops.
+
+**Future.** `storage_day` supports multiple storage columns; the UI currently renders 1.
 
 ---
 

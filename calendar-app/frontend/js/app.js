@@ -123,11 +123,15 @@ function initBusHandlers() {
   // refresh_watcher extension emits this after user clicks Refresh
   bus.on('navigate:refresh', () => doRenderView());
 
-  // Extensions emit this to persist core settings changes
-  bus.on('settings:update', async (changes) => {
+  // Extensions emit this to persist core settings changes.
+  // State update is immediate (so reads see the new value); disk write is
+  // debounced (rapid zoom would otherwise cause I/O storms).
+  let settingsSaveTimer = null;
+  bus.on('settings:update', (changes) => {
     const updated = { ...getSettings(), ...changes };
     set('settings', updated);
-    await saveSettings(updated);
+    clearTimeout(settingsSaveTimer);
+    settingsSaveTimer = setTimeout(() => saveSettings(getSettings()), 300);
   });
 }
 

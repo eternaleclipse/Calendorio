@@ -56,6 +56,8 @@ export function activate(calendar) {
 
   function applyZoom(next) {
     const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next));
+    const current = calendar.getSettings('zoom_hour_height_px', ZOOM_DEFAULT);
+    if (clamped === current) return;
     const container = document.getElementById('calendar-container');
     if (!container) return;
 

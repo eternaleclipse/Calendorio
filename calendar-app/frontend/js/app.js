@@ -122,6 +122,13 @@ function initBusHandlers() {
 
   // refresh_watcher extension emits this after user clicks Refresh
   bus.on('navigate:refresh', () => doRenderView());
+
+  // Extensions emit this to persist core settings changes
+  bus.on('settings:update', async (changes) => {
+    const updated = { ...getSettings(), ...changes };
+    set('settings', updated);
+    await saveSettings(updated);
+  });
 }
 
 // ── Reactive subscriptions ───────────────────────────────────────────────────
@@ -131,6 +138,17 @@ function initSubscriptions() {
   subscribe('calendars', () => {
     // calendar panel re-renders itself via its own subscription; just refresh calendar
     refreshView();
+  });
+
+  // Keep zoom CSS in sync with settings; full re-render when zoom changes
+  let lastZoom = getSettings('zoom_hour_height_px') ?? 72;
+  subscribe('settings', (s) => {
+    const zoom = s?.zoom_hour_height_px ?? 72;
+    document.documentElement.style.setProperty('--px-per-minute', zoom / 60);
+    if (zoom !== lastZoom) {
+      lastZoom = zoom;
+      doRenderView();
+    }
   });
 
   // Persist last view when save_last_view is enabled
@@ -187,6 +205,9 @@ async function init() {
     selectedEventId: null,
     ndayCount: s.nday_count ?? (isNarrowScreen() ? 3 : 5),
   });
+
+  // Apply zoom level from settings to CSS
+  document.documentElement.style.setProperty('--px-per-minute', (s.zoom_hour_height_px ?? 72) / 60);
 
   // Load keyboard shortcuts from dedicated file, fall back to settings for backward compat
   const savedShortcuts = loadKeyboardShortcuts();

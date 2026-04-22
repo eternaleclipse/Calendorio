@@ -1,9 +1,14 @@
 /**
  * view_shortcuts extension
  *
- * Keyboard shortcuts for switching views (day/nday/week/month)
- * and scrolling the calendar container.
+ * Keyboard shortcuts for switching views (day/nday/week/month),
+ * scrolling the calendar container, and zooming the time grid.
  */
+
+const ZOOM_MIN = 24;
+const ZOOM_MAX = 240;
+const ZOOM_STEP = 12;
+const ZOOM_DEFAULT = 72;
 
 export function activate(calendar) {
   calendar.registerAction('view.day', {
@@ -46,4 +51,59 @@ export function activate(calendar) {
       if (container) container.scrollBy({ top: -step, behavior: 'smooth' });
     },
   });
+
+  // ── Zoom ────────────────────────────────────────────────────────────────────
+
+  function applyZoom(next) {
+    const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next));
+    const container = document.getElementById('calendar-container');
+    if (!container) return;
+
+    // Preserve the time at viewport center
+    const oldPxPerMin = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--px-per-minute'));
+    const newPxPerMin = clamped / 60;
+    const viewH = container.clientHeight;
+    const centerPx = container.scrollTop + viewH / 2;
+    const centerMin = centerPx / oldPxPerMin;
+    container._freeScrollTarget = Math.max(0, centerMin * newPxPerMin - viewH / 2);
+
+    // Persist — app.js settings:update handler applies CSS + re-renders
+    calendar.emit('settings:update', { zoom_hour_height_px: clamped });
+  }
+
+  calendar.registerAction('view.zoom-in', {
+    name: 'Zoom in (increase hour height)', category: 'Views',
+    defaults: ['+'],
+    handler: () => {
+      const current = calendar.getSettings('zoom_hour_height_px', ZOOM_DEFAULT);
+      applyZoom(current + ZOOM_STEP);
+    },
+  });
+
+  calendar.registerAction('view.zoom-out', {
+    name: 'Zoom out (decrease hour height)', category: 'Views',
+    defaults: ['-'],
+    handler: () => {
+      const current = calendar.getSettings('zoom_hour_height_px', ZOOM_DEFAULT);
+      applyZoom(current - ZOOM_STEP);
+    },
+  });
+
+  calendar.registerAction('view.zoom-reset', {
+    name: 'Reset zoom', category: 'Views',
+    defaults: ['*'],
+    handler: () => applyZoom(ZOOM_DEFAULT),
+  });
+
+  // Ctrl+mouse-wheel zooms
+  const container = document.getElementById('calendar-container');
+  if (container) {
+    container.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const current = calendar.getSettings('zoom_hour_height_px', ZOOM_DEFAULT);
+      applyZoom(current + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+    }, { passive: false });
+  }
 }

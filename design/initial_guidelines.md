@@ -299,6 +299,7 @@ All colors configurable in settings.
 | Multi-day day-index suffix in all-day section | OFF |
 | Multi-day day-index suffix in regular section | OFF |
 | Toast notification duration (ms) | 3000 |
+| Hour height / zoom (px) | 72 |
 | Scroll step for Ctrl+J/K (px) | 200 |
 | Search max results shown | 50 |
 | Search date range default (± days) | 7 |

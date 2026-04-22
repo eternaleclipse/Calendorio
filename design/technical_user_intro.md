@@ -78,6 +78,7 @@ Configure how the app looks and behaves:
   - Max undo stack size (default 10,000)
   - (boolean): Persist undo stack across restarts (default OFF) **!not implemented yet!**
 - **Display**:
+  - Hour height / zoom in px (default 72) — adjustable via `+`/`-` (numpad), `Ctrl+Scroll`, or Settings
   - Toast notification duration in ms (default 3,000)
   - Search max results shown (default 50)
   - Search date range default in ± days (default 7)

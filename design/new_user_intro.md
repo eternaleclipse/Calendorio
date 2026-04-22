@@ -315,6 +315,10 @@ Select, create, and modify events without the dialog.
 |----------|--------|
 | `b` | Toggle sidebar |
 | `r` | Refresh view (reload from disk) |
+| `+` (numpad) | Zoom in (increase hour height) |
+| `-` (numpad) | Zoom out (decrease hour height) |
+| `*` (numpad) | Reset zoom to default |
+| `Ctrl+Scroll` | Zoom in/out (mouse wheel) |
 
 ---
 

@@ -81,6 +81,7 @@ export const INITIAL_DATA = {
     recent_colors: [],
     keyboard_shortcuts: {},
     saved_views: [],
+    zoom_hour_height_px: 72,
     user_extensions_dir: '',
     log_level: 'normal',
     log_dir: 'logs',

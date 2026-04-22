@@ -75,6 +75,7 @@ export const SETTINGS_SCHEMA = {
       { key: 'allday_section_day_suffix', label: 'Show day index suffix on multi-day events (all-day section)', type: 'checkbox' },
       { key: 'regular_section_day_suffix', label: 'Show day index suffix on multi-day events (regular section)', type: 'checkbox' },
       { key: 'toast_duration_ms', label: 'Toast notification duration', type: 'number', min: 500, max: 30000, suffix: 'ms' },
+      { key: 'zoom_hour_height_px', label: 'Hour height (zoom)', type: 'number', min: 24, max: 240, suffix: 'px' },
       { key: 'scroll_step_px', label: 'Scroll step (Ctrl+J/K)', type: 'number', min: 50, max: 1000, suffix: 'px' },
     ],
     'Search': [

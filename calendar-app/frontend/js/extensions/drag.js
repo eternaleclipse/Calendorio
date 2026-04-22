@@ -60,8 +60,12 @@ function initDragInteraction(calendarContainer, calendar) {
     if (!column) return;
     const columnRect = column.getBoundingClientRect();
 
-    const rpCols = [...(document.getElementById('right-panel')?.querySelectorAll('.day-column') || [])];
-    const allColumns = [...calendarContainer.querySelectorAll('.day-column'), ...rpCols];
+    const mainEl = document.getElementById('calendar-container');
+    const rpEl = document.getElementById('right-panel');
+    const allColumns = [
+      ...(mainEl?.querySelectorAll('.day-column') || []),
+      ...(rpEl?.querySelectorAll('.day-column') || []),
+    ];
     const originColumnIndex = allColumns.indexOf(column);
 
     dragState = {
@@ -182,7 +186,7 @@ function initDragInteraction(calendarContainer, calendar) {
   async function onPointerUp(e) {
     if (!dragState) return;
 
-    const { eventId, event, mode, resolved, hasMoved, originColumnIndex, targetColumnIndex } = dragState;
+    const { eventId, event, mode, resolved, hasMoved, allColumns, originColumnIndex, targetColumnIndex } = dragState;
     const dy = e.clientY - dragState.startY;
     const deltaMinutes = pxToMinutes(dy);
     const snap = getSnapMinutes(calendar);

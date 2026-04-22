@@ -171,11 +171,11 @@ function initDragCreate(calendarContainer, calendar) {
     start.setHours(0, 0, 0, 0);
     start.setMinutes(startMin);
 
+    // Detect storage column by data attribute (before clearing dragState)
+    const storageDay = dragState.column.dataset.storageDay;
+
     if (dragState.preview) dragState.preview.remove();
     dragState = null;
-
-    // Detect storage column by data attribute
-    const storageDay = dragState.column.dataset.storageDay;
     const overrides = { start, duration_minutes: durationMinutes };
     if (storageDay != null) {
       overrides.extra_data = { storage: true, storage_day: parseInt(storageDay) || 0 };

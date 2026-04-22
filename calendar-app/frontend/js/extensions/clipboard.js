@@ -33,6 +33,7 @@ export const dependencies = ['context_menu', 'undo'];
 // Module-level clipboards (persist across calls within this session)
 let eventClipboard = null;    // stripped event snapshot
 let calendarClipboard = null; // calendar_id string
+let colorClipboard = null;    // event color (null = inherit from calendar)
 let _updateIndicator = () => {};
 function setEventClipboard(val) { eventClipboard = val; _updateIndicator(); }
 function setCalendarClipboard(val) { calendarClipboard = val; _updateIndicator(); }
@@ -50,6 +51,7 @@ export function activate(calendar) {
   indicator.addEventListener('click', () => {
     setEventClipboard(null);
     setCalendarClipboard(null);
+    colorClipboard = null;
     calendar.showToast('Clipboard cleared', { type: 'info', duration: 1500 });
   });
   calendar.addHeaderWidget({ element: indicator });
@@ -180,6 +182,7 @@ export function activate(calendar) {
       const event = calendar.getSelectedEvent();
       if (!event) return;
       setCalendarClipboard(event.calendar_id);
+      colorClipboard = event.color || null;
       calendar.showToast(`Copied calendar: ${getCalendarName(event.calendar_id)}`, { type: 'success', duration: 2000 });
     },
   });
@@ -192,9 +195,10 @@ export function activate(calendar) {
       const event = calendar.getSelectedEvent();
       if (!event) return;
       setCalendarClipboard(event.calendar_id);
+      colorClipboard = event.color || null;
       const ids = [...calendar.getMultiSelectedIds()];
       await calendar.forEachSelected(async (ev) => {
-        await calendar.updateEvent(ev.id, { calendar_id: LOCAL_CALENDAR_ID });
+        await calendar.updateEvent(ev.id, { calendar_id: LOCAL_CALENDAR_ID, color: null });
       }, `Cut calendar from ${ids.length} event(s)`);
       await calendar.reloadData();
       calendar.showToast(`Cut calendar from ${ids.length} event(s)`, { type: 'success', duration: 2000 });
@@ -213,7 +217,7 @@ export function activate(calendar) {
       const ids = [...calendar.getMultiSelectedIds()];
       if (ids.length === 0) return;
       await calendar.forEachSelected(async (ev) => {
-        await calendar.updateEvent(ev.id, { calendar_id: calendarClipboard });
+        await calendar.updateEvent(ev.id, { calendar_id: calendarClipboard, color: colorClipboard });
       }, `Paste calendar to ${ids.length} event(s)`);
       await calendar.reloadData();
       calendar.showToast(`Pasted calendar to ${ids.length} event(s)`, { type: 'success', duration: 2000 });
@@ -236,6 +240,7 @@ export function activate(calendar) {
       const event = events.find(ev => ev.id === eventId);
       if (!event) return;
       setCalendarClipboard(event.calendar_id);
+      colorClipboard = event.color || null;
       calendar.showToast(`Copied calendar: ${getCalendarName(event.calendar_id)}`, { type: 'success', duration: 2000 });
     }, true); // capture phase
 
@@ -249,7 +254,7 @@ export function activate(calendar) {
       e.preventDefault();
       e.stopPropagation();
       const eventId = block.dataset.eventId;
-      calendar.updateEvent(eventId, { calendar_id: calendarClipboard }).then(async () => {
+      calendar.updateEvent(eventId, { calendar_id: calendarClipboard, color: colorClipboard }).then(async () => {
         await calendar.reloadData();
         calendar.showToast(`Pasted calendar: ${getCalendarName(calendarClipboard)}`, { type: 'success', duration: 2000 });
       });

@@ -167,6 +167,12 @@ A persistent "parking lot" for events — a day-column on the right side of the 
 | `storage.clear` | Clear all storage events | (none) | Storage |
 | `storage.toggle` | Toggle storage panel visibility | (none) | Storage |
 
+plus, maybe, add 3 shortcuts:
+
+- `s`: toggle open/close storage (i.e. show/hide it)
+- `shift+s`: toggle focus on storage or on main view
+- `ctrl+shift+s`: if acts on event from main view -> move to storage. If acts of event from storage -> move to main view
+
 ### Starting Points
 
 - `registerSidebarPanel` implementation (to understand the pattern for `registerRightPanel`)

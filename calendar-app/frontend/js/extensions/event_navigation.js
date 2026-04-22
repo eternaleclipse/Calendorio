@@ -39,7 +39,7 @@ export function activate(calendar) {
 
       const currentDay = new Date(current.start).toDateString();
       const sameDayEvents = sorted.filter(e => e.start && new Date(e.start).toDateString() === currentDay);
-      if (sameDayEvents.length <= 1) { calendar.selectNextEvent(); return; }
+      if (sameDayEvents.length <= 1) return;
 
       const idx = sameDayEvents.findIndex(e => e.id === currentId);
       const nextIdx = idx + 1;
@@ -70,7 +70,7 @@ export function activate(calendar) {
 
       const currentDay = new Date(current.start).toDateString();
       const sameDayEvents = sorted.filter(e => e.start && new Date(e.start).toDateString() === currentDay);
-      if (sameDayEvents.length <= 1) { calendar.selectPrevEvent(); return; }
+      if (sameDayEvents.length <= 1) return;
 
       const idx = sameDayEvents.findIndex(e => e.id === currentId);
       const wraps = calendar.getSettings('tab_wraps_in_day', true) !== false;

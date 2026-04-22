@@ -123,37 +123,19 @@ export function showEventDialog(event, defaults = {}, onDone) {
   // 9. Recurrence
   const recurrenceGroup = buildRecurrenceUI(formData);
 
-  // 10. Timezone (shown/hidden per setting)
-  const showTz = getSettings('show_timezone_selector', false);
-  const tzSection = el('div', { class: 'form-group', id: 'evt-tz-section' });
-  if (showTz) {
-    tzSection.appendChild(el('label', { textContent: 'Timezone' }));
-    const tzRow = el('div', { class: 'form-row' });
-    tzRow.appendChild(el('div', { class: 'form-group' }, [
-      el('label', { textContent: 'Start', style: { fontSize: 'var(--font-size-sm)' } }),
-      buildTimezoneSelect('evt-start-tz', formData.start_tz),
-    ]));
-    tzRow.appendChild(el('div', { class: 'form-group' }, [
-      el('label', { textContent: 'End', style: { fontSize: 'var(--font-size-sm)' } }),
-      buildTimezoneSelect('evt-end-tz', formData.end_tz),
-    ]));
-    tzSection.appendChild(tzRow);
-  }
-
   // ── Append fields in order ──
   // To reorder the dialog, rearrange entries in this array.
   // Note: extensions insert after #evt-desc, so fields after descGroup get
   // pushed down by extension-injected content (location, web link, reminders).
   const fieldOrder = [
     titleGroup,                    // 1. Title
-    timeRow,                       // 2. Start / End / Duration
+    timeRow,                       // 2. Start / End / Duration (+ timezone if setting on)
     radioGroup,                    // 3. Defined-by selector
     descGroup,                     // 4. Description (extensions insert after this)
-    togglesGroup,                  // 6. Toggle fields
-    calendarGroup,                 // 7. Calendar
-    colorFormGroup,                // 8. Color
-    recurrenceGroup,               // 9. Recurrence
-    showTz ? tzSection : null,     // 10. Timezone
+    togglesGroup,                  // 5. Toggle fields
+    calendarGroup,                 // 6. Calendar
+    colorFormGroup,                // 7. Color
+    recurrenceGroup,               // 8. Recurrence
   ];
   for (const field of fieldOrder) if (field) body.appendChild(field);
 
@@ -176,7 +158,6 @@ export function showEventDialog(event, defaults = {}, onDone) {
     radioGroup.style.display = isAllDay ? 'none' : '';
     inAlldayRowCheck.style.display = isAllDay ? 'none' : '';
     breakCheck.style.display = isAllDay ? 'none' : '';
-    if (showTz) tzSection.style.display = isAllDay ? 'none' : '';
   }
   allDayCheckbox.addEventListener('change', updateAllDayVisibility);
   updateAllDayVisibility();
@@ -217,17 +198,20 @@ export function showEventDialog(event, defaults = {}, onDone) {
   // Focus title
   requestAnimationFrame(() => modal.querySelector('#evt-title')?.focus());
 
+  // ── Extension hook: dialog opened ──
+  // Fires before change detection so the snapshot captures post-extension state.
+  bus.emit('eventDialog:opened', { event, modal, formData, isNew });
+
   // ── Change detection ──
   syncFormDataFromInputs(modal, formData);
+  syncRecurrenceFromInputs(modal, formData);
   const initialSnapshot = snapshotForm(modal, formData);
 
   function hasChanges() {
     syncFormDataFromInputs(modal, formData);
+    syncRecurrenceFromInputs(modal, formData);
     return initialSnapshot !== snapshotForm(modal, formData);
   }
-
-  // ── Extension hook: dialog opened ──
-  bus.emit('eventDialog:opened', { event, modal, formData, isNew });
 }
 
 // ── Helpers ──
@@ -309,6 +293,7 @@ function buildFormData(event, defaults, calendars) {
     in_allday_row: event.in_allday_row || false,
     location: event.location || '',
     web_link: event.web_link || '',
+    reminders: event.reminders ?? null,
   };
 }
 
@@ -321,8 +306,9 @@ function buildCheckbox(id, label, checked) {
   return row;
 }
 
-function buildCheckboxWithHint(id, label, checked, actionId) {
+function buildCheckboxWithHint(id, label, checked, actionId, hint) {
   const row = buildCheckbox(id, label, checked);
+  if (hint) row.title = hint;
   if (actionId) {
     const shortcuts = getShortcuts(actionId);
     if (shortcuts.length > 0) {
@@ -341,20 +327,17 @@ function buildTogglesSection(formData) {
     style: { borderTop: '1px solid var(--color-border)', paddingTop: '12px', marginTop: '8px' },
   });
 
-  group.appendChild(buildCheckboxWithHint('evt-allday', 'All-day event', formData.all_day, 'event.toggle-allday'));
+  group.appendChild(buildCheckboxWithHint('evt-allday', 'All-day event', formData.all_day, 'event.toggle-allday', 'Event spans full day(s) \u2014 no specific start/end time'));
 
   const inAlldayRowCheck = buildCheckbox('evt-in-allday-row', 'Show in all-day area', formData.in_allday_row);
+  inAlldayRowCheck.title = 'Display this timed event in the all-day area';
   group.appendChild(inAlldayRowCheck);
 
-  const breakCheck = buildCheckboxWithHint('evt-break', 'Break event', formData.is_break, 'event.toggle-break');
-  breakCheck.appendChild(el('span', {
-    style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginLeft: '6px' },
-    textContent: '(splits overlapping duration-defined events)',
-  }));
+  const breakCheck = buildCheckboxWithHint('evt-break', 'Break event', formData.is_break, 'event.toggle-break', 'Splits overlapping duration-defined events into segments');
   group.appendChild(breakCheck);
 
-  group.appendChild(buildCheckboxWithHint('evt-uncertain', 'Uncertain / Maybe', formData.uncertain, 'event.toggle-uncertain'));
-  group.appendChild(buildCheckboxWithHint('evt-background', 'Background / Theme', formData.background, 'event.toggle-background'));
+  group.appendChild(buildCheckboxWithHint('evt-uncertain', 'Uncertain / Maybe', formData.uncertain, 'event.toggle-uncertain', 'Wobbly edges \u2014 marks event as tentative'));
+  group.appendChild(buildCheckboxWithHint('evt-background', 'Background / Theme', formData.background, 'event.toggle-background', 'Transparent overlay \u2014 decorative event behind others'));
 
   return { group, inAlldayRowCheck, breakCheck };
 }
@@ -382,6 +365,7 @@ function buildTimezoneSelect(id, currentValue) {
 
 function buildTimeFields(container, db, formData, touched) {
   clearChildren(container);
+  const showTz = getSettings('show_timezone_selector', false);
   if (db.includes('start')) {
     const startPicker = createTimePicker({
       value: formData.start,
@@ -390,6 +374,7 @@ function buildTimeFields(container, db, formData, touched) {
     });
     const group = el('div', { class: 'form-group' }, [el('label', { textContent: 'Start' })]);
     group.appendChild(startPicker);
+    if (showTz) group.appendChild(buildTimezoneSelect('evt-start-tz', formData.start_tz));
     container.appendChild(group);
   }
   if (db.includes('end')) {
@@ -400,6 +385,7 @@ function buildTimeFields(container, db, formData, touched) {
     });
     const group = el('div', { class: 'form-group' }, [el('label', { textContent: 'End' })]);
     group.appendChild(endPicker);
+    if (showTz) group.appendChild(buildTimezoneSelect('evt-end-tz', formData.end_tz));
     container.appendChild(group);
   }
   if (db.includes('duration')) {
@@ -688,6 +674,12 @@ function snapshotForm(modal, formData) {
     calendar_id: modal.querySelector('#evt-calendar')?.value || LOCAL_CALENDAR_ID,
     location: formData.location ?? '',
     web_link: formData.web_link ?? '',
+    uncertain: modal.querySelector('#evt-uncertain')?.checked ?? false,
+    background: modal.querySelector('#evt-background')?.checked ?? false,
+    recurrence: formData.recurrence,
+    reminders: formData.reminders ?? null,
+    start_tz: formData.start_tz,
+    end_tz: formData.end_tz,
   });
 }
 

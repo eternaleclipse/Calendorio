@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Menu } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { handleCli } from './utils/cli.js';
+import { handleCli } from './cli-handler.js';
 import { initConfig, resolveDataDir } from './utils/config.js';
 import { resolveLogFilePath } from './utils/log-ops.js';
 

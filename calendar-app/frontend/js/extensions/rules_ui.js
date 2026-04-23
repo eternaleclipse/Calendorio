@@ -48,7 +48,7 @@ export function openRulesDialog(calendar) {
   let searchQuery = '';
   let editorOpen = false;
 
-  const { modal, body, close } = openModal({
+  const { modal, body, close, searchInput } = openModal({
     title: 'Rules',
     className: 'rules-modal',
     searchable: {
@@ -56,6 +56,26 @@ export function openRulesDialog(calendar) {
       onFilter(q) { searchQuery = q; render(); },
     },
     enterSubmits: false,
+    onKeyDown(e) {
+      if (editorOpen) return;
+      const idx = navList.getFocusedIndex();
+      if (idx < 0) return;
+      const row = listContainer.querySelectorAll('.rule-row')[idx];
+      const ruleId = row?.dataset.ruleId;
+      if (!ruleId) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        // Don't delete if typing in the search input
+        if (document.activeElement === searchInput) return;
+        e.preventDefault();
+        deleteRule(ruleId);
+        return false;
+      }
+      if (e.key === ' ' && document.activeElement !== searchInput) {
+        e.preventDefault();
+        toggleRule(ruleId);
+        return false;
+      }
+    },
   });
 
   const listContainer = el('div', { class: 'rules-list' });
@@ -137,7 +157,10 @@ export function openRulesDialog(calendar) {
       listContainer.appendChild(row);
     }
 
-    navList.setItems(listContainer.querySelectorAll('.rule-row'));
+    const rows = listContainer.querySelectorAll('.rule-row');
+    rows.forEach((row, i) => row.addEventListener('mouseenter', () => navList.setFocusedIndex(i)));
+    navList.setItems(rows);
+    if (rows.length > 0) navList.setFocusedIndex(0);
   }
 
   function editRule(ruleId) {
@@ -156,6 +179,14 @@ export function openRulesDialog(calendar) {
 
   async function deleteRule(ruleId) {
     rules = rules.filter(r => r.id !== ruleId);
+    await saveRules(calendar, rules);
+    render();
+  }
+
+  async function toggleRule(ruleId) {
+    const rule = rules.find(r => r.id === ruleId);
+    if (!rule) return;
+    rule.enabled = !rule.enabled;
     await saveRules(calendar, rules);
     render();
   }
@@ -199,7 +230,6 @@ function openRuleEditor(calendar, rule, onSave, onCancel) {
   const { modal, body, close } = openModal({
     title: draft.name ? `Edit Rule: ${draft.name}` : 'New Rule',
     className: 'rule-editor-modal',
-    enterSubmits: false,
     onClose: onCancel,
   });
 
@@ -265,14 +295,6 @@ function openRuleEditor(calendar, rule, onSave, onCancel) {
     el('button', { class: 'btn btn-primary', textContent: 'Save', onClick: doSave }),
   ]);
   modal.appendChild(footer);
-
-  // Ctrl+Enter to save from anywhere in the editor
-  modal.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      doSave();
-    }
-  });
 
   setTimeout(() => nameInput.focus(), 50);
 }

@@ -17,6 +17,7 @@
  */
 
 import { findMatchingRules, computeChanges } from '../util/rules-engine.js';
+import { openRulesDialog, showRuleConfirmation } from './rules_ui.js';
 
 const RULES_FILE = 'rules.json';
 
@@ -58,10 +59,7 @@ export function activate(calendar) {
     category: 'Rules',
     description: 'Open the rules manager dialog',
     defaults: [],
-    handler: async () => {
-      const { openRulesDialog } = await import('./rules_ui.js');
-      openRulesDialog(calendar);
-    },
+    handler: () => openRulesDialog(calendar),
   });
 
   // ── Hook 1: eventDialog:saving (dialog-created events) ──
@@ -103,7 +101,6 @@ export function activate(calendar) {
       payload.cancelled = true;
 
       setTimeout(async () => {
-        const { showRuleConfirmation } = await import('./rules_ui.js');
         const approved = await showRuleConfirmation(calendar, needConfirm, payload.changes);
         if (approved) {
           confirmedChanges = computeChanges(approved, touched);

@@ -66,6 +66,7 @@ export function openRulesDialog(calendar) {
     },
     enterSubmits: false,
     onKeyDown(e) {
+      // Delete, Space — safe here (NavList doesn't intercept these)
       const idx = navList.getFocusedIndex();
       if (idx < 0) return;
       const row = listContainer.querySelectorAll('.rule-row')[idx];
@@ -82,25 +83,12 @@ export function openRulesDialog(calendar) {
         toggleRule(ruleId);
         return false;
       }
-      if (e.key === 'd' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        duplicateRule(ruleId);
-        return false;
-      }
-      if (e.key === 'ArrowUp' && e.altKey) {
-        e.preventDefault();
-        moveRule(ruleId, -1);
-        return false;
-      }
-      if (e.key === 'ArrowDown' && e.altKey) {
-        e.preventDefault();
-        moveRule(ruleId, 1);
-        return false;
-      }
+    },
+    onClose() {
+      document.removeEventListener('keydown', captureHandler, true);
     },
   });
 
-  // Restore search query if returning from editor
   if (searchQuery && searchInput) {
     searchInput.value = searchQuery;
   }
@@ -110,6 +98,30 @@ export function openRulesDialog(calendar) {
   noResults.style.display = 'none';
   body.appendChild(listContainer);
   body.appendChild(noResults);
+
+  // Capture-phase handler for shortcuts that use arrow keys (must fire BEFORE NavList).
+  // Registered before NavList so it gets first priority on document capture.
+  function captureHandler(e) {
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return;
+    const row = listContainer.querySelectorAll('.rule-row')[idx];
+    const ruleId = row?.dataset.ruleId;
+    if (!ruleId) return;
+    // Shift+Arrow: reorder (matches calendar's Shift+Arrow for move-event)
+    if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      moveRule(ruleId, e.key === 'ArrowUp' ? -1 : 1);
+      return;
+    }
+    // Ctrl+D: duplicate
+    if (e.key === 'd' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      duplicateRule(ruleId);
+    }
+  }
+  document.addEventListener('keydown', captureHandler, true);
 
   const navList = createNavigableList({
     focusClass: 'rule-row-focused',
@@ -169,7 +181,7 @@ export function openRulesDialog(calendar) {
             el('span', { textContent: '\u21b5 edit' }),
             el('span', { textContent: 'Space toggle' }),
             el('span', { textContent: 'Ctrl+D dup' }),
-            el('span', { textContent: 'Alt+\u2191\u2193 move' }),
+            el('span', { textContent: 'Shift+\u2191\u2193 move' }),
             el('span', { textContent: 'Del remove' }),
           ]),
         ]),
@@ -211,7 +223,6 @@ export function openRulesDialog(calendar) {
     const rule = rules.find(r => r.id === ruleId);
     if (!rule) return;
     saveState(ruleId);
-    navList.destroy();
     close();
     openRuleEditor(calendar, rule, async (updated) => {
       const idx = rules.findIndex(r => r.id === ruleId);
@@ -245,7 +256,9 @@ export function openRulesDialog(calendar) {
     if (!rule) return;
     const copy = JSON.parse(JSON.stringify(rule));
     copy.id = crypto.randomUUID();
-    copy.name = (copy.name || 'Unnamed') + ' (copy)';
+    const addSuffix = calendar.getSettings('duplicate_suffix_copy', true);
+    const suffixText = calendar.getSettings('duplicate_suffix_text', '(copy)');
+    if (addSuffix !== false) copy.name = (copy.name || 'Unnamed') + ` ${suffixText}`;
     const idx = rules.indexOf(rule);
     rules.splice(idx + 1, 0, copy);
     await saveRules(calendar, rules);
@@ -281,7 +294,6 @@ export function openRulesDialog(calendar) {
       actions: [{ field: 'calendar_id', value: '', only_if_untouched: true }],
     };
     saveState(null);
-    navList.destroy();
     close();
     openRuleEditor(calendar, newRule, async (saved) => {
       rules.push(saved);

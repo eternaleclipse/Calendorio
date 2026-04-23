@@ -83,6 +83,19 @@
   margin-top: 2px;
 }
 
+/* Keyboard hints — only shown on focused row */
+.rule-hints {
+  display: none;
+}
+
+.rule-row.rule-row-focused .rule-hints {
+  display: flex;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
 .rule-badge {
   display: inline-block;
   padding: 1px 6px;

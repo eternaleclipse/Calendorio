@@ -57,14 +57,14 @@ export function openRulesDialog(calendar) {
     },
     enterSubmits: false,
     onKeyDown(e) {
-      if (editorOpen) return;
+      // When the rule editor is open on top, yield all keys to it
+      if (editorOpen) return false;
       const idx = navList.getFocusedIndex();
       if (idx < 0) return;
       const row = listContainer.querySelectorAll('.rule-row')[idx];
       const ruleId = row?.dataset.ruleId;
       if (!ruleId) return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        // Don't delete if typing in the search input
         if (document.activeElement === searchInput) return;
         e.preventDefault();
         deleteRule(ruleId);
@@ -139,6 +139,11 @@ export function openRulesDialog(calendar) {
           el('span', { class: 'rule-summary', textContent: `if ${condSummary}` }),
           el('span', { class: 'rule-summary', textContent: `\u2192 ${actSummary}` }),
           el('div', { class: 'rule-badges' }, badges),
+          el('div', { class: 'rule-hints' }, [
+            el('span', { textContent: '\u21b5 edit' }),
+            el('span', { textContent: 'Space toggle' }),
+            el('span', { textContent: 'Del remove' }),
+          ]),
         ]),
         el('div', { class: 'rule-actions' }, [
           el('button', {

@@ -1,0 +1,188 @@
+/**
+ * REST API handler for browser mode.
+ *
+ * Exports a factory that creates the handleAPI function, receiving
+ * startup state (config, dataDir, etc.) via closure.
+ *
+ * ES module.
+ */
+
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { readFile, writeFileAtomic } from '../utils/file-ops.js';
+import { getExtensionUrls, resolveUserExtDir } from '../utils/extensions-loader.js';
+import { notify } from '../utils/platform-notify.js';
+import { appendLog } from '../utils/log-ops.js';
+import { safePath, readBody } from './http-helpers.js';
+
+/**
+ * Create the API request handler.
+ *
+ * @param {object} ctx
+ * @param {object} ctx.config   - app config object (mutated by PUT /api/config)
+ * @param {Function} ctx.saveConfig - persist config to disk
+ * @param {string} ctx.dataDir  - absolute path to user data directory
+ * @param {Set} ctx.sseClients  - set of active SSE response objects
+ * @param {string} ctx.appDir   - project root directory
+ * @returns {Function} async (req, res, url) handler
+ */
+export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir }) {
+
+  /**
+   * Transform file:// extension URLs into HTTP-servable paths.
+   * Built-in extensions under frontend/js/extensions/ -> /js/extensions/name.js
+   * User extensions -> /api/user-ext/<encoded-path>
+   */
+  function transformExtensionUrls(extUrls) {
+    const frontendDir = path.join(appDir, 'frontend');
+    const userExtDir = resolveUserExtDir(dataDir);
+    return extUrls.map(({ entry, url }) => {
+      let absPath;
+      try {
+        absPath = fileURLToPath(url);
+      } catch {
+        absPath = url;
+      }
+
+      // Built-in: under frontend/ directory -> relative web path
+      if (absPath.startsWith(frontendDir)) {
+        const rel = absPath.slice(frontendDir.length).replace(/\\/g, '/');
+        return { entry, url: rel };
+      }
+
+      // User extension: encode as path relative to user extensions directory
+      const relToExt = path.relative(userExtDir, absPath).replace(/\\/g, '/');
+      return { entry, url: `/api/user-ext/${encodeURIComponent(relToExt)}` };
+    });
+  }
+
+  return async function handleAPI(req, res, url) {
+    const route = url.pathname.slice(4); // strip '/api'
+
+    // GET /api/platform
+    if (req.method === 'GET' && route === '/platform') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end(process.platform);
+      return;
+    }
+
+    // GET /api/data-dir
+    if (req.method === 'GET' && route === '/data-dir') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end(dataDir);
+      return;
+    }
+
+    // GET /api/config
+    if (req.method === 'GET' && route === '/config') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(config));
+      return;
+    }
+
+    // PUT /api/config
+    if (req.method === 'PUT' && route === '/config') {
+      const body = await readBody(req);
+      const newConfig = JSON.parse(body);
+      Object.assign(config, newConfig);
+      saveConfig(config);
+      res.writeHead(200);
+      res.end();
+      return;
+    }
+
+    // GET /api/file?path=<relative>
+    if (req.method === 'GET' && route === '/file') {
+      const relPath = url.searchParams.get('path');
+      if (!relPath || !safePath(dataDir, relPath)) {
+        res.writeHead(403);
+        res.end('Forbidden: path outside data directory');
+        return;
+      }
+      const content = readFile(dataDir, relPath);
+      if (content === null) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(content);
+      return;
+    }
+
+    // PUT /api/file?path=<relative>
+    if (req.method === 'PUT' && route === '/file') {
+      const relPath = url.searchParams.get('path');
+      if (!relPath || !safePath(dataDir, relPath)) {
+        res.writeHead(403);
+        res.end('Forbidden: path outside data directory');
+        return;
+      }
+      const body = await readBody(req);
+      await writeFileAtomic(dataDir, relPath, body);
+      res.writeHead(200);
+      res.end();
+      return;
+    }
+
+    // GET /api/extensions
+    if (req.method === 'GET' && route === '/extensions') {
+      const rawUrls = getExtensionUrls(dataDir, appDir);
+      const httpUrls = transformExtensionUrls(rawUrls);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(httpUrls));
+      return;
+    }
+
+    // GET /api/user-ext/<encoded-path>  — serve a user extension file
+    if (req.method === 'GET' && route.startsWith('/user-ext/')) {
+      const reqPath = decodeURIComponent(route.slice('/user-ext/'.length));
+      const userExtDir = resolveUserExtDir(dataDir);
+      const resolved = safePath(userExtDir, reqPath);
+      if (!resolved || !resolved.endsWith('.js') || !fs.existsSync(resolved)) {
+        res.writeHead(403);
+        res.end('Forbidden: path outside user extensions directory');
+        return;
+      }
+      const content = fs.readFileSync(resolved, 'utf-8');
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+      res.end(content);
+      return;
+    }
+
+    // POST /api/notify
+    if (req.method === 'POST' && route === '/notify') {
+      const body = JSON.parse(await readBody(req));
+      notify(body.title, body.body, body.options || {});
+      res.writeHead(200);
+      res.end();
+      return;
+    }
+
+    // POST /api/log
+    if (req.method === 'POST' && route === '/log') {
+      const line = await readBody(req);
+      appendLog(line);
+      res.writeHead(200);
+      res.end();
+      return;
+    }
+
+    // GET /api/events — SSE stream for file change notifications
+    if (req.method === 'GET' && route === '/events') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+      });
+      res.write(':ok\n\n');
+      sseClients.add(res);
+      req.on('close', () => sseClients.delete(res));
+      return;
+    }
+
+    res.writeHead(404);
+    res.end('Not found');
+  };
+}

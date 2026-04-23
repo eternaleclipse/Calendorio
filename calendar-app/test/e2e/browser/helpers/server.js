@@ -24,7 +24,7 @@ export async function startServer(port = 13579) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'calendorio-browser-e2e-'));
   fs.cpSync(SEED_DIR, dataDir, { recursive: true });
 
-  const proc = spawn('node', ['server.js', '--port', String(port), '--headless'], {
+  const proc = spawn('node', ['browser/main.js', '--port', String(port), '--headless'], {
     cwd: APP_DIR,
     env: { ...process.env, CALENDAR_DATA_DIR: dataDir },
     stdio: ['ignore', 'pipe', 'pipe'],

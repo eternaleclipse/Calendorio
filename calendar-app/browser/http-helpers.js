@@ -1,0 +1,86 @@
+/**
+ * HTTP infrastructure helpers for the browser mode server.
+ * ES module.
+ */
+
+import fs from 'fs';
+import path from 'path';
+
+// ── MIME types ───────────────────────────────────────────────────────────────
+
+export const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js':   'text/javascript; charset=utf-8',
+  '.mjs':  'text/javascript; charset=utf-8',
+  '.css':  'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg':  'image/svg+xml',
+  '.png':  'image/png',
+  '.ico':  'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+// ── Path security ────────────────────────────────────────────────────────────
+
+/**
+ * Resolve a relative path against a base and verify it stays within bounds.
+ * Returns the resolved absolute path, or null if it escapes the base.
+ */
+export function safePath(base, relative) {
+  if (!relative) return null;
+  const resolved = path.resolve(base, relative);
+  if (resolved === base || resolved.startsWith(base + path.sep)) return resolved;
+  return null;
+}
+
+// ── Request body helper ──────────────────────────────────────────────────────
+
+/** Max request body size (10 MB). */
+const MAX_BODY_BYTES = 10 * 1024 * 1024;
+
+export function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        req.destroy();
+        reject(new Error('Request body too large'));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
+    req.on('error', reject);
+  });
+}
+
+// ── Static file handler ──────────────────────────────────────────────────────
+
+export function serveStatic(req, res, url, frontendDir) {
+  let filePath = url.pathname;
+  if (filePath === '/') filePath = '/index.html';
+
+  // Strip leading slash — path.resolve treats absolute paths specially
+  const relPath = filePath.replace(/^\/+/, '');
+  const absPath = safePath(frontendDir, relPath);
+  if (!absPath) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+
+  if (!fs.existsSync(absPath) || fs.statSync(absPath).isDirectory()) {
+    res.writeHead(404);
+    res.end('Not found');
+    return;
+  }
+
+  const ext = path.extname(absPath);
+  const mime = MIME_TYPES[ext] || 'application/octet-stream';
+  const content = fs.readFileSync(absPath);
+  res.writeHead(200, { 'Content-Type': mime });
+  res.end(content);
+}

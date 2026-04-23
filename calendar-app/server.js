@@ -15,11 +15,11 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { initConfig, saveConfig, resolveDataDir, expandTilde } from './utils/config.js';
+import { initConfig, saveConfig, resolveDataDir } from './utils/config.js';
 import { initializeDataDir } from './utils/initialize.js';
 import { readFile, writeFileAtomic } from './utils/file-ops.js';
 import { startWatching, onFileChanged } from './utils/watcher.js';
-import { getExtensionUrls } from './utils/extensions-loader.js';
+import { getExtensionUrls, resolveUserExtDir } from './utils/extensions-loader.js';
 import { notify } from './utils/platform-notify.js';
 import { initLog, appendLog } from './utils/log-ops.js';
 import { execFile } from 'child_process';
@@ -135,7 +135,7 @@ function readBody(req) {
  */
 function transformExtensionUrls(extUrls) {
   const frontendDir = path.join(__dirname, 'frontend');
-  const userExtDir = resolveUserExtDir();
+  const userExtDir = resolveUserExtDir(dataDir);
   return extUrls.map(({ entry, url }) => {
     // file:// URL → absolute path
     let absPath;
@@ -155,22 +155,6 @@ function transformExtensionUrls(extUrls) {
     const relToExt = path.relative(userExtDir, absPath).replace(/\\/g, '/');
     return { entry, url: `/api/user-ext/${encodeURIComponent(relToExt)}` };
   });
-}
-
-/**
- * Resolve the user extensions directory to an absolute path.
- * Mirrors the logic in extensions-loader.js discoverUserExtensions().
- */
-function resolveUserExtDir() {
-  let raw = '';
-  try {
-    const settings = readFile(dataDir, 'settings.json');
-    if (settings) raw = expandTilde(JSON.parse(settings).user_extensions_dir || '');
-  } catch { /* ignore */ }
-
-  if (!raw) return path.join(path.dirname(dataDir), 'extensions');
-  if (!path.isAbsolute(raw)) return path.resolve(path.dirname(dataDir), raw);
-  return raw;
 }
 
 // ── API handler ──────────────────────────────────────────────────────────────
@@ -246,8 +230,7 @@ async function handleAPI(req, res, url) {
 
   // GET /api/extensions
   if (req.method === 'GET' && route === '/extensions') {
-    const userExtDir = resolveUserExtDir();
-    const rawUrls = getExtensionUrls(dataDir, __dirname, userExtDir);
+    const rawUrls = getExtensionUrls(dataDir, __dirname);
     const httpUrls = transformExtensionUrls(rawUrls);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(httpUrls));
@@ -257,7 +240,7 @@ async function handleAPI(req, res, url) {
   // GET /api/user-ext/<encoded-path>  — serve a user extension file
   if (req.method === 'GET' && route.startsWith('/user-ext/')) {
     const reqPath = decodeURIComponent(route.slice('/user-ext/'.length));
-    const userExtDir = resolveUserExtDir();
+    const userExtDir = resolveUserExtDir(dataDir);
     const resolved = safePath(userExtDir, reqPath);
     if (!resolved || !resolved.endsWith('.js') || !fs.existsSync(resolved)) {
       res.writeHead(403);

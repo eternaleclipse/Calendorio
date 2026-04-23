@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { findConfigPath, loadConfig, resolveDataDir, expandTilde } from './config.js';
+import { findConfigPath, loadConfig, resolveDataDir } from './config.js';
 import { getSeedFiles, APP_VERSION } from './consts.js';
 import { readFile } from './file-ops.js';
 import { getExtensionUrls } from './extensions-loader.js';
@@ -56,13 +56,7 @@ function listExtensions() {
   const dataDir = resolveDataDir(config);
   const appDir = path.dirname(__dirname);
 
-  let userExtDir = '';
-  try {
-    const raw = readFile(dataDir, 'settings.json');
-    if (raw) userExtDir = expandTilde(JSON.parse(raw).user_extensions_dir || '');
-  } catch { /* ignore */ }
-
-  const extensions = getExtensionUrls(dataDir, appDir, userExtDir);
+  const extensions = getExtensionUrls(dataDir, appDir);
   const isUserEntry = e => e.startsWith('./') || e.startsWith('../') || path.isAbsolute(e);
   const builtIn = extensions.filter(x => !isUserEntry(x.entry));
   const user = extensions.filter(x => isUserEntry(x.entry));

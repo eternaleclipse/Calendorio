@@ -1,6 +1,6 @@
 import { contextBridge } from 'electron';
 import { fileURLToPath } from 'url';
-import { initConfig, saveConfig, resolveDataDir, expandTilde } from './utils/config.js';
+import { initConfig, saveConfig, resolveDataDir } from './utils/config.js';
 import { initializeDataDir } from './utils/initialize.js';
 import { readFile, writeFileAtomic } from './utils/file-ops.js';
 import { startWatching, onFileChanged, removeFileChangedListener } from './utils/watcher.js';
@@ -42,15 +42,7 @@ contextBridge.exposeInMainWorld('storageBackend', {
   removeFileChangedListener,
 
   // Extension loading
-  getExtensionUrls: () => {
-    // Read user_extensions_dir from settings (if it exists)
-    let userExtDir = '';
-    try {
-      const raw = readFile(dataDir, 'settings.json');
-      if (raw) userExtDir = expandTilde(JSON.parse(raw).user_extensions_dir || '');
-    } catch { /* ignore */ }
-    return getExtensionUrls(dataDir, __dirname, userExtDir);
-  },
+  getExtensionUrls: () => getExtensionUrls(dataDir, __dirname),
 
   // Notifications
   notify,

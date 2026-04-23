@@ -19,6 +19,7 @@
 import fs from 'fs';
 import path from 'path';
 import { EXTENSION_LOAD_ORDER, EXTENSION_DEFAULT_PRIORITY } from './consts.js';
+import { expandTilde } from './config.js';
 
 /**
  * Discover all built-in extension names by scanning the extensions directory.
@@ -131,12 +132,28 @@ function resolveFromRoots(roots, available, appDir) {
 }
 
 /**
+ * Resolve the user extensions directory to an absolute path.
+ * Reads user_extensions_dir from settings.json, applies tilde expansion,
+ * and falls back to <dataDir>/../extensions if not configured.
+ */
+export function resolveUserExtDir(dataDir) {
+  let raw = '';
+  try {
+    const settings = fs.readFileSync(path.join(dataDir, 'settings.json'), 'utf-8');
+    if (settings) raw = expandTilde(JSON.parse(settings).user_extensions_dir || '');
+  } catch { /* ignore */ }
+
+  if (!raw) return path.join(path.dirname(dataDir), 'extensions');
+  if (!path.isAbsolute(raw)) return path.resolve(path.dirname(dataDir), raw);
+  return raw;
+}
+
+/**
  * @param {string} dataDir
  * @param {string} appDir  — directory of the app root (where main.js lives)
- * @param {string} [userExtDir=''] — user extensions directory (from settings)
  * @returns {Array<{entry: string, url: string}>}
  */
-export function getExtensionUrls(dataDir, appDir, userExtDir = '') {
+export function getExtensionUrls(dataDir, appDir) {
   let entries = [];
   const extPath = path.join(dataDir, 'extensions.json');
   try {
@@ -159,7 +176,7 @@ export function getExtensionUrls(dataDir, appDir, userExtDir = '') {
   const sorted = resolveFromRoots(builtInRoots, available, appDir);
 
   // Discover user extensions from the user extensions directory
-  const userDirExtras = discoverUserExtensions(userExtDir, dataDir);
+  const userDirExtras = discoverUserExtensions(resolveUserExtDir(dataDir));
 
   // Append user extensions after built-ins
   const final = [...sorted, ...userExtras, ...userDirExtras];
@@ -179,21 +196,14 @@ export function getExtensionUrls(dataDir, appDir, userExtDir = '') {
 }
 
 /**
- * Discover .js files in the user extensions directory.
+ * Discover .js files in a resolved user extensions directory.
  * Returns absolute paths. Silently returns [] if directory doesn't exist.
  */
-function discoverUserExtensions(userExtDir, dataDir) {
-  if (!userExtDir) {
-    // Default: <dataDir>/../extensions (sibling of data dir)
-    userExtDir = path.join(path.dirname(dataDir), 'extensions');
-  } else if (!path.isAbsolute(userExtDir)) {
-    userExtDir = path.resolve(path.dirname(dataDir), userExtDir);
-  }
-
+function discoverUserExtensions(absDir) {
   try {
-    return fs.readdirSync(userExtDir)
+    return fs.readdirSync(absDir)
       .filter(f => f.endsWith('.js'))
-      .map(f => path.join(userExtDir, f));
+      .map(f => path.join(absDir, f));
   } catch {
     return [];
   }

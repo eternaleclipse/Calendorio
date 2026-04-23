@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { getExtensionUrls } from '../../utils/extensions-loader.js';
+import { getExtensionUrls, resolveUserExtDir } from '../../utils/extensions-loader.js';
 
 /**
  * Tests for the extension dependency resolver and URL builder.
@@ -154,9 +154,29 @@ describe('getExtensionUrls', () => {
     fs.mkdirSync(userExtDir, { recursive: true });
     fs.writeFileSync(path.join(userExtDir, 'custom.js'), 'export function activate() {}');
 
-    const result = getExtensionUrls(dataDir, appDir, userExtDir);
+    // Write settings.json with user_extensions_dir pointing to our temp dir
+    fs.writeFileSync(
+      path.join(dataDir, 'settings.json'),
+      JSON.stringify({ user_extensions_dir: userExtDir }),
+    );
+
+    const result = getExtensionUrls(dataDir, appDir);
     const urls = result.map(r => r.url);
     expect(urls.some(u => u.includes('custom.js'))).toBe(true);
+  });
+
+  it('resolveUserExtDir returns configured directory', () => {
+    const userExtDir = path.join(tmpDir, 'my-extensions');
+    fs.writeFileSync(
+      path.join(dataDir, 'settings.json'),
+      JSON.stringify({ user_extensions_dir: userExtDir }),
+    );
+    expect(resolveUserExtDir(dataDir)).toBe(userExtDir);
+  });
+
+  it('resolveUserExtDir falls back to sibling extensions dir', () => {
+    // No settings.json → default to <dataDir>/../extensions
+    expect(resolveUserExtDir(dataDir)).toBe(path.join(path.dirname(dataDir), 'extensions'));
   });
 
   it('does not duplicate extensions already in dependency tree', () => {

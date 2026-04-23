@@ -2,8 +2,8 @@ import { app, BrowserWindow, Menu } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { handleCli } from './cli-handler.js';
-import { initConfig, resolveDataDir } from './utils/config.js';
-import { resolveLogFilePath } from './utils/log-ops.js';
+import { initConfig, resolveDataDir } from '../utils/config.js';
+import { resolveLogFilePath } from '../utils/log-ops.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -26,7 +26,7 @@ function createWindow() {
     },
   });
 
-  win.loadFile(path.join(__dirname, 'frontend', 'index.html'));
+  win.loadFile(path.join(__dirname, '..', 'frontend', 'index.html'));
 
   // Remove default "Edit > Select All" and other unwanted menu items
   Menu.setApplicationMenu(null);

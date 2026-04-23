@@ -10,12 +10,12 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { findConfigPath, loadConfig, resolveDataDir } from './utils/config.js';
-import { getSeedFiles, APP_VERSION } from './utils/consts.js';
-import { readFile } from './utils/file-ops.js';
-import { getExtensionUrls } from './utils/extensions-loader.js';
-import { parseICS, parseRRule, parseDuration, parseTrigger, parseDTValue } from './frontend/js/extensions/ical_parser.js';
-import { generateICS } from './frontend/js/extensions/ical_generator.js';
+import { findConfigPath, loadConfig, resolveDataDir } from '../utils/config.js';
+import { getSeedFiles, APP_VERSION } from '../utils/consts.js';
+import { readFile } from '../utils/file-ops.js';
+import { getExtensionUrls } from '../utils/extensions-loader.js';
+import { parseICS, parseRRule, parseDuration, parseTrigger, parseDTValue } from '../frontend/js/extensions/ical_parser.js';
+import { generateICS } from '../frontend/js/extensions/ical_generator.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -54,7 +54,7 @@ function listFiles() {
 function listExtensions() {
   const config = loadConfig();
   const dataDir = resolveDataDir(config);
-  const appDir = __dirname;
+  const appDir = path.dirname(__dirname);
 
   const extensions = getExtensionUrls(dataDir, appDir);
   const isUserEntry = e => e.startsWith('./') || e.startsWith('../') || path.isAbsolute(e);

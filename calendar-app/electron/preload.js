@@ -1,12 +1,13 @@
 import { contextBridge } from 'electron';
+import path from 'path';
 import { fileURLToPath } from 'url';
-import { initConfig, saveConfig, resolveDataDir } from './utils/config.js';
-import { initializeDataDir } from './utils/initialize.js';
-import { readFile, writeFileAtomic } from './utils/file-ops.js';
-import { startWatching, onFileChanged, removeFileChangedListener } from './utils/watcher.js';
-import { getExtensionUrls } from './utils/extensions-loader.js';
-import { notify } from './utils/platform-notify.js';
-import { initLog, appendLog } from './utils/log-ops.js';
+import { initConfig, saveConfig, resolveDataDir } from '../utils/config.js';
+import { initializeDataDir } from '../utils/initialize.js';
+import { readFile, writeFileAtomic } from '../utils/file-ops.js';
+import { startWatching, onFileChanged, removeFileChangedListener } from '../utils/watcher.js';
+import { getExtensionUrls } from '../utils/extensions-loader.js';
+import { notify } from '../utils/platform-notify.js';
+import { initLog, appendLog } from '../utils/log-ops.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -42,7 +43,7 @@ contextBridge.exposeInMainWorld('storageBackend', {
   removeFileChangedListener,
 
   // Extension loading
-  getExtensionUrls: () => getExtensionUrls(dataDir, __dirname),
+  getExtensionUrls: () => getExtensionUrls(dataDir, path.dirname(__dirname)),
 
   // Notifications
   notify,

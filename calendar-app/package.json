@@ -3,7 +3,7 @@
   "version": "0.2.1",
   "description": "Calendorio - a self-contained calendar app with JSON file storage and external sync",
   "type": "module",
-  "main": "main.js",
+  "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
     "serve": "node server.js",

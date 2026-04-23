@@ -119,6 +119,24 @@ The Settings dialog is organized into tabs (General, Logging, Extensions). Each 
 
 ## 🚀 Power-User Features
 
+### Automation Rules
+
+Rules are stored in `rules.json` via the extension data file API. Each rule has:
+- **Conditions**: flat list with per-pair AND/OR connectors. Evaluation uses Disjunctive Normal Form (AND binds tighter than OR).
+- **Actions**: list of `{ field, value }` pairs to apply when conditions match.
+- **Trigger**: `"dialog_only"` (fires in `eventDialog:saving` with `_touched` context) or `"all_new"` (also fires in `event:created` for paste/template events).
+- **Per-action `only_if_untouched`**: actions can be guarded by checking `_touched` — if the user manually changed the target field (calendar, color, duration), the action is skipped. Uses `TOUCHED_KEY_MAP` to map action fields to `_touched` keys.
+- **Confirmation flow**: uses the `cancelled` flag on `eventDialog:saving` payload to pause the save, show a prompt overlay, then re-click the save button on approval.
+
+The extension is split into three files:
+- `extensions/rules.js` — hooks and storage
+- `extensions/rules_ui.js` — dialogs and condition builder UI
+- `util/rules-engine.js` — pure evaluation functions (no state/DOM dependencies)
+
+Core change: `event-dialog.js` now adds `calendar_id` to `formData._touched` on calendar change, and supports a `cancelled` flag on the `eventDialog:saving` payload to abort saves.
+
+Extension setting: `confirm_by_default` (default false) — whether new rules default to requiring confirmation.
+
 ### Logging
 
 Calendorio writes structured logs to daily files (`calendorio-YYYY-MM-DD.log`) in a configurable directory.

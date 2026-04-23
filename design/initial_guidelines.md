@@ -494,6 +494,18 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 59. **Storage area.** A persistent "parking lot" — a day-column in a right panel, not bound to any date. Events are flagged with `extra_data: { storage: true, storage_day: 0 }` and live in the regular events array. The `storage_day` field supports future expansion to multiple storage columns (UI renders 1 for now). Core provides `registerRightPanel(element)` + toggle methods. The `storage_area` extension is a base extension with `dependencies = ['undo']`. Shortcuts: `s` (toggle panel), `Shift+S` (toggle focus), `Ctrl+Shift+S` (move to/from storage). All operations are standard `updateEvent` calls — undo works automatically. Search panel supports a dynamic "Storage" scope via `search:registerScope` bus event. Drag between calendar and storage works via `drag:drop` bus event interception.
 
+## Automation Rules
+
+60. **Event creation rules.** Users define rules that fire when new events are created, automatically setting event properties based on conditions. Example: "if title contains 'factorio', set calendar to 'Gaming'." Conditions use a Factorio-style builder with AND/OR connectors (Disjunctive Normal Form). Multiple rules can match — all apply in order, last wins for conflicting fields.
+
+61. **Rule trigger scope.** Per-rule setting: `"dialog_only"` (fires in `eventDialog:saving`, has precise `_touched` context) or `"all_new"` (also fires in `event:created` for paste/template/import events). Default: dialog only.
+
+62. **Per-action "if unchanged" guard.** Each action can optionally be marked `only_if_untouched`. When set, the action is skipped if the user explicitly changed the target field in the dialog (checked via `_touched`). Supported for `calendar_id`, `color`, and `duration_minutes`. For non-dialog events (`event:created`), actions with this flag are always skipped (no `_touched` context available).
+
+63. **Rule confirmation.** Per-rule setting (with global default). When enabled, the save is cancelled via the `cancelled` flag on `eventDialog:saving`, a prompt overlay shows the matching rules with checkboxes, and on approval the save button is re-clicked with stashed changes.
+
+64. **`eventDialog:saving` cancelled flag.** The `eventDialog:saving` payload now includes `cancelled: false`. Any handler can set it to `true` to abort the save — the dialog stays open. General-purpose mechanism, not specific to rules.
+
 ## Not in Scope (Explicitly Deferred)
 
 - No accounts, no authentication, no multi-user

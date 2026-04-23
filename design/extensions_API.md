@@ -68,7 +68,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `popup:closed` | `{ element, title }` | After any modal/popup is closed |
 | `contextMenu:opening` | `{ context, items, ...contextData }` | Right before a context menu is shown — mutate `items` |
 | `eventDialog:opened` | `{ event, modal, formData, isNew }` | After the event edit dialog is built, before snapshot |
-| `eventDialog:saving` | `{ event, changes, modal, formData, isNew }` | When Save is clicked, after core fields collected |
+| `eventDialog:saving` | `{ event, changes, modal, formData, isNew, cancelled }` | When Save is clicked, after core fields collected. Set `cancelled = true` to abort the save (dialog stays open). |
 | `eventDialog:hamburger` | `{ event, items, closeDialog }` | When the event dialog hamburger menu opens |
 | `eventDialog:calendarChanged` | `{ modal, formData }` | When the user changes the calendar in the dialog |
 
@@ -547,6 +547,7 @@ Good examples to learn from — here's what each demonstrates:
 | **recurring_split** | Context menu with recurrence-specific payload (`recurrenceDate`, `recurrenceIndex`); undo groups |
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
 | **clipboard** | Internal clipboard; capture-phase DOM listeners; `undo:pause`/`undo:resume`; `contextMenu:opening` for trash/slot/day |
+| **rules** | `eventDialog:saving` with `cancelled` flag; `event:created` for non-dialog events; `readDataFile`/`writeDataFile`; `registerSettings`; dynamic `import()` for lazy UI loading; re-click save button pattern |
 | **storage_area** | `registerRightPanel`; `createDayColumn` with custom `eventsProvider`; `drag:drop` interception; `search:registerScope`; `extra_data.storage` flag pattern; undo groups for batch clear |
 | **ical** | File I/O via `FileReader`/`Blob` (no `readDataFile`); `contextMenu:opening` for day export; `eventDialog:hamburger`; drag-and-drop file import; `MutationObserver` for DOM reactivity; `fireAction` to chain actions; `beginUndoGroup`/`endUndoGroup` for batched import |
 

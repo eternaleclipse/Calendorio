@@ -27,6 +27,7 @@ export const dependencies = [
   'reminders',
   'refresh_watcher',
   'trash',
+  'rules',
   'storage_area',
   'ical',
 ];

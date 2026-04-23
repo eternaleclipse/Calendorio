@@ -511,6 +511,22 @@ All popups are:
 - **Resizable**: Drag edges/corners to resize **!not implemented yet!**
 - **Searchable**: Any dialog with a list has `Ctrl+F` search with real-time filtering **!not implemented yet!**
 
+### Automation Rules
+
+Create rules that automatically set event properties when new events are created. For example: "if the title contains 'factorio', set the calendar to 'Gaming'."
+
+- Open the rules manager via the command palette (action: `rules.manage`).
+- Each rule has **conditions** (what to match) and **actions** (what to set).
+- Conditions use a Factorio-style builder: rows connected with AND/OR. AND-connected conditions are visually grouped; OR creates a break between groups. Click AND/OR labels to toggle.
+- **Condition fields**: title, description, calendar, duration, is break, all-day.
+- **Condition operators** (vary by field type): string: contains / doesn't contain, is / isn't, matches / doesn't match (regex); number: = / \u2260 / > / <; boolean: is; calendar: is / isn't.
+- **Case sensitivity**: each string condition has an "Aa" toggle for case-sensitive matching (default: insensitive).
+- **Action fields**: calendar, color, duration, is break, all-day.
+- **"If unchanged" guard** (per action): for calendar, color, and duration actions, an optional "if unchanged" checkbox skips the action if the user manually changed that field.
+- **Trigger scope** (per rule): "dialog only" (default — only when creating via the event dialog) or "all new events" (also paste, templates, etc.).
+- **Confirmation** (per rule): optionally prompt before applying, with per-rule checkboxes.
+- When multiple rules match, all apply in order — last wins for conflicting fields. Reorder rules in the list to control priority.
+
 ### Custom Views
 
 **Shortcut:** `Ctrl+Alt+P` (view switcher)

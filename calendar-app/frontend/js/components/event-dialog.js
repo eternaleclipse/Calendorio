@@ -168,6 +168,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
     calendarSelectEl?.addEventListener('change', () => {
       const newCalendarId = calendarSelectEl.value;
       formData.calendar_id = newCalendarId;
+      formData._touched?.add('calendar_id');
       currentCalendar = calendars.find(c => c.id === newCalendarId);
 
       if (!formData._touched?.has('color')) {
@@ -462,7 +463,9 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
       syncFormDataFromInputs(modal, formData);
       const changes = collectFormValues(modal, formData);
       // ── Extension hook: before save ──
-      bus.emit('eventDialog:saving', { event, changes, modal, formData, isNew });
+      const savingPayload = { event, changes, modal, formData, isNew, cancelled: false };
+      bus.emit('eventDialog:saving', savingPayload);
+      if (savingPayload.cancelled) return;
       const error = validateFormValues(changes);
       if (error) {
         showValidationError(modal, error);

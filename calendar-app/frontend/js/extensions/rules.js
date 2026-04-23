@@ -16,7 +16,7 @@
  * explicitly changed. Non-dialog events skip these actions entirely.
  */
 
-import { findMatchingRules, computeChanges } from '../util/rules-engine.js';
+import { findMatchingRules, computeChanges, ACTION_FIELDS } from '../util/rules-engine.js';
 import { openRulesDialog, showRuleConfirmation } from './rules_ui.js';
 
 const RULES_FILE = 'rules.json';
@@ -40,6 +40,23 @@ function buildEventData(source) {
   };
 }
 
+function showAppliedToast(calendar, rules) {
+  if (!calendar.getExtensionSetting('toast_on_apply', true)) return;
+  const names = rules.map(r => r.name || 'Unnamed').join(', ');
+  calendar.showToast(`Rule applied: ${names}`, { type: 'info' });
+}
+
+function showSkippedToast(calendar, rules, touched) {
+  if (!calendar.getExtensionSetting('toast_on_skip', false)) return;
+  // Compare what would apply without filtering vs what actually applied
+  const all = computeChanges(rules, new Set());
+  const applied = computeChanges(rules, touched);
+  const skipped = Object.keys(all).filter(k => !(k in applied));
+  if (skipped.length === 0) return;
+  const labels = skipped.map(k => ACTION_FIELDS[k]?.label || k).join(', ');
+  calendar.showToast(`Rule actions skipped: ${labels} (manually changed)`, { type: 'info' });
+}
+
 // ── Activate ──
 
 export function activate(calendar) {
@@ -51,6 +68,8 @@ export function activate(calendar) {
   // Register settings
   calendar.registerSettings('Rules', [
     { key: 'confirm_by_default', label: 'Confirm rules by default', type: 'checkbox', default: false },
+    { key: 'toast_on_apply', label: 'Notify when rules are applied', type: 'checkbox', default: true },
+    { key: 'toast_on_skip', label: 'Notify when actions are skipped (field manually changed)', type: 'checkbox', default: false },
   ]);
 
   // Register action for managing rules
@@ -78,7 +97,6 @@ export function activate(calendar) {
     if (confirmedChanges) {
       Object.assign(payload.changes, confirmedChanges);
       confirmedChanges = null;
-      // Still apply silent rules (re-evaluated against current form state)
       const silent = findMatchingRules(rules, eventData, context).filter(r => !r.confirm);
       Object.assign(payload.changes, computeChanges(silent, touched));
       return;
@@ -94,6 +112,8 @@ export function activate(calendar) {
     if (silent.length > 0) {
       Object.assign(payload.changes, computeChanges(silent, touched));
       log.info(`Applied ${silent.length} silent rule(s) to new event "${eventData.title}"`);
+      showAppliedToast(calendar, silent);
+      showSkippedToast(calendar, silent, touched);
     }
 
     // If confirmation needed, cancel save and show prompt
@@ -104,7 +124,6 @@ export function activate(calendar) {
         const approved = await showRuleConfirmation(calendar, needConfirm, payload.changes);
         if (approved) {
           confirmedChanges = computeChanges(approved, touched);
-          // Re-click the save button to trigger the normal save flow
           const saveBtn = payload.modal.querySelector('.btn-primary');
           saveBtn?.click();
         }
@@ -118,7 +137,6 @@ export function activate(calendar) {
     const rules = loadRules(calendar);
     if (rules.length === 0) return;
 
-    // Only process all_new rules here (dialog_only already ran in eventDialog:saving)
     const allNewRules = rules.filter(r => r.trigger === 'all_new' && r.enabled);
     if (allNewRules.length === 0) return;
 
@@ -128,12 +146,12 @@ export function activate(calendar) {
     const matching = findMatchingRules(allNewRules, eventData, context);
     if (matching.length === 0) return;
 
-    // No _touched context for non-dialog events → only_if_untouched actions are skipped
     const changes = computeChanges(matching, null);
     if (Object.keys(changes).length === 0) return;
 
     await calendar.updateEvent(event.id, changes);
     await calendar.reloadData();
     log.info(`Applied ${matching.length} rule(s) to non-dialog event "${event.title}"`);
+    showAppliedToast(calendar, matching);
   });
 }

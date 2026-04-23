@@ -45,11 +45,17 @@ function resolveActionLabel(calendar, field, value) {
   return String(value);
 }
 
+// ── Preserved list state across editor round-trips ──
+
+let _listState = { focusRuleId: null, query: '' };
+
 // ── Rules List Dialog ──
 
 export function openRulesDialog(calendar) {
   let rules = loadRules(calendar);
-  let searchQuery = '';
+  let searchQuery = _listState.query;
+  const initialFocusRuleId = _listState.focusRuleId;
+  _listState = { focusRuleId: null, query: '' };
 
   const { modal, body, close, searchInput } = openModal({
     title: 'Rules',
@@ -65,19 +71,39 @@ export function openRulesDialog(calendar) {
       const row = listContainer.querySelectorAll('.rule-row')[idx];
       const ruleId = row?.dataset.ruleId;
       if (!ruleId) return;
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (document.activeElement === searchInput) return;
+      const inSearch = document.activeElement === searchInput;
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !inSearch) {
         e.preventDefault();
         deleteRule(ruleId);
         return false;
       }
-      if (e.key === ' ' && document.activeElement !== searchInput) {
+      if (e.key === ' ' && !inSearch) {
         e.preventDefault();
         toggleRule(ruleId);
         return false;
       }
+      if (e.key === 'd' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        duplicateRule(ruleId);
+        return false;
+      }
+      if (e.key === 'ArrowUp' && e.altKey) {
+        e.preventDefault();
+        moveRule(ruleId, -1);
+        return false;
+      }
+      if (e.key === 'ArrowDown' && e.altKey) {
+        e.preventDefault();
+        moveRule(ruleId, 1);
+        return false;
+      }
     },
   });
+
+  // Restore search query if returning from editor
+  if (searchQuery && searchInput) {
+    searchInput.value = searchQuery;
+  }
 
   const listContainer = el('div', { class: 'rules-list' });
   const noResults = el('div', { class: 'rules-empty', textContent: 'No rules found' });
@@ -104,7 +130,7 @@ export function openRulesDialog(calendar) {
     return false;
   }
 
-  function render(focusIdx) {
+  function render(focusRuleId) {
     clearChildren(listContainer);
     const filtered = rules.filter(matchesSearch);
     noResults.style.display = filtered.length === 0 ? '' : 'none';
@@ -142,6 +168,8 @@ export function openRulesDialog(calendar) {
           el('div', { class: 'rule-hints' }, [
             el('span', { textContent: '\u21b5 edit' }),
             el('span', { textContent: 'Space toggle' }),
+            el('span', { textContent: 'Ctrl+D dup' }),
+            el('span', { textContent: 'Alt+\u2191\u2193 move' }),
             el('span', { textContent: 'Del remove' }),
           ]),
         ]),
@@ -165,39 +193,73 @@ export function openRulesDialog(calendar) {
     const rows = listContainer.querySelectorAll('.rule-row');
     rows.forEach((row, i) => row.addEventListener('mouseenter', () => navList.setFocusedIndex(i)));
     navList.setItems(rows);
-    const target = focusIdx !== undefined ? focusIdx : 0;
-    if (rows.length > 0) navList.setFocusedIndex(Math.min(target, rows.length - 1));
+
+    // Resolve focus: by rule ID first, then by index, then default to 0
+    let focusIdx = 0;
+    if (focusRuleId) {
+      const targetIdx = filtered.findIndex(r => r.id === focusRuleId);
+      if (targetIdx >= 0) focusIdx = targetIdx;
+    }
+    if (rows.length > 0) navList.setFocusedIndex(Math.min(focusIdx, rows.length - 1));
+  }
+
+  function saveState(ruleId) {
+    _listState = { focusRuleId: ruleId, query: searchQuery };
   }
 
   function editRule(ruleId) {
     const rule = rules.find(r => r.id === ruleId);
     if (!rule) return;
+    saveState(ruleId);
     navList.destroy();
-    close(); // Close list — openModal shares a single overlay
+    close();
     openRuleEditor(calendar, rule, async (updated) => {
       const idx = rules.findIndex(r => r.id === ruleId);
       if (idx >= 0) rules[idx] = updated;
       await saveRules(calendar, rules);
-      openRulesDialog(calendar); // Re-open the list
+      openRulesDialog(calendar);
     }, () => {
-      openRulesDialog(calendar); // Re-open the list on cancel/Esc
+      openRulesDialog(calendar);
     });
   }
 
   async function deleteRule(ruleId) {
-    const idx = navList.getFocusedIndex();
+    const focusedIdx = navList.getFocusedIndex();
     rules = rules.filter(r => r.id !== ruleId);
     await saveRules(calendar, rules);
-    render(Math.min(idx, rules.filter(matchesSearch).length - 1));
+    const filtered = rules.filter(matchesSearch);
+    render();
+    navList.setFocusedIndex(Math.min(focusedIdx, filtered.length - 1));
   }
 
   async function toggleRule(ruleId) {
     const rule = rules.find(r => r.id === ruleId);
     if (!rule) return;
-    const idx = navList.getFocusedIndex();
     rule.enabled = !rule.enabled;
     await saveRules(calendar, rules);
-    render(idx);
+    render(ruleId);
+  }
+
+  async function duplicateRule(ruleId) {
+    const rule = rules.find(r => r.id === ruleId);
+    if (!rule) return;
+    const copy = JSON.parse(JSON.stringify(rule));
+    copy.id = crypto.randomUUID();
+    copy.name = (copy.name || 'Unnamed') + ' (copy)';
+    const idx = rules.indexOf(rule);
+    rules.splice(idx + 1, 0, copy);
+    await saveRules(calendar, rules);
+    render(copy.id);
+  }
+
+  async function moveRule(ruleId, direction) {
+    const idx = rules.findIndex(r => r.id === ruleId);
+    if (idx < 0) return;
+    const target = idx + direction;
+    if (target < 0 || target >= rules.length) return;
+    [rules[idx], rules[target]] = [rules[target], rules[idx]];
+    await saveRules(calendar, rules);
+    render(ruleId);
   }
 
   // Footer
@@ -218,18 +280,20 @@ export function openRulesDialog(calendar) {
       conditions: [{ field: 'title', operator: 'contains', value: '' }],
       actions: [{ field: 'calendar_id', value: '', only_if_untouched: true }],
     };
+    saveState(null);
     navList.destroy();
     close();
     openRuleEditor(calendar, newRule, async (saved) => {
       rules.push(saved);
       await saveRules(calendar, rules);
+      _listState.focusRuleId = saved.id;
       openRulesDialog(calendar);
     }, () => {
       openRulesDialog(calendar);
     });
   }
 
-  render();
+  render(initialFocusRuleId);
 }
 
 // ── Rule Editor Dialog ──
@@ -323,7 +387,7 @@ function buildConditionBuilder(initialConditions, calendar) {
   const conditions = (initialConditions || []).map(c => ({ ...c }));
   const container = el('div', { class: 'condition-builder' });
 
-  function render() {
+  function fullRender() {
     clearChildren(container);
     const groups = groupConditionsByOr(conditions);
 
@@ -333,7 +397,7 @@ function buildConditionBuilder(initialConditions, calendar) {
           class: 'rule-connector rule-connector-or', textContent: 'OR',
           onClick: () => {
             const condIdx = conditions.indexOf(group[0]);
-            if (condIdx > 0) { conditions[condIdx].connector = 'and'; render(); }
+            if (condIdx > 0) { conditions[condIdx].connector = 'and'; fullRender(); }
           },
         }));
       }
@@ -346,7 +410,7 @@ function buildConditionBuilder(initialConditions, calendar) {
             class: 'rule-connector rule-connector-and', textContent: 'AND',
             onClick: () => {
               const condIdx = conditions.indexOf(cond);
-              if (condIdx > 0) { conditions[condIdx].connector = 'or'; render(); }
+              if (condIdx > 0) { conditions[condIdx].connector = 'or'; fullRender(); }
             },
           }));
         }
@@ -360,65 +424,76 @@ function buildConditionBuilder(initialConditions, calendar) {
       class: 'btn btn-sm rule-add-btn', textContent: '+ Add condition',
       onClick: () => {
         conditions.push({ connector: 'and', field: 'title', operator: 'contains', value: '' });
-        render();
+        fullRender();
       },
     }));
   }
 
   function buildConditionRow(cond, idx) {
-    const fieldDef = CONDITION_FIELDS[cond.field];
-    const fieldType = fieldDef?.type || 'string';
-    const operators = OPERATORS_BY_TYPE[fieldType] || OPERATORS_BY_TYPE.string;
+    const row = el('div', { class: 'condition-row' });
 
-    const fieldSelect = el('select', { class: 'cond-field' });
-    for (const [key, def] of Object.entries(CONDITION_FIELDS)) {
-      fieldSelect.appendChild(el('option', { value: key, textContent: def.label }));
+    function populateRow() {
+      clearChildren(row);
+      const fieldDef = CONDITION_FIELDS[cond.field];
+      const fieldType = fieldDef?.type || 'string';
+      const operators = OPERATORS_BY_TYPE[fieldType] || OPERATORS_BY_TYPE.string;
+
+      const fieldSelect = el('select', { class: 'cond-field' });
+      for (const [key, def] of Object.entries(CONDITION_FIELDS)) {
+        fieldSelect.appendChild(el('option', { value: key, textContent: def.label }));
+      }
+      fieldSelect.value = cond.field;
+      fieldSelect.addEventListener('change', () => {
+        const oldType = CONDITION_FIELDS[cond.field]?.type;
+        cond.field = fieldSelect.value;
+        const newType = CONDITION_FIELDS[cond.field]?.type || 'string';
+        const newOps = OPERATORS_BY_TYPE[newType] || OPERATORS_BY_TYPE.string;
+        if (!newOps.includes(cond.operator)) cond.operator = newOps[0];
+        if (oldType !== newType) cond.value = '';
+        if (newType !== 'string') delete cond.case_sensitive;
+        // Rebuild just this row — no full re-render, keeps focus nearby
+        populateRow();
+        row.querySelector('.cond-value')?.focus();
+      });
+
+      const opSelect = el('select', { class: 'cond-op' });
+      for (const op of operators) {
+        opSelect.appendChild(el('option', { value: op, textContent: OPERATOR_LABELS[op] }));
+      }
+      opSelect.value = cond.operator;
+      opSelect.addEventListener('change', () => { cond.operator = opSelect.value; });
+
+      const valueEl = buildConditionValueInput(cond, fieldType);
+
+      const csToggle = fieldType === 'string'
+        ? el('button', {
+            class: ['btn', 'btn-sm', 'cond-case-toggle', cond.case_sensitive ? 'active' : ''].filter(Boolean).join(' '),
+            textContent: 'Aa',
+            title: cond.case_sensitive ? 'Case sensitive (click to toggle)' : 'Case insensitive (click to toggle)',
+            onClick: () => {
+              cond.case_sensitive = !cond.case_sensitive;
+              csToggle.classList.toggle('active', cond.case_sensitive);
+              csToggle.title = cond.case_sensitive ? 'Case sensitive (click to toggle)' : 'Case insensitive (click to toggle)';
+            },
+          })
+        : null;
+
+      const removeBtn = el('button', {
+        class: 'btn btn-sm cond-remove', textContent: '\u00d7',
+        onClick: () => {
+          conditions.splice(idx, 1);
+          if (conditions.length > 0) delete conditions[0].connector;
+          fullRender();
+        },
+      });
+
+      for (const child of [fieldSelect, opSelect, valueEl, csToggle, removeBtn]) {
+        if (child) row.appendChild(child);
+      }
     }
-    fieldSelect.value = cond.field;
-    fieldSelect.addEventListener('change', () => {
-      const oldType = CONDITION_FIELDS[cond.field]?.type;
-      cond.field = fieldSelect.value;
-      const newType = CONDITION_FIELDS[cond.field]?.type || 'string';
-      const newOps = OPERATORS_BY_TYPE[newType] || OPERATORS_BY_TYPE.string;
-      if (!newOps.includes(cond.operator)) cond.operator = newOps[0];
-      if (oldType !== newType) cond.value = '';
-      if (newType !== 'string') delete cond.case_sensitive;
-      render();
-    });
 
-    const opSelect = el('select', { class: 'cond-op' });
-    for (const op of operators) {
-      opSelect.appendChild(el('option', { value: op, textContent: OPERATOR_LABELS[op] }));
-    }
-    opSelect.value = cond.operator;
-    opSelect.addEventListener('change', () => { cond.operator = opSelect.value; });
-
-    const valueEl = buildConditionValueInput(cond, fieldType);
-
-    const csToggle = fieldType === 'string'
-      ? el('button', {
-          class: ['btn', 'btn-sm', 'cond-case-toggle', cond.case_sensitive ? 'active' : ''].filter(Boolean).join(' '),
-          textContent: 'Aa',
-          title: cond.case_sensitive ? 'Case sensitive (click to toggle)' : 'Case insensitive (click to toggle)',
-          onClick: () => {
-            cond.case_sensitive = !cond.case_sensitive;
-            csToggle.classList.toggle('active', cond.case_sensitive);
-            csToggle.title = cond.case_sensitive ? 'Case sensitive (click to toggle)' : 'Case insensitive (click to toggle)';
-          },
-        })
-      : null;
-
-    const removeBtn = el('button', {
-      class: 'btn btn-sm cond-remove', textContent: '\u00d7',
-      onClick: () => {
-        conditions.splice(idx, 1);
-        if (conditions.length > 0) delete conditions[0].connector;
-        render();
-      },
-    });
-
-    const children = [fieldSelect, opSelect, valueEl, csToggle, removeBtn].filter(Boolean);
-    return el('div', { class: 'condition-row' }, children);
+    populateRow();
+    return row;
   }
 
   function buildConditionValueInput(cond, fieldType) {
@@ -466,7 +541,7 @@ function buildConditionBuilder(initialConditions, calendar) {
     return input;
   }
 
-  render();
+  fullRender();
   return { element: container, getConditions: () => conditions.map(c => ({ ...c })) };
 }
 

@@ -289,6 +289,13 @@
   color: var(--color-text-muted);
   white-space: nowrap;
   cursor: pointer;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+}
+
+.action-untouched-label:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 .action-color-wrapper {

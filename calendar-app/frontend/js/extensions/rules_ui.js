@@ -3,6 +3,10 @@
  *
  * Not an extension itself; imported by rules.js.
  * Exports: openRulesDialog, showRuleConfirmation
+ *
+ * Dialog flow: openModal uses a single shared overlay, so modals cannot stack.
+ * The rules list closes before the editor opens; the editor re-opens the list
+ * on save or cancel (Escape).
  */
 
 import { el, clearChildren } from '../util/dom.js';
@@ -46,7 +50,6 @@ function resolveActionLabel(calendar, field, value) {
 export function openRulesDialog(calendar) {
   let rules = loadRules(calendar);
   let searchQuery = '';
-  let editorOpen = false;
 
   const { modal, body, close, searchInput } = openModal({
     title: 'Rules',
@@ -57,8 +60,6 @@ export function openRulesDialog(calendar) {
     },
     enterSubmits: false,
     onKeyDown(e) {
-      // When the rule editor is open on top, yield all keys to it
-      if (editorOpen) return false;
       const idx = navList.getFocusedIndex();
       if (idx < 0) return;
       const row = listContainer.querySelectorAll('.rule-row')[idx];
@@ -89,7 +90,6 @@ export function openRulesDialog(calendar) {
     scrollIntoView: true,
     wrap: calendar.getSettings('menu_wrap_navigation', false),
     onSelect(idx) {
-      if (editorOpen) return;
       const row = listContainer.querySelectorAll('.rule-row')[idx];
       const ruleId = row?.dataset.ruleId;
       if (ruleId) editRule(ruleId);
@@ -104,7 +104,7 @@ export function openRulesDialog(calendar) {
     return false;
   }
 
-  function render() {
+  function render(focusIdx) {
     clearChildren(listContainer);
     const filtered = rules.filter(matchesSearch);
     noResults.style.display = filtered.length === 0 ? '' : 'none';
@@ -157,7 +157,7 @@ export function openRulesDialog(calendar) {
         ]),
       ]);
 
-      row.addEventListener('click', () => { if (!editorOpen) editRule(rule.id); });
+      row.addEventListener('click', () => editRule(rule.id));
       if (!rule.enabled) row.classList.add('rule-disabled');
       listContainer.appendChild(row);
     }
@@ -165,38 +165,42 @@ export function openRulesDialog(calendar) {
     const rows = listContainer.querySelectorAll('.rule-row');
     rows.forEach((row, i) => row.addEventListener('mouseenter', () => navList.setFocusedIndex(i)));
     navList.setItems(rows);
-    if (rows.length > 0) navList.setFocusedIndex(0);
+    const target = focusIdx !== undefined ? focusIdx : 0;
+    if (rows.length > 0) navList.setFocusedIndex(Math.min(target, rows.length - 1));
   }
 
   function editRule(ruleId) {
-    if (editorOpen) return;
     const rule = rules.find(r => r.id === ruleId);
     if (!rule) return;
-    editorOpen = true;
+    navList.destroy();
+    close(); // Close list — openModal shares a single overlay
     openRuleEditor(calendar, rule, async (updated) => {
       const idx = rules.findIndex(r => r.id === ruleId);
       if (idx >= 0) rules[idx] = updated;
       await saveRules(calendar, rules);
-      editorOpen = false;
-      render();
-    }, () => { editorOpen = false; });
+      openRulesDialog(calendar); // Re-open the list
+    }, () => {
+      openRulesDialog(calendar); // Re-open the list on cancel/Esc
+    });
   }
 
   async function deleteRule(ruleId) {
+    const idx = navList.getFocusedIndex();
     rules = rules.filter(r => r.id !== ruleId);
     await saveRules(calendar, rules);
-    render();
+    render(Math.min(idx, rules.filter(matchesSearch).length - 1));
   }
 
   async function toggleRule(ruleId) {
     const rule = rules.find(r => r.id === ruleId);
     if (!rule) return;
+    const idx = navList.getFocusedIndex();
     rule.enabled = !rule.enabled;
     await saveRules(calendar, rules);
-    render();
+    render(idx);
   }
 
-  // Footer actions
+  // Footer
   const footer = el('div', { class: 'modal-actions' }, [
     el('button', { class: 'btn', textContent: '+ New Rule', onClick: addNewRule }),
     el('div', { style: { flex: '1' } }),
@@ -205,7 +209,6 @@ export function openRulesDialog(calendar) {
   modal.appendChild(footer);
 
   function addNewRule() {
-    if (editorOpen) return;
     const newRule = {
       id: crypto.randomUUID(),
       name: '',
@@ -215,13 +218,15 @@ export function openRulesDialog(calendar) {
       conditions: [{ field: 'title', operator: 'contains', value: '' }],
       actions: [{ field: 'calendar_id', value: '', only_if_untouched: true }],
     };
-    editorOpen = true;
+    navList.destroy();
+    close();
     openRuleEditor(calendar, newRule, async (saved) => {
       rules.push(saved);
       await saveRules(calendar, rules);
-      editorOpen = false;
-      render();
-    }, () => { editorOpen = false; });
+      openRulesDialog(calendar);
+    }, () => {
+      openRulesDialog(calendar);
+    });
   }
 
   render();
@@ -231,11 +236,12 @@ export function openRulesDialog(calendar) {
 
 function openRuleEditor(calendar, rule, onSave, onCancel) {
   const draft = JSON.parse(JSON.stringify(rule));
+  let saved = false;
 
   const { modal, body, close } = openModal({
     title: draft.name ? `Edit Rule: ${draft.name}` : 'New Rule',
     className: 'rule-editor-modal',
-    onClose: onCancel,
+    onClose() { if (!saved) onCancel?.(); },
   });
 
   // ── Name ──
@@ -291,6 +297,7 @@ function openRuleEditor(calendar, rule, onSave, onCancel) {
       calendar.showToast('Add at least one condition with a value', { type: 'warning' });
       return;
     }
+    saved = true;
     onSave(draft);
     close();
   }
@@ -363,7 +370,6 @@ function buildConditionBuilder(initialConditions, calendar) {
     const fieldType = fieldDef?.type || 'string';
     const operators = OPERATORS_BY_TYPE[fieldType] || OPERATORS_BY_TYPE.string;
 
-    // Field select
     const fieldSelect = el('select', { class: 'cond-field' });
     for (const [key, def] of Object.entries(CONDITION_FIELDS)) {
       fieldSelect.appendChild(el('option', { value: key, textContent: def.label }));
@@ -380,7 +386,6 @@ function buildConditionBuilder(initialConditions, calendar) {
       render();
     });
 
-    // Operator select
     const opSelect = el('select', { class: 'cond-op' });
     for (const op of operators) {
       opSelect.appendChild(el('option', { value: op, textContent: OPERATOR_LABELS[op] }));
@@ -388,10 +393,8 @@ function buildConditionBuilder(initialConditions, calendar) {
     opSelect.value = cond.operator;
     opSelect.addEventListener('change', () => { cond.operator = opSelect.value; });
 
-    // Value input
     const valueEl = buildConditionValueInput(cond, fieldType);
 
-    // Case-sensitive toggle (string fields only)
     const csToggle = fieldType === 'string'
       ? el('button', {
           class: ['btn', 'btn-sm', 'cond-case-toggle', cond.case_sensitive ? 'active' : ''].filter(Boolean).join(' '),
@@ -405,7 +408,6 @@ function buildConditionBuilder(initialConditions, calendar) {
         })
       : null;
 
-    // Remove button
     const removeBtn = el('button', {
       class: 'btn btn-sm cond-remove', textContent: '\u00d7',
       onClick: () => {
@@ -443,14 +445,12 @@ function buildConditionBuilder(initialConditions, calendar) {
     if (fieldType === 'number') {
       const input = el('input', {
         type: 'number', class: 'cond-value',
-        value: cond.value ?? '',
-        placeholder: 'value...',
+        value: cond.value ?? '', placeholder: 'value...',
         onInput: () => { cond.value = input.value; },
       });
       return input;
     }
 
-    // String input
     const input = el('input', {
       type: 'text', class: 'cond-value',
       value: cond.value ?? '', placeholder: 'value...',
@@ -509,7 +509,6 @@ function buildActionBuilder(initialActions, calendar) {
       onClick: () => { actions.splice(idx, 1); render(); },
     });
 
-    // "Only if unchanged" checkbox — available for fields tracked by _touched
     const hasTouched = action.field in TOUCHED_KEY_MAP;
     const untouchedCheck = hasTouched
       ? (() => {

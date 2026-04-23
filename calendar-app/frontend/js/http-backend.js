@@ -90,8 +90,6 @@ if (!window.storageBackend) {
       }).catch(() => { /* best effort */ });
     },
 
-    getDefaultTimezone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
-
     // File I/O
     readFile: (relativePath) => syncGet(`/api/file?path=${encodeURIComponent(relativePath)}`),
 

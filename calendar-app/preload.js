@@ -32,13 +32,6 @@ contextBridge.exposeInMainWorld('storageBackend', {
     Object.assign(config, newConfig);
     saveConfig(config);
   },
-  getDefaultTimezone: () => {
-    if (config.default_timezone && config.default_timezone !== 'auto') {
-      return config.default_timezone;
-    }
-    return Intl.DateTimeFormat().resolvedOptions().timeZone;
-  },
-
   // File I/O
   readFile: (relativePath) => readFile(dataDir, relativePath),
   writeFileAtomic: (relativePath, data) => writeFileAtomic(dataDir, relativePath, data),

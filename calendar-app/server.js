@@ -210,16 +210,6 @@ async function handleAPI(req, res, url) {
     return;
   }
 
-  // GET /api/timezone
-  if (req.method === 'GET' && route === '/timezone') {
-    const tz = (config.default_timezone && config.default_timezone !== 'auto')
-      ? config.default_timezone
-      : Intl.DateTimeFormat().resolvedOptions().timeZone;
-    res.writeHead(200, { 'Content-Type': 'text/plain' });
-    res.end(tz);
-    return;
-  }
-
   // GET /api/file?path=<relative>
   if (req.method === 'GET' && route === '/file') {
     const relPath = url.searchParams.get('path');

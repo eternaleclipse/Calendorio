@@ -47,7 +47,6 @@ export function getDefaultDataDir() {
 export function getDefaultInitialConfig() {
   return {
     data_dir: getDefaultDataDir(),
-    default_timezone: 'auto',
   };
 }
 

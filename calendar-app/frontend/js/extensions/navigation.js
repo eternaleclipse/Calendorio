@@ -4,21 +4,34 @@
  * Keyboard shortcuts for navigating between days, weeks, and months.
  */
 
-import { addDays } from '../util/date.js';
+import { addDays, minutesSinceMidnight } from '../util/date.js';
 import { set } from '../state.js';
 
 function selectFirstEventOnDay(calendar, day) {
   if (calendar.getSettings('auto_select_event_on_nav', true) === false) return;
-  const isToday = day.toDateString() === new Date().toDateString();
-  if (isToday) {
-    const first = calendar.getInitialEvent('next');
-    calendar.selectEvent(first ? first.id : null, { recurrenceDate: first?._recurrenceDate || null });
-    return;
-  }
+
   const dayStr = day.toDateString();
   const sorted = calendar.getVisibleEventsSorted();
-  const first = sorted.find(e => e.start && new Date(e.start).toDateString() === dayStr);
-  calendar.selectEvent(first ? first.id : null, { recurrenceDate: first?._recurrenceDate || null });
+  const dayEvents = sorted.filter(e => e.start && new Date(e.start).toDateString() === dayStr);
+
+  let target;
+
+  // If an event is already selected, pick the one with the closest start time
+  const selected = calendar.getSelectedEvent();
+  if (selected?.start && dayEvents.length > 0) {
+    const refMinutes = minutesSinceMidnight(new Date(selected.start));
+    target = dayEvents.reduce((best, e) => {
+      const eDist = Math.abs(minutesSinceMidnight(new Date(e.start)) - refMinutes);
+      const bestDist = Math.abs(minutesSinceMidnight(new Date(best.start)) - refMinutes);
+      return eDist < bestDist ? e : best;
+    });
+  } else if (day.toDateString() === new Date().toDateString()) {
+    target = calendar.getInitialEvent('next');
+  } else {
+    target = dayEvents[0] || null;
+  }
+
+  calendar.selectEvent(target ? target.id : null, { recurrenceDate: target?._recurrenceDate || null });
 }
 
 function selectFirstEventInView(calendar) {

@@ -63,7 +63,7 @@ Configure how the app looks and behaves:
   - (boolean): Confirm before deleting custom views (default ON)
   - (select): At view boundary: jump to next/previous period (default) / stop / wrap to first or last event in view
   - When no event is selected and today is in view, ↓/↑ anchor from the current time (first event after/before "now")
-  - (boolean): Auto-select first event on day/week navigation (default ON)
+  - (boolean): Auto-select event on day/week navigation (default ON). Day navigation selects nearest by start time; view-level uses first/now-anchor.
   - (boolean): Tab wraps around events in the same day (default ON)
   - (boolean): Show timezone selector in event dialog (default OFF)
   - (boolean): Menu wrap navigation — arrow keys cycle top/bottom in menus (default OFF)

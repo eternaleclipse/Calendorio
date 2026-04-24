@@ -287,14 +287,15 @@ Switch between views and move through time.
 | `Ctrl+K` | Scroll view up |
 
 More shortcuts to navigate between days/weeks/months depending on the current view.
-These shortcuts also auto-select the first event of the new day/week/month, if any (configurable in Settings, default ON).
+These shortcuts also auto-select an event on the new day/week/month, if any (configurable in Settings, default ON).
+Day navigation (`←`/`→`) picks the event whose start time is closest to the currently selected event — so navigation feels fluid rather than jumping to the start of day. When no event is selected, falls back to first event (or "now"-anchored on today).
 
 | Shortcut | Action |
 |----------|--------|
 | `Shift+←` / `Shift+H` | Previous (view unit — day/N-days/week/month; also selects first event) |
 | `Shift+→` / `Shift+L` | Next (view unit — day/N-days/week/month; also selects first event) |
-| `←` / `h` | Previous day (also selects first event) |
-| `→` / `l` | Next day (also selects first event) |
+| `←` / `h` | Previous day (selects nearest event by start time) |
+| `→` / `l` | Next day (selects nearest event by start time) |
 | `Alt+Shift+←` / `Alt+Shift+H` | Shift view back 1 day (N-day fixed: shifts block; week: shifts start; session-only) |
 | `Alt+Shift+→` / `Alt+Shift+L` | Shift view forward 1 day (N-day fixed: shifts block; week: shifts start; session-only) |
 

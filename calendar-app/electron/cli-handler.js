@@ -11,7 +11,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { findConfigPath, loadConfig, resolveDataDir } from '../utils/config.js';
-import { getSeedFiles, APP_VERSION } from '../utils/consts.js';
+import { getSeedFiles, APP_VERSION, createEvent, DEFINED_BY } from '../utils/consts.js';
 import { readFile } from '../utils/file-ops.js';
 import { getExtensionUrls } from '../utils/extensions-loader.js';
 import { parseICS, parseRRule, parseDuration, parseTrigger, parseDTValue } from '../frontend/js/extensions/ical_parser.js';
@@ -72,9 +72,6 @@ function listExtensions() {
 
 // ── iCal import/export ───────────────────────────────────────────────────────
 
-const DEFINED_BY_START_END      = ['start', 'end'];
-const DEFINED_BY_START_DURATION = ['start', 'duration'];
-
 function toLocalISO(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -105,31 +102,20 @@ function importICS() {
   for (const p of parsed) {
     if (!p.dtstart) continue;
     const dt = parseDTValue(p.dtstart.value, p.dtstart.params);
-    const event = {
-      id: crypto.randomUUID(),
+    const event = createEvent({
       title: p.summary || '',
       description: p.description || '',
-      calendar_id: 'local-default',
       all_day: dt.allDay,
       start: dt.isoString,
-      end: null,
-      duration_minutes: null,
-      defined_by: DEFINED_BY_START_DURATION,
-      start_tz: null, end_tz: null,
-      color: null, location: p.location || null,
+      location: p.location || null,
       web_link: p.url || null,
-      reminders: null, recurrence: null,
-      group_event_id: null, is_break: false,
-      multi_day_display: 'inline', extra_data: {},
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
+    });
 
     if (p.dtend) {
       const endDt = parseDTValue(p.dtend.value, p.dtend.params);
       event.end = endDt.isoString;
       event.duration_minutes = Math.round((new Date(event.end) - new Date(event.start)) / 60000);
-      event.defined_by = DEFINED_BY_START_END;
+      event.defined_by = DEFINED_BY.START_END;
     } else if (p.duration) {
       event.duration_minutes = parseDuration(p.duration);
       event.end = toLocalISO(new Date(new Date(event.start).getTime() + event.duration_minutes * 60000));

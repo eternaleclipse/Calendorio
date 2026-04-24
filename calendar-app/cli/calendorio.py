@@ -5,10 +5,20 @@ Calendorio CLI -- command-line interface for the Calendorio calendar app.
 Reads and writes the same JSON files as the Electron GUI. No server needed.
 Uses advisory file locking to coordinate with the GUI.
 
-Config:  ~/.config/calendorio/config.json  (data_dir, default_timezone)
-Data:    <data_dir>/events.json, calendars.json, settings.json, deleted/
+Config search (first existing wins):
+  1. ~/.calendorio.config.json
+  2. $XDG_CONFIG_HOME/calendorio/config.json  (if XDG_CONFIG_HOME is set)
+  3. ~/.config/calendorio/config.json
+Override with: --config PATH
+
+Data directory priority:
+  1. --data-dir PATH
+  2. CALENDAR_DATA_DIR env var
+  3. config.data_dir
+  4. ~/.calendorio/data/
 
 Usage:
+    calendorio [--config PATH] [--data-dir PATH] <command> [options]
     calendorio list [--from DATE] [--to DATE] [--calendar NAME]
     calendorio add TITLE --start DATETIME [--end DATETIME | --duration MINUTES] [--calendar NAME]
     calendorio edit ID [--title TITLE] [--start DATETIME] [--end DATETIME] [...]
@@ -33,28 +43,50 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 # ── Config resolution ──
+# Mirrors the JS config search in utils/consts.js: getConfigCandidates().
 
-CONFIG_DIR = Path.home() / ".config" / "calendorio"
-CONFIG_PATH = CONFIG_DIR / "config.json"
+DEFAULT_CONFIG_PATH = Path.home() / ".config" / "calendorio" / "config.json"
 DEFAULT_DATA_DIR = Path.home() / ".calendorio" / "data"
 
 
-def load_config():
-    """Load config from ~/.config/calendorio/config.json."""
-    if CONFIG_PATH.exists():
+def get_config_candidates():
+    """Config file candidates, tried in order (mirrors JS getConfigCandidates)."""
+    home = Path.home()
+    candidates = [home / ".calendorio.config.json"]
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    if xdg:
+        candidates.append(Path(xdg) / "calendorio" / "config.json")
+    candidates.append(home / ".config" / "calendorio" / "config.json")
+    return candidates
+
+
+def find_config_path():
+    """Find the first existing config file, or None."""
+    for candidate in get_config_candidates():
+        if candidate.exists():
+            return candidate
+    return None
+
+
+def load_config(config_path=None):
+    """Load config from the given path, or search candidates."""
+    path = Path(config_path) if config_path else find_config_path()
+    if path and path.exists():
         try:
-            return json.loads(CONFIG_PATH.read_text())
+            return json.loads(path.read_text())
         except (json.JSONDecodeError, OSError) as e:
             print(f"Warning: failed to read config: {e}", file=sys.stderr)
     return {}
 
 
-def get_data_dir():
-    """Resolve data directory: env var > config > default."""
+def get_data_dir(data_dir_override=None, config_path_override=None):
+    """Resolve data directory: --data-dir arg > env var > config > default."""
+    if data_dir_override:
+        return Path(data_dir_override).expanduser()
     env = os.environ.get("CALENDAR_DATA_DIR")
     if env:
         return Path(env)
-    config = load_config()
+    config = load_config(config_path_override)
     if "data_dir" in config:
         return Path(config["data_dir"]).expanduser()
     return DEFAULT_DATA_DIR
@@ -96,6 +128,50 @@ def now_iso():
 
 def generate_id():
     return str(uuid.uuid4())
+
+
+# ── Event schema ──
+# Mirrors JS DEFAULT_EVENT in frontend/js/shared/consts.js.
+# Validated by test/unit/event-schema.test.js — keep keys in sync.
+
+DEFAULT_EVENT = {
+    'title':             '',
+    'calendar_id':       'local-default',
+    'start':             None,
+    'end':               None,
+    'duration_minutes':  None,
+    'defined_by':        ['start', 'duration'],
+    'start_tz':          None,
+    'end_tz':            None,
+    'all_day':           False,
+    'color':             None,
+    'description':       '',
+    'location':          None,
+    'web_link':          None,
+    'reminders':         None,
+    'recurrence':        None,
+    'group_event_id':    None,
+    'is_break':          False,
+    'multi_day_display': 'inline',
+    'extra_data':        {},
+}
+
+
+def create_event(overrides=None):
+    """Create a fully-formed event from defaults + overrides (mirrors JS createEvent)."""
+    now = now_iso()
+    event = {
+        **DEFAULT_EVENT,
+        'id': generate_id(),
+        'created_at': now,
+        'updated_at': now,
+        'extra_data': {},
+    }
+    if overrides:
+        extra = {**event['extra_data'], **(overrides.pop('extra_data', None) or {})}
+        event.update(overrides)
+        event['extra_data'] = extra
+    return event
 
 
 # ── Data access ──
@@ -256,30 +332,18 @@ def cmd_add(args, data):
             return 1
         calendar_id = cal["id"]
 
-    now = now_iso()
-    event = {
-        "id": generate_id(),
-        "title": args.title,
-        "calendar_id": calendar_id,
-        "start": to_local_iso(start),
-        "end": to_local_iso(end),
-        "duration_minutes": duration,
-        "defined_by": defined_by,
-        "start_tz": None,
-        "end_tz": None,
-        "all_day": args.all_day or False,
-        "color": None,
-        "description": args.description or "",
-        "location": None,
-        "web_link": None,
-        "reminders": None,
-        "recurrence": None,
-        "group_event_id": None,
-        "is_break": False,
-        "multi_day_display": "inline",
-        "created_at": now,
-        "updated_at": now,
+    overrides = {
+        'title': args.title,
+        'start': to_local_iso(start),
+        'end': to_local_iso(end),
+        'duration_minutes': duration,
+        'defined_by': defined_by,
+        'all_day': args.all_day or False,
+        'description': args.description or '',
     }
+    if calendar_id:
+        overrides['calendar_id'] = calendar_id
+    event = create_event(overrides)
 
     events = data.load_events()
     events.append(event)
@@ -496,19 +560,21 @@ def cmd_trash(args, data):
 
 def cmd_config(args, data):
     """Show or modify the config file."""
+    config_path = find_config_path()
     config = load_config()
 
     if args.config_action == "set":
         key, value = args.key, args.value
         config[key] = value
-        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        CONFIG_PATH.write_text(json.dumps(config, indent=2))
+        write_path = config_path or DEFAULT_CONFIG_PATH
+        write_path.parent.mkdir(parents=True, exist_ok=True)
+        write_path.write_text(json.dumps(config, indent=2))
         print(f"Set {key} = {value}")
         return 0
 
     # Default: show
-    print(f"Config file: {CONFIG_PATH}")
-    print(f"Data directory: {get_data_dir()}")
+    print(f"Config file: {config_path or '(none — using defaults)'}")
+    print(f"Data directory: {data.data_dir}")
     for k, v in sorted(config.items()):
         print(f"  {k}: {json.dumps(v)}")
     return 0
@@ -840,18 +906,15 @@ def cmd_import(args, data):
         if not p['dtstart']:
             continue
         iso, all_day = _ical_parse_dt(p['dtstart'][0], p['dtstart'][1])
-        now = now_iso()
-        ev = {
-            'id': generate_id(), 'title': p['summary'], 'description': p['description'],
-            'calendar_id': calendar_id, 'all_day': all_day, 'start': iso,
-            'end': None, 'duration_minutes': None, 'defined_by': ['start', 'duration'],
-            'start_tz': None, 'end_tz': None, 'color': None,
-            'location': p['location'], 'web_link': p['url'],
-            'reminders': None, 'recurrence': None,
-            'group_event_id': None, 'is_break': False,
-            'multi_day_display': 'inline', 'extra_data': {},
-            'created_at': now, 'updated_at': now,
-        }
+        ev = create_event({
+            'title': p['summary'],
+            'description': p['description'],
+            'calendar_id': calendar_id,
+            'all_day': all_day,
+            'start': iso,
+            'location': p['location'],
+            'web_link': p['url'],
+        })
         if p['dtend']:
             end_iso, _ = _ical_parse_dt(p['dtend'][0], p['dtend'][1])
             ev['end'] = end_iso
@@ -908,6 +971,10 @@ def build_parser():
         prog="calendorio",
         description="Calendorio -- personal calendar CLI",
     )
+    parser.add_argument("--config", dest="config_path", metavar="PATH",
+                        help="Path to config file (overrides candidate search)")
+    parser.add_argument("--data-dir", dest="data_dir", metavar="PATH",
+                        help="Path to data directory (highest priority override)")
     sub = parser.add_subparsers(dest="command", help="Available commands")
 
     # list
@@ -1003,7 +1070,8 @@ def main():
         parser.print_help()
         return 0
 
-    data = CalendarData()
+    data_dir = get_data_dir(args.data_dir, args.config_path)
+    data = CalendarData(data_dir)
 
     commands = {
         "list": cmd_list, "ls": cmd_list,

@@ -18,6 +18,16 @@ import { createDayColumn } from '../components/day-column.js';
 import { get, set, getSettings } from '../state.js';
 
 /**
+ * Format a corner label with an optional shift indicator.
+ * Negative shifts carry their own minus in toString(), so sign is '+' or ''.
+ */
+export function formatShiftLabel(label, shift) {
+  if (!shift) return label;
+  const sign = shift > 0 ? '+' : '';
+  return `${label} <span class="shift-indicator" title="Reset shift">(${sign}${shift})</span>`;
+}
+
+/**
  * Create a time-grid view.
  *
  * @param {HTMLElement} container - #calendar-container

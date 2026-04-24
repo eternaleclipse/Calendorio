@@ -6,6 +6,7 @@
 
 import { el, clearChildren } from '../util/dom.js';
 import { createDatePicker } from './date-picker.js';
+import { WEEKDAY_SHORT } from '../util/date.js';
 
 /**
  * Build the recurrence section of the event dialog.
@@ -79,12 +80,11 @@ function buildDetails(detailBox, typeSelect, rule) {
 
 function buildWeeklyDays(detailBox, rule) {
   const daysRow = el('div', { class: 'recurrence-row recurrence-days' });
-  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const selectedDays = rule.days_of_week || [];
   for (let i = 0; i < 7; i++) {
     const btn = el('button', {
       class: `btn recurrence-day-btn${selectedDays.includes(i) ? ' active' : ''}`,
-      textContent: dayNames[i],
+      textContent: WEEKDAY_SHORT[i],
       dataset: { day: String(i) },
       type: 'button',
     });

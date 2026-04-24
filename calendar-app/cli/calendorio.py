@@ -160,18 +160,15 @@ DEFAULT_EVENT = {
 def create_event(overrides=None):
     """Create a fully-formed event from defaults + overrides (mirrors JS createEvent)."""
     now = now_iso()
-    event = {
+    overrides = overrides or {}
+    return {
         **DEFAULT_EVENT,
         'id': generate_id(),
         'created_at': now,
         'updated_at': now,
-        'extra_data': {},
+        **overrides,
+        'extra_data': {**DEFAULT_EVENT.get('extra_data', {}), **overrides.get('extra_data', {})},
     }
-    if overrides:
-        extra = {**event['extra_data'], **(overrides.pop('extra_data', None) or {})}
-        event.update(overrides)
-        event['extra_data'] = extra
-    return event
 
 
 # ── Data access ──

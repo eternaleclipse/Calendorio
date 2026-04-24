@@ -328,7 +328,6 @@ export function loadExtension(extensionModule, entryName = '') {
 
 /**
  * Dynamically load all extensions from the storage backend.
- * Returns after all extensions are loaded; shows a toast on shortcut collisions.
  */
 export async function loadAllExtensions() {
   const extUrls = window.storageBackend?.getExtensionUrls?.() ?? [];
@@ -355,17 +354,22 @@ export async function loadAllExtensions() {
       { type: 'warn', duration: 10000 }
     );
   }
+}
 
+/**
+ * Check for keyboard shortcut collisions and warn the user.
+ * Call after all extensions have registered their actions.
+ */
+export function checkShortcutCollisions() {
   const collisions = getCollisions();
-  if (collisions.length > 0) {
-    for (const { combo, actionIds } of collisions) {
-      log.warn(`Shortcut collision: "${combo}" is bound to: ${actionIds.join(', ')}`);
-    }
-    showToast(
-      `${collisions.length} shortcut collision(s) detected — check logs or Shift+? to fix`,
-      { type: 'warn', duration: 8000 }
-    );
+  if (collisions.length === 0) return;
+  for (const { combo, actionIds } of collisions) {
+    log.warn(`Shortcut collision: "${combo}" is bound to: ${actionIds.join(', ')}`);
   }
+  showToast(
+    `${collisions.length} shortcut collision(s) detected — check logs or Shift+? to fix`,
+    { type: 'warn', duration: 8000 }
+  );
 }
 
 export function getLoadedExtensions() {

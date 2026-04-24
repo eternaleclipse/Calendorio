@@ -1,15 +1,10 @@
 import { el, clearChildren } from '../util/dom.js';
-import { startOfWeek, addDays, formatWeekday, isToday, isSameDay, formatMonthYear } from '../util/date.js';
+import { startOfWeek, addDays, weekdayName, formatTime, isToday, isSameDay, formatMonthYear } from '../util/date.js';
 import { getContrastColor } from '../util/color.js';
 import { get, set, getSettings, getVisibleEvents } from '../state.js';
 import { resolveEventColor } from '../util/calendar-resolvers.js';
 import { getTextDir } from '../util/rtl.js';
 import { applyDecorators } from '../components/event-block.js';
-
-const WEEKDAY_FULL   = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const WEEKDAY_SHORT  = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const WEEKDAY_NARROW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-const WEEKDAY_BY_FORMAT = { full: WEEKDAY_FULL, short: WEEKDAY_SHORT, narrow: WEEKDAY_NARROW };
 
 /**
  * Render the month view -- a grid of weeks showing event indicators.
@@ -61,7 +56,7 @@ export function createMonthView(container, callbacks = {}) {
       const dayIdx = (weekStartDay + i) % 7;
       headerRow.appendChild(el('div', {
         class: 'month-weekday-header',
-        textContent: (WEEKDAY_BY_FORMAT[getSettings('day_format', 'short')] ?? WEEKDAY_SHORT)[dayIdx],
+        textContent: weekdayName(dayIdx, getSettings('day_format', 'short')),
       }));
     }
     grid.appendChild(headerRow);
@@ -183,7 +178,7 @@ export function createMonthView(container, callbacks = {}) {
         });
         const label = el('span', {
           class: 'month-event-label',
-          textContent: formatShortTime(eventStart) + ' ' + (event.title || ''),
+          textContent: formatTime(eventStart, getSettings('time_format', '24h')) + ' ' + (event.title || ''),
           dir: getTextDir(event.title),
         });
         indicator.appendChild(dot);
@@ -218,10 +213,4 @@ export function createMonthView(container, callbacks = {}) {
   render();
 
   return { update, destroy, getTitle, render };
-}
-
-function formatShortTime(date) {
-  const h = date.getHours();
-  const m = date.getMinutes();
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }

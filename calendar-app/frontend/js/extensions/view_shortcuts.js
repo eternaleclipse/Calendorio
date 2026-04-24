@@ -5,6 +5,8 @@
  * scrolling the calendar container, and zooming the time grid.
  */
 
+import { set } from '../state.js';
+
 const ZOOM_MIN = 24;
 const ZOOM_MAX = 240;
 const ZOOM_STEP = 12;
@@ -30,6 +32,17 @@ export function activate(calendar) {
     name: 'Month view', category: 'Views',
     defaults: ['m'],
     handler: () => calendar.emit('viewChange', { view: 'month' }),
+  });
+
+  calendar.registerAction('view.month-toggle-mode', {
+    name: 'Toggle month view mode (All / All-day only)', category: 'Views',
+    defaults: [],
+    handler: () => {
+      if (calendar.getState('currentView') !== 'month') return;
+      const current = calendar.getState('monthViewMode') || 'all';
+      set('monthViewMode', current === 'all' ? 'allday' : 'all');
+      calendar.emit('navigate', { date: calendar.getState('currentDate') });
+    },
   });
 
   calendar.registerAction('view.scroll-down', {

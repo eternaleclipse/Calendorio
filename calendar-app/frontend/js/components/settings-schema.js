@@ -13,13 +13,13 @@
  *   - text:     text input with optional placeholder
  */
 
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+import { WEEKDAY_FULL } from '../util/date.js';
 
 export const SETTINGS_SCHEMA = {
   'General': {
     'Time & Date': [
       { key: 'week_start_day', label: 'Week starts on', type: 'select',
-        options: WEEKDAYS.map((name, i) => ({ value: i, label: name })) },
+        options: WEEKDAY_FULL.map((name, i) => ({ value: i, label: name })) },
       { key: 'time_format', label: 'Time format', type: 'select',
         options: [{ value: '24h', label: '24-hour (14:00)' }, { value: '12h', label: '12-hour (2:00 PM)' }] },
       { key: 'date_format_order', label: 'Date order', type: 'select',

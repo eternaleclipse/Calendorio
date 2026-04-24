@@ -1,13 +1,17 @@
 import { getSettings } from '../state.js';
 
-const WEEKDAY_FULL   = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const WEEKDAY_SHORT  = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const WEEKDAY_NARROW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+export const WEEKDAY_FULL   = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const WEEKDAY_SHORT  = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const WEEKDAY_NARROW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
-const WEEKDAY_BY_FORMAT = { full: WEEKDAY_FULL, short: WEEKDAY_SHORT, narrow: WEEKDAY_NARROW };
-const MONTH_NAMES = [
+export const WEEKDAY_BY_FORMAT = { full: WEEKDAY_FULL, short: WEEKDAY_SHORT, narrow: WEEKDAY_NARROW };
+export const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
+];
+export const MONTH_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
 /**
@@ -39,6 +43,15 @@ export function addDays(date, n) {
   const d = new Date(date);
   d.setDate(d.getDate() + n);
   return d;
+}
+
+/**
+ * Return an array of `count` consecutive days starting from `start` (normalized to midnight).
+ */
+export function consecutiveDays(start, count) {
+  const s = new Date(start);
+  s.setHours(0, 0, 0, 0);
+  return Array.from({ length: count }, (_, i) => addDays(s, i));
 }
 
 /**
@@ -95,20 +108,28 @@ export function formatDayHeader(date) {
 }
 
 /**
- * Weekday name in the given format.
+ * Weekday name by Monday-based index (0=Mon, 6=Sun).
+ * @param {number} index
+ * @param {'full'|'short'|'narrow'} [format='short']
+ */
+export function weekdayName(index, format = 'short') {
+  return (WEEKDAY_BY_FORMAT[format] ?? WEEKDAY_SHORT)[index];
+}
+
+/**
+ * Weekday name for a Date in the given format.
  * @param {Date} date
  * @param {'full'|'short'|'narrow'} [format='short']
  */
 export function formatWeekday(date, format = 'short') {
-  const list = WEEKDAY_BY_FORMAT[format] ?? WEEKDAY_SHORT;
-  return list[weekday(date)];
+  return weekdayName(weekday(date), format);
 }
 
 /**
  * Short weekday name (alias for formatWeekday with 'short').
  */
 export function weekdayShort(date) {
-  return WEEKDAY_SHORT[weekday(date)];
+  return weekdayName(weekday(date));
 }
 
 /**

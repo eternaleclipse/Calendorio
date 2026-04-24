@@ -31,19 +31,7 @@
  *   {{week_number(expr)}}    → plain integer
  */
 
-import { weekNumber } from './date.js';
-
-// Monday-first arrays (matches app convention: 0=Mon, 6=Sun)
-const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const MONTH_SHORT = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+import { weekNumber, WEEKDAY_FULL, WEEKDAY_SHORT, MONTH_NAMES, MONTH_SHORT } from './date.js';
 
 function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -61,8 +49,8 @@ const NAMED = {
   m:           (d) => String(d.getMonth() + 1),
   dd:          (d) => pad2(d.getDate()),
   d:           (d) => String(d.getDate()),
-  day_name:    (d) => DAY_NAMES[(d.getDay() + 6) % 7],
-  day_short_name: (d) => DAY_SHORT[(d.getDay() + 6) % 7],
+  day_name:    (d) => WEEKDAY_FULL[(d.getDay() + 6) % 7],
+  day_short_name: (d) => WEEKDAY_SHORT[(d.getDay() + 6) % 7],
 };
 
 // Set by expandPlaceholders before parsing — offsets day_name(n) so 0 = first day of week.
@@ -71,9 +59,9 @@ let _weekStartDay = 0;
 /** Allowlisted functions with smart modulus where applicable. */
 const FUNCTIONS = {
   // Day/month name lookups (auto-wrap via euclidean mod, offset by week_start_day)
-  day_name:        (n) => DAY_NAMES[eucMod(Math.trunc(n) + _weekStartDay, 7)],
-  day_name_short:  (n) => DAY_SHORT[eucMod(Math.trunc(n) + _weekStartDay, 7)],
-  day_short_name:  (n) => DAY_SHORT[eucMod(Math.trunc(n) + _weekStartDay, 7)],
+  day_name:        (n) => WEEKDAY_FULL[eucMod(Math.trunc(n) + _weekStartDay, 7)],
+  day_name_short:  (n) => WEEKDAY_SHORT[eucMod(Math.trunc(n) + _weekStartDay, 7)],
+  day_short_name:  (n) => WEEKDAY_SHORT[eucMod(Math.trunc(n) + _weekStartDay, 7)],
   month_name:      (n) => MONTH_NAMES[eucMod(Math.trunc(n), 12)],
   month_name_short:(n) => MONTH_SHORT[eucMod(Math.trunc(n), 12)],
   // Formatting functions (every named placeholder also works as a function)

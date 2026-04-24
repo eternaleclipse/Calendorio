@@ -1,6 +1,6 @@
-import { addDays, formatWeekRange, ndayWindowStart } from '../util/date.js';
+import { consecutiveDays, formatWeekRange, ndayWindowStart } from '../util/date.js';
 import { get, getSettings } from '../state.js';
-import { createTimeGridView } from './time-grid-view.js';
+import { createTimeGridView, formatShiftLabel } from './time-grid-view.js';
 
 /**
  * N-day view -- configurable number of day columns.
@@ -9,25 +9,22 @@ import { createTimeGridView } from './time-grid-view.js';
  *   Block alignment can be shifted via ndayAnchorShift (session-only, RAM state).
  */
 export function createNDayView(container, numDays, callbacks = {}) {
+  function getNdayShift() {
+    return getSettings('nday_navigation', 'scroll') === 'fixed'
+      ? (get('ndayAnchorShift') || 0) : 0;
+  }
+
   const view = createTimeGridView(container, {
     getDays(anchorDate) {
       const mode = getSettings('nday_navigation', 'scroll');
-      const shift = mode === 'fixed' ? (get('ndayAnchorShift') || 0) : 0;
       const start = mode === 'fixed'
-        ? ndayWindowStart(anchorDate, numDays, shift)
-        : new Date(anchorDate);
-      start.setHours(0, 0, 0, 0);
-      const days = [];
-      for (let i = 0; i < numDays; i++) days.push(addDays(start, i));
-      return days;
+        ? ndayWindowStart(anchorDate, numDays, get('ndayAnchorShift') || 0)
+        : anchorDate;
+      return consecutiveDays(start, numDays);
     },
-    getCornerLabel() {
-      const mode = getSettings('nday_navigation', 'scroll');
-      const shift = mode === 'fixed' ? (get('ndayAnchorShift') || 0) : 0;
-      if (!shift) return `${numDays}d`;
-      const sign = shift > 0 ? '+' : '';
-      return `${numDays}d <span class="shift-indicator" title="Reset shift">(${sign}${shift})</span>`;
-    },
+
+    getCornerLabel: () => formatShiftLabel(`${numDays}d`, getNdayShift()),
+
     getTitle(anchorDate, days) {
       if (days.length === 0) return '';
       return formatWeekRange(days[0], numDays);

@@ -11,7 +11,7 @@ import { createCalendarPanel } from './components/calendar-panel.js';
 import { renderView, refreshView, setHeaderBar } from './core/view-manager.js';
 
 import { selectEvent } from './core/selection.js';
-import { loadAllExtensions, setHeaderBarForExtensions, setReloadFunction } from './core/extensions.js';
+import { loadAllExtensions, checkShortcutCollisions, setHeaderBarForExtensions, setReloadFunction } from './core/extensions.js';
 import { createViewCallbacks } from './core/view-callbacks.js';
 
 
@@ -195,6 +195,7 @@ async function init() {
 
   setReloadFunction(reloadAndRefresh);
   await loadAllExtensions();
+  checkShortcutCollisions();
   startWatching();
   setupBusLogging(bus);
 

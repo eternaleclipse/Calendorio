@@ -6,7 +6,6 @@
  */
 
 import { expandRecurrence } from './util/recurrence.js';
-import { DEFAULT_COLOR } from './util/color.js';
 import { resolveTime } from './util/time-calc.js';
 
 const data = {
@@ -17,7 +16,7 @@ const data = {
   deletedCalendars: [],
   currentView: 'week',    // 'day' | 'nday' | 'week' | 'month'
   currentDate: new Date(), // the anchor date for the current view
-  ndayCount: 5,            // number of days in N-day view
+  ndayCount: null,          // number of days in N-day view (set during init)
   selectedRecurrenceDate: null, // for recurring events: ISO date (YYYY-MM-DD) of focused occurrence, or null for "all"
   ndayAnchorShift: 0,            // session-only offset for fixed-mode N-day blocks
   weekAnchorShift: 0,            // session-only offset for week view start
@@ -84,49 +83,6 @@ export function batchSet(updates) {
       }
     }
   }
-}
-
-/**
- * Resolve an event's effective color, walking up the calendar hierarchy.
- * event.color → calendar.default_color → parent.default_color → … → DEFAULT_COLOR
- */
-export function resolveEventColor(event) {
-  if (event.color) return event.color;
-  let calendarId = event.calendar_id;
-  while (calendarId) {
-    const calendar = data.calendars.find(c => c.id === calendarId);
-    if (!calendar) break;
-    if (calendar.default_color) return calendar.default_color;
-    calendarId = calendar.parent_id;
-  }
-  return DEFAULT_COLOR;
-}
-
-/**
- * Resolve an event's effective reminders (event override or calendar default).
- */
-export function resolveEventReminders(event) {
-  if (event.reminders !== null) return event.reminders;
-  if (event.calendar_id) {
-    const calendar = data.calendars.find(c => c.id === event.calendar_id);
-    if (calendar && calendar.default_reminders !== null) return calendar.default_reminders;
-  }
-  return [];
-}
-
-/**
- * Resolve a calendar's effective default duration (in minutes), walking up the
- * calendar hierarchy.  Returns the fallback (default 60) if no calendar defines one.
- */
-export function resolveCalendarDuration(calendarId, fallback = 60) {
-  let id = calendarId;
-  while (id) {
-    const calendar = data.calendars.find(c => c.id === id);
-    if (!calendar) break;
-    if (calendar.default_duration_minutes != null) return calendar.default_duration_minutes;
-    id = calendar.parent_id;
-  }
-  return fallback;
 }
 
 /**

@@ -36,8 +36,8 @@ export function findConfigPath() {
  */
 export function loadConfig() {
   const found = findConfigPath();
-  if (found) _configPath = found;
   if (!found) return {};
+  _configPath = found;
   try {
     return JSON.parse(fs.readFileSync(found, 'utf-8'));
   } catch (e) {

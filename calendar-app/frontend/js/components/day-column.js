@@ -5,7 +5,8 @@ import { resolveTime } from '../util/time-calc.js';
 import { layoutOverlapping } from '../util/overlap.js';
 import { renderHourLines, renderNowLine, minutesToPx } from './time-grid.js';
 import { renderEventBlock, renderAllDayBlock } from './event-block.js';
-import { getSettings, getVisibleEvents, resolveEventColor } from '../state.js';
+import { getSettings, getVisibleEvents } from '../state.js';
+import { resolveEventColor } from '../util/calendar-resolvers.js';
 
 /**
  * Try to split a single event around overlapping break events.

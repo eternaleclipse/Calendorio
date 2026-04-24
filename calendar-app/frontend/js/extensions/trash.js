@@ -8,7 +8,8 @@
 import { el, clearChildren } from '../util/dom.js';
 import { openModal } from '../components/modal.js';
 import { createNavigableList } from '../components/navigable-list.js';
-import { get, set, batchSet, resolveEventColor } from '../state.js';
+import { get, set, batchSet } from '../state.js';
+import { resolveEventColor } from '../util/calendar-resolvers.js';
 import { restoreEvent, permanentlyDeleteEvent, restoreCalendar, load, saveDeletedCalendars, saveDeletedEvents } from '../storage.js';
 
 export const dependencies = ['undo'];

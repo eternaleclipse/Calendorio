@@ -1,7 +1,8 @@
 import { el, clearChildren } from '../util/dom.js';
 import { startOfWeek, addDays, formatWeekday, isToday, isSameDay, formatMonthYear } from '../util/date.js';
 import { getContrastColor } from '../util/color.js';
-import { get, set, getSettings, getVisibleEvents, resolveEventColor } from '../state.js';
+import { get, set, getSettings, getVisibleEvents } from '../state.js';
+import { resolveEventColor } from '../util/calendar-resolvers.js';
 import { getTextDir } from '../util/rtl.js';
 import { applyDecorators } from '../components/event-block.js';
 

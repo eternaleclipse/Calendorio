@@ -42,9 +42,7 @@
  *
  * Commands (emit these to trigger app actions):
  *   data:reload      — request a data reload (triggers reloadAndRefresh)
- *   navigate         { date }  — navigate the calendar to a date
- *   softUndo:navigate { date, view }
- *   softUndo:select   { id }
+ *   navigate         { date, view? }  — navigate the calendar to a date, optionally switching view
  *
  * App lifecycle (fired by the app):
  *   data:reloaded    — fired after reloadAndRefresh completes
@@ -75,7 +73,7 @@
 
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, set as stateSet, getSettings as stateGetSettings, getExpandedEvents as stateGetExpandedEvents, subscribe as stateSubscribe } from '../state.js';
-import { registerAction, getActionsByCategory, fireAction, getShortcuts, setExclusiveKeyHandler, startCapture } from '../keyboard.js';
+import { registerAction, getActionsByCategory, fireAction, getShortcuts, getCollisions, setExclusiveKeyHandler, startCapture } from '../keyboard.js';
 import { addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, applyCalendarVisibilitySnapshot, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
@@ -83,9 +81,10 @@ import { addEventBlockDecorator } from '../components/event-block.js';
 import { selectEvent, selectEvents, getSelectedEvent, getVisibleEventsSorted, selectNextEvent, selectPrevEvent, getMultiSelectedIds, getInitialEvent } from './selection.js';
 import { showEventDialog } from '../components/event-dialog.js';
 import { showContextMenu, closeContextMenu, isContextMenuOpen } from '../components/context-menu.js';
-import { isNarrowScreen } from '../util/platform.js';
+import { showPanel, hidePanel, togglePanel, isPanelOpen } from '../util/panels.js';
 import { createLogger } from '../util/logger.js';
 
+const log = createLogger('extensions');
 const loadedExtensions = [];
 const headerWidgets = [];
 const extensionSettingsRegistry = new Map(); // extensionName -> { displayName, fields }
@@ -247,36 +246,16 @@ export function createExtensionAPI(extensionName = '') {
     },
 
     /** Show the right panel (remove collapsed / add open on mobile). */
-    showRightPanel: () => {
-      const panel = document.getElementById('right-panel');
-      if (!panel) return;
-      if (isNarrowScreen()) { panel.classList.add('open'); }
-      else { panel.classList.remove('collapsed'); }
-    },
+    showRightPanel: () => showPanel('right-panel'),
 
     /** Hide the right panel. */
-    hideRightPanel: () => {
-      const panel = document.getElementById('right-panel');
-      if (!panel) return;
-      if (isNarrowScreen()) { panel.classList.remove('open'); }
-      else { panel.classList.add('collapsed'); }
-    },
+    hideRightPanel: () => hidePanel('right-panel'),
 
     /** Toggle the right panel visibility. */
-    toggleRightPanel: () => {
-      const panel = document.getElementById('right-panel');
-      if (!panel) return;
-      if (isNarrowScreen()) { panel.classList.toggle('open'); }
-      else { panel.classList.toggle('collapsed'); }
-    },
+    toggleRightPanel: () => togglePanel('right-panel'),
 
     /** Check if the right panel is currently visible. */
-    isRightPanelOpen: () => {
-      const panel = document.getElementById('right-panel');
-      if (!panel) return false;
-      if (isNarrowScreen()) return panel.classList.contains('open');
-      return !panel.classList.contains('collapsed');
-    },
+    isRightPanelOpen: () => isPanelOpen('right-panel'),
 
     // ── Event block decorators (#2 event_modifiers) ──
     /**
@@ -344,6 +323,48 @@ export function loadExtension(extensionModule, entryName = '') {
       throw e;  // re-throw so loadAllExtensions catches it and shows toast
     }
     loadedExtensions.push({ module: extensionModule, api, name: entryName });
+  }
+}
+
+/**
+ * Dynamically load all extensions from the storage backend.
+ * Returns after all extensions are loaded; shows a toast on shortcut collisions.
+ */
+export async function loadAllExtensions() {
+  const extUrls = window.storageBackend?.getExtensionUrls?.() ?? [];
+  const loaded = [];
+  const failed = [];
+
+  for (const { entry, url } of extUrls) {
+    try {
+      const mod = await import(url);
+      loadExtension(mod, entry);
+      loaded.push(entry);
+    } catch (e) {
+      log.error(`Extension failed to load: "${entry}" — ${e.message}`);
+      if (e.stack) log.error(`Stack: ${e.stack}`);
+      failed.push(entry);
+    }
+  }
+
+  log.info(`Loaded ${loaded.length} extension(s): ${loaded.join(', ') || '(none)'}`);
+  if (failed.length > 0) {
+    log.warn(`Failed extension(s): ${failed.join(', ')}`);
+    showToast(
+      `Failed to load extension(s): ${failed.join(', ')}. Check the logs for details.`,
+      { type: 'warn', duration: 10000 }
+    );
+  }
+
+  const collisions = getCollisions();
+  if (collisions.length > 0) {
+    for (const { combo, actionIds } of collisions) {
+      log.warn(`Shortcut collision: "${combo}" is bound to: ${actionIds.join(', ')}`);
+    }
+    showToast(
+      `${collisions.length} shortcut collision(s) detected — check logs or Shift+? to fix`,
+      { type: 'warn', duration: 8000 }
+    );
   }
 }
 

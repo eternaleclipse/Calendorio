@@ -1,5 +1,6 @@
 import { el, clearChildren } from '../util/dom.js';
-import { get, getSettings, getExpandedEvents, resolveEventColor, isCalendarVisible } from '../state.js';
+import { get, getSettings, getExpandedEvents, isCalendarVisible } from '../state.js';
+import { resolveEventColor } from '../util/calendar-resolvers.js';
 import { formatTime, toDateISO, isToday, getDateFormat, formatDateByFormat } from '../util/date.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { getTextDir } from '../util/rtl.js';

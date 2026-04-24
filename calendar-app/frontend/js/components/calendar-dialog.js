@@ -8,7 +8,8 @@ import { el } from '../util/dom.js';
 import { DEFAULT_COLOR } from '../util/color.js';
 import { openModal } from './modal.js';
 import { createColorPicker } from './color-picker.js';
-import { get, resolveCalendarDuration } from '../state.js';
+import { get } from '../state.js';
+import { resolveCalendarDuration } from '../util/calendar-resolvers.js';
 import { updateCalendar, deleteCalendar } from '../storage.js';
 
 /**

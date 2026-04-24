@@ -165,7 +165,7 @@ export function activate(calendar) {
       description: `Navigate to ${date.toDateString()}`,
       timestamp: Date.now(),
       undo: () => {
-        calendar.emit('softUndo:navigate', { date: prevDate, view: prevView });
+        calendar.emit('navigate', { date: prevDate, view: prevView });
       },
     });
     if (softStack.length > getMaxUndo()) softStack.shift();
@@ -180,7 +180,7 @@ export function activate(calendar) {
       description: `Switch to ${view} view`,
       timestamp: Date.now(),
       undo: () => {
-        calendar.emit('softUndo:navigate', { date: prevDate, view: prevView });
+        calendar.emit('navigate', { date: prevDate, view: prevView });
       },
     });
     if (softStack.length > getMaxUndo()) softStack.shift();
@@ -194,7 +194,7 @@ export function activate(calendar) {
     softStack.push({
       description: 'Deselect event',
       timestamp: Date.now(),
-      undo: () => { calendar.emit('softUndo:select', { id: prevId }); },
+      undo: () => { calendar.selectEvent(prevId); },
     });
     if (softStack.length > getMaxUndo()) softStack.shift();
   });

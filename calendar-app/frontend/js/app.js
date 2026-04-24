@@ -2,16 +2,16 @@ import { init as storageInit, load, loadKeyboardShortcuts, saveSettings, startWa
 import { batchSet, get, set, getSettings, subscribe } from './state.js';
 import * as keyboard from './keyboard.js';
 import { bus } from './util/event-bus.js';
-import { showToast } from './util/toast.js';
 import { log, initLogger, setupBusLogging, captureGlobalErrors } from './util/logger.js';
 import { initPlatform, getPlatform, isNarrowScreen } from './util/platform.js';
+import { togglePanel } from './util/panels.js';
 import { APP_VERSION } from './consts.js';
 import { createHeaderBar } from './components/header-bar.js';
 import { createCalendarPanel } from './components/calendar-panel.js';
 import { renderView, refreshView, setHeaderBar } from './core/view-manager.js';
 
 import { selectEvent } from './core/selection.js';
-import { loadExtension, setHeaderBarForExtensions, setReloadFunction } from './core/extensions.js';
+import { loadAllExtensions, setHeaderBarForExtensions, setReloadFunction } from './core/extensions.js';
 import { createViewCallbacks } from './core/view-callbacks.js';
 
 
@@ -41,45 +41,11 @@ function doRenderView() {
 }
 
 function toggleSidebar() {
-  const sidebar = document.getElementById('calendar-panel');
-  if (isNarrowScreen()) {
-    sidebar.classList.toggle('open');
-  } else {
-    sidebar.classList.toggle('collapsed');
-  }
+  togglePanel('calendar-panel');
 }
 
 // viewCallbacks is created after helpers are defined but before init() runs
 const viewCallbacks = createViewCallbacks({ reloadAndRefresh, renderView: doRenderView });
-
-// ── Dynamic extension loading ─────────────────────────────────────────────────
-
-async function loadAllExtensions() {
-  const extUrls = window.storageBackend?.getExtensionUrls?.() ?? [];
-  const loaded = [];
-  const failed = [];
-
-  for (const { entry, url } of extUrls) {
-    try {
-      const mod = await import(url);
-      loadExtension(mod, entry);
-      loaded.push(entry);
-    } catch (e) {
-      log.error(`Extension failed to load: "${entry}" — ${e.message}`);
-      if (e.stack) log.error(`Stack: ${e.stack}`);
-      failed.push(entry);
-    }
-  }
-
-  log.info(`Loaded ${loaded.length} extension(s): ${loaded.join(', ') || '(none)'}`);
-  if (failed.length > 0) {
-    log.warn(`Failed extension(s): ${failed.join(', ')}`);
-    showToast(
-      `Failed to load extension(s): ${failed.join(', ')}. Check the logs for details.`,
-      { type: 'warn', duration: 10000 }
-    );
-  }
-}
 
 // ── Bus event handlers ───────────────────────────────────────────────────────
 
@@ -89,18 +55,9 @@ function initBusHandlers() {
     if (selId) selectEvent(selId, { preserveMulti: true, recurrenceDate: get('selectedRecurrenceDate') });
   });
 
-  bus.on('softUndo:navigate', ({ date, view }) => {
+  bus.on('navigate', ({ date, view }) => {
     set('currentDate', date);
-    set('currentView', view);
-    doRenderView();
-  });
-
-  bus.on('softUndo:select', ({ id }) => {
-    selectEvent(id);
-  });
-
-  bus.on('navigate', ({ date }) => {
-    set('currentDate', date);
+    if (view !== undefined) set('currentView', view);
     doRenderView();
   });
 
@@ -138,14 +95,7 @@ function initBusHandlers() {
 
 // ── Reactive subscriptions ───────────────────────────────────────────────────
 
-function initSubscriptions() {
-  subscribe('events', () => refreshView());
-  subscribe('calendars', () => {
-    // calendar panel re-renders itself via its own subscription; just refresh calendar
-    refreshView();
-  });
-
-  // Keep zoom CSS in sync with settings; full re-render when zoom changes
+function initZoomSubscription() {
   let lastZoom = getSettings('zoom_hour_height_px') ?? 72;
   subscribe('settings', (s) => {
     const zoom = s?.zoom_hour_height_px ?? 72;
@@ -155,8 +105,9 @@ function initSubscriptions() {
       doRenderView();
     }
   });
+}
 
-  // Persist last view when save_last_view is enabled
+function initViewPersistence() {
   subscribe('currentView', () => {
     const settings = getSettings();
     if (!settings?.save_last_view) return;
@@ -164,8 +115,9 @@ function initSubscriptions() {
     set('settings', updated);
     saveSettings(updated);
   });
+}
 
-  // Persist last date when save_last_date is enabled
+function initDatePersistence() {
   subscribe('currentDate', () => {
     const settings = getSettings();
     if (!settings?.save_last_date) return;
@@ -175,30 +127,29 @@ function initSubscriptions() {
   });
 }
 
-// ── Init ──────────────────────────────────────────────────────────────────────
+function initSubscriptions() {
+  subscribe('events', () => refreshView());
+  subscribe('calendars', () => refreshView());
+  initZoomSubscription();
+  initViewPersistence();
+  initDatePersistence();
+}
 
-async function init() {
-  // Capture global errors as early as possible
-  captureGlobalErrors();
+// ── Init helpers ─────────────────────────────────────────────────────────────
 
-  // Set platform class on <html> for platform-specific CSS
-  initPlatform();
-  const platform = getPlatform();
-
+async function loadData() {
   await storageInit();
-
   const data = await load();
-  const s = data.settings;
-
-  // Initialize logger from settings (preload already started writing to the log file,
-  // this sets the correct level for the renderer side)
-  initLogger(s);
-  log.info(`Calendorio v${APP_VERSION} starting — platform: ${platform}`);
+  initLogger(data.settings);
+  log.info(`Calendorio v${APP_VERSION} starting — platform: ${getPlatform()}`);
   log.info(`Data loaded: ${data.events.length} events, ${data.calendars.length} calendars`);
+  return data;
+}
 
+function initState(data) {
+  const s = data.settings;
   const restoredView = s.save_last_view && s.last_view ? s.last_view : (s.default_view || 'week');
   const restoredDate = s.save_last_date && s.last_date ? new Date(s.last_date) : new Date();
-
   batchSet({
     events: data.events,
     calendars: data.calendars,
@@ -210,41 +161,18 @@ async function init() {
     selectedEventId: null,
     ndayCount: s.nday_count ?? (isNarrowScreen() ? 3 : 5),
   });
-
-  // Apply zoom level from settings to CSS
   document.documentElement.style.setProperty('--px-per-minute', (s.zoom_hour_height_px ?? 72) / 60);
+}
 
-  // Load keyboard shortcuts from dedicated file, fall back to settings for backward compat
+function initKeyboard() {
   const savedShortcuts = loadKeyboardShortcuts();
   const shortcuts = Object.keys(savedShortcuts).length > 0
     ? savedShortcuts
     : (getSettings('keyboard_shortcuts', {}));
   keyboard.init(shortcuts);
+}
 
-  // Load extensions (must run before header bar so extensions can register widgets)
-  setReloadFunction(reloadAndRefresh);
-  await loadAllExtensions();
-
-  // Check for shortcut collisions after all extensions have registered their actions
-  const collisions = keyboard.getCollisions();
-  if (collisions.length > 0) {
-    for (const { combo, actionIds } of collisions) {
-      log.warn(`Shortcut collision: "${combo}" is bound to: ${actionIds.join(', ')}`);
-    }
-    showToast(
-      `${collisions.length} shortcut collision(s) detected — check logs or Shift+? to fix`,
-      { type: 'warn', duration: 8000 }
-    );
-  }
-
-  // Start file watcher for external changes (e.g. Syncthing).
-  // Extensions register callbacks via calendar.onExternalChange().
-  startWatching();
-
-  // Auto-log bus events now that extensions are loaded
-  setupBusLogging(bus);
-
-  // Header bar
+function initUI() {
   const headerBar = createHeaderBar(document.getElementById('header-bar'), {
     onViewChange: () => doRenderView(),
     onNavigate: () => doRenderView(),
@@ -252,17 +180,27 @@ async function init() {
   });
   setHeaderBar(headerBar);
   setHeaderBarForExtensions(headerBar);
+  createCalendarPanel(document.getElementById('calendar-panel'), () => refreshView());
+}
 
-  // Calendar panel (search panel is prepended by search_panel extension above this)
-  const sidebarEl = document.getElementById('calendar-panel');
-  createCalendarPanel(sidebarEl, () => refreshView());
+// ── Init ──────────────────────────────────────────────────────────────────────
 
+async function init() {
+  captureGlobalErrors();
+  initPlatform();
+
+  const data = await loadData();
+  initState(data);
+  initKeyboard();
+
+  setReloadFunction(reloadAndRefresh);
+  await loadAllExtensions();
+  startWatching();
+  setupBusLogging(bus);
+
+  initUI();
   initBusHandlers();
-
-  // ── Initial render ────────────────────────────────────────────────────────
-
   doRenderView();
-
   initSubscriptions();
 }
 

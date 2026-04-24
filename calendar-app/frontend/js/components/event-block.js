@@ -3,7 +3,8 @@ import { formatTime, minutesSinceMidnight } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { getContrastColor, darken } from '../util/color.js';
 import { minutesToPx } from './time-grid.js';
-import { resolveEventColor, getSettings } from '../state.js';
+import { getSettings } from '../state.js';
+import { resolveEventColor } from '../util/calendar-resolvers.js';
 import { getTextDir } from '../util/rtl.js';
 
 // ── Decorator registry ────────────────────────────────────────────────────────

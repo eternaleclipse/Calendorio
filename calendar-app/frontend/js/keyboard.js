@@ -14,6 +14,7 @@
 const actions = new Map();
 const comboToActions = new Map(); // combo string -> [action id, ...]
 let captureCallback = null;
+let captureOnCancel = null;
 let enabled = true;
 let initialized = false;
 // Exclusive key handler: when set, called first; returning true consumes the event
@@ -374,8 +375,6 @@ export function undoShortcutChange() {
 }
 
 // ── Capture mode ──────────────────────────────────────────────────────────────
-
-let captureOnCancel = null;
 
 export function startCapture(callback, onCancel = null) {
   captureCallback = callback;

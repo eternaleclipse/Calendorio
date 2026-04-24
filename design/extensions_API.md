@@ -78,7 +78,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 |---|---|---|
 | `data:reload` | — | Request a data reload from disk |
 | `data:reloaded` | — | Fired after reload completes |
-| `navigate` | `{ date }` | Navigate the view to a date |
+| `navigate` | `{ date, view? }` | Navigate the view to a date, optionally switching view type |
 | `viewChange` | `{ view, ndayCount? }` | Switch to a different view (day/nday/week/month), optionally setting N-day count |
 | `view:rendered` | `{ viewType, container }` | Fired after a view is rendered — useful for DOM hooks |
 | `settings:update` | `{ ...changes }` | Merge changes into settings and persist to disk |

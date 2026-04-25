@@ -610,7 +610,11 @@ function collectFormValues(modal, formData) {
     start = toLocalISO(new Date(new Date(end).getTime() - duration_minutes * 60000));
   }
 
-  return {
+  // Modifiers live in extra_data.event_modifiers (not top-level)
+  const uncertain = modal.querySelector('#evt-uncertain')?.checked || false;
+  const background = modal.querySelector('#evt-background')?.checked || false;
+
+  const result = {
     title: modal.querySelector('#evt-title').value,
     all_day: modal.querySelector('#evt-allday').checked,
     is_break: modal.querySelector('#evt-break').checked,
@@ -624,11 +628,11 @@ function collectFormValues(modal, formData) {
     description: modal.querySelector('#evt-desc').value,
     recurrence: formData.recurrence,
     reminders: formData.reminders !== undefined ? formData.reminders : null,
-    uncertain: modal.querySelector('#evt-uncertain')?.checked || false,
-    background: modal.querySelector('#evt-background')?.checked || false,
     start_tz: formData.start_tz || null,
     end_tz: formData.end_tz || null,
   };
+  result.extra_data = { event_modifiers: { uncertain, background } };
+  return result;
 }
 
 /**

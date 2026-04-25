@@ -5,7 +5,7 @@ export const WEEKDAY_SHORT  = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const WEEKDAY_NARROW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 export const WEEKDAY_BY_FORMAT = { full: WEEKDAY_FULL, short: WEEKDAY_SHORT, narrow: WEEKDAY_NARROW };
-export const MONTH_NAMES = [
+export const MONTH_FULL = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
@@ -13,6 +13,9 @@ export const MONTH_SHORT = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
+export const MONTH_NARROW = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+
+export const MONTH_BY_FORMAT = { full: MONTH_FULL, short: MONTH_SHORT, narrow: MONTH_NARROW };
 
 /**
  * Get Monday-based weekday index (0=Mon, 6=Sun).
@@ -22,14 +25,22 @@ export function weekday(date) {
 }
 
 /**
+ * Strip time from a date, returning midnight of that day.
+ */
+export function startOfDay(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+/**
  * Get the start of the week (Monday) for a given date, respecting weekStartDay.
  * @param {Date} date
  * @param {number} weekStartDay - 0=Monday, 6=Sunday
  * @returns {Date}
  */
 export function startOfWeek(date, weekStartDay = 0) {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
+  const d = startOfDay(date);
   const dayIdx = weekday(d);
   const diff = (dayIdx - weekStartDay + 7) % 7;
   d.setDate(d.getDate() - diff);
@@ -49,9 +60,7 @@ export function addDays(date, n) {
  * Return an array of `count` consecutive days starting from `start` (normalized to midnight).
  */
 export function consecutiveDays(start, count) {
-  const s = new Date(start);
-  s.setHours(0, 0, 0, 0);
-  return Array.from({ length: count }, (_, i) => addDays(s, i));
+  return Array.from({ length: count }, (_, i) => addDays(startOfDay(start), i));
 }
 
 /**
@@ -87,16 +96,25 @@ export function formatTime(date, format = '24h') {
 }
 
 /**
- * Format a date for display: "April 2026" or "Apr 7 – 13, 2026".
+ * Month name by 0-based index (0=January, 11=December).
+ * @param {number} index
+ * @param {'full'|'short'|'narrow'} [format='full']
+ */
+export function monthName(index, format = 'full') {
+  return (MONTH_BY_FORMAT[format] ?? MONTH_FULL)[index];
+}
+
+/**
+ * Format a date for display: "April 2026".
  */
 export function formatMonthYear(date) {
-  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+  return `${monthName(date.getMonth())} ${date.getFullYear()}`;
 }
 
 export function formatWeekRange(startDate, days = 7) {
   const end = addDays(startDate, days - 1);
-  const sMonth = MONTH_NAMES[startDate.getMonth()];
-  const eMonth = MONTH_NAMES[end.getMonth()];
+  const sMonth = monthName(startDate.getMonth());
+  const eMonth = monthName(end.getMonth());
   if (startDate.getMonth() === end.getMonth()) {
     return `${sMonth} ${startDate.getDate()} \u2013 ${end.getDate()}, ${end.getFullYear()}`;
   }
@@ -104,7 +122,7 @@ export function formatWeekRange(startDate, days = 7) {
 }
 
 export function formatDayHeader(date) {
-  return `${MONTH_NAMES[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  return `${monthName(date.getMonth())} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
 /**
@@ -213,8 +231,7 @@ sessionToday.setHours(0, 0, 0, 0);
  * With shift=S: each block slides S days forward.
  */
 export function ndayWindowStart(anchorDate, numDays, shift = 0) {
-  const anchor = new Date(anchorDate);
-  anchor.setHours(0, 0, 0, 0);
+  const anchor = startOfDay(anchorDate);
   const dayDiff = Math.floor((anchor - sessionToday) / 86400000);
   const shiftedDiff = dayDiff - shift;
   const windowOffset = Math.floor(shiftedDiff / numDays) * numDays;

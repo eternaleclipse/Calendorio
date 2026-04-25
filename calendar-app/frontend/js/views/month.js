@@ -17,7 +17,8 @@ import { applyDecorators } from '../components/event-block.js';
 export function createMonthView(container, callbacks = {}) {
   let currentMonth = null;
   let cellMap = new Map();
-  let mode = get('monthViewMode') || 'all'; // 'all' or 'allday'
+
+  function getMode() { return get('monthViewMode') || 'all'; }
 
   function dateKey(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -26,16 +27,17 @@ export function createMonthView(container, callbacks = {}) {
   // ── DOM builders ──────────────────────────────────────────────────────────
 
   function buildModeBar() {
+    const mode = getMode();
     const toggleBar = el('div', { class: 'month-mode-bar' });
     const allBtn = el('button', {
       class: `btn month-mode-btn${mode === 'all' ? ' active' : ''}`,
       textContent: 'All Events',
-      onClick: () => { mode = 'all'; set('monthViewMode', 'all'); render(); },
+      onClick: () => { set('monthViewMode', 'all'); render(); },
     });
     const alldayBtn = el('button', {
       class: `btn month-mode-btn${mode === 'allday' ? ' active' : ''}`,
       textContent: 'All-Day Only',
-      onClick: () => { mode = 'allday'; set('monthViewMode', 'allday'); render(); },
+      onClick: () => { set('monthViewMode', 'allday'); render(); },
     });
     toggleBar.appendChild(allBtn);
     toggleBar.appendChild(alldayBtn);
@@ -144,7 +146,7 @@ export function createMonthView(container, callbacks = {}) {
 
     for (const event of events) {
       // Filter by mode
-      if (mode === 'allday' && !event.all_day) continue;
+      if (getMode() === 'allday' && !event.all_day) continue;
 
       const eventStart = new Date(event.start);
       const key = dateKey(eventStart);

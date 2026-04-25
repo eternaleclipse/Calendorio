@@ -31,7 +31,7 @@
  *   {{week_number(expr)}}    → plain integer
  */
 
-import { weekNumber, WEEKDAY_FULL, WEEKDAY_SHORT, MONTH_NAMES, MONTH_SHORT } from './date.js';
+import { weekNumber, WEEKDAY_FULL, WEEKDAY_SHORT, MONTH_FULL, MONTH_SHORT } from './date.js';
 
 function pad2(n) { return String(n).padStart(2, '0'); }
 
@@ -62,7 +62,7 @@ const FUNCTIONS = {
   day_name:        (n) => WEEKDAY_FULL[eucMod(Math.trunc(n) + _weekStartDay, 7)],
   day_name_short:  (n) => WEEKDAY_SHORT[eucMod(Math.trunc(n) + _weekStartDay, 7)],
   day_short_name:  (n) => WEEKDAY_SHORT[eucMod(Math.trunc(n) + _weekStartDay, 7)],
-  month_name:      (n) => MONTH_NAMES[eucMod(Math.trunc(n), 12)],
+  month_name:      (n) => MONTH_FULL[eucMod(Math.trunc(n), 12)],
   month_name_short:(n) => MONTH_SHORT[eucMod(Math.trunc(n), 12)],
   // Formatting functions (every named placeholder also works as a function)
   // Smart modulus: months 1-based mod 12, days 1-based mod 31, yy mod 100

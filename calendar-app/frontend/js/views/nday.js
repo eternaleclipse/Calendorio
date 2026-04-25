@@ -9,21 +9,23 @@ import { createTimeGridView, formatShiftLabel } from './time-grid-view.js';
  *   Block alignment can be shifted via ndayAnchorShift (session-only, RAM state).
  */
 export function createNDayView(container, numDays, callbacks = {}) {
-  function getNdayShift() {
-    return getSettings('nday_navigation', 'scroll') === 'fixed'
-      ? (get('ndayAnchorShift') || 0) : 0;
+  function getNdayStart(anchorDate) {
+    const mode = getSettings('nday_navigation', 'scroll');
+    const shift = mode === 'fixed' ? (get('ndayAnchorShift') || 0) : 0;
+    const start = mode === 'fixed'
+      ? ndayWindowStart(anchorDate, numDays, shift)
+      : anchorDate;
+    return { start, shift };
   }
 
   const view = createTimeGridView(container, {
     getDays(anchorDate) {
-      const mode = getSettings('nday_navigation', 'scroll');
-      const start = mode === 'fixed'
-        ? ndayWindowStart(anchorDate, numDays, get('ndayAnchorShift') || 0)
-        : anchorDate;
-      return consecutiveDays(start, numDays);
+      return consecutiveDays(getNdayStart(anchorDate).start, numDays);
     },
 
-    getCornerLabel: () => formatShiftLabel(`${numDays}d`, getNdayShift()),
+    getCornerLabel(anchorDate) {
+      return formatShiftLabel(`${numDays}d`, getNdayStart(anchorDate).shift);
+    },
 
     getTitle(anchorDate, days) {
       if (days.length === 0) return '';

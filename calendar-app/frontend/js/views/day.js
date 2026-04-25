@@ -1,4 +1,4 @@
-import { weekNumber, formatDayHeader } from '../util/date.js';
+import { startOfDay, weekNumber, formatDayHeader } from '../util/date.js';
 import { createTimeGridView } from './time-grid-view.js';
 
 /**
@@ -7,9 +7,7 @@ import { createTimeGridView } from './time-grid-view.js';
 export function createDayView(container, callbacks = {}) {
   return createTimeGridView(container, {
     getDays(anchorDate) {
-      const day = new Date(anchorDate);
-      day.setHours(0, 0, 0, 0);
-      return [day];
+      return [startOfDay(anchorDate)];
     },
     getCornerLabel(anchorDate) {
       return `W${weekNumber(anchorDate)}`;

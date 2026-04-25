@@ -316,6 +316,8 @@ Select, create, and modify events without the dialog.
 | `Delete` / `Backspace` | Delete event (moves to trash; next event auto-selected) |
 | `c` / `n` / `Space` | Create event on the selected day |
 | `Shift+c` / `Shift+n` / `Shift+Space` | Create event today |
+| `p` | Create event right after the selected event |
+| `Shift+p` | Create event right before the selected event |
 | `Shift+↑` | Move event *step_size* earlier |
 | `Shift+↓` | Move event *step_size* later |
 | `Ctrl+↑` | Shrink event by *step_size* (shrinks end time) |

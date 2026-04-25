@@ -8,6 +8,8 @@
 import { el } from '../util/dom.js';
 import { getDateFormat, formatDateByFormat, parseDateByFormat, toLocalISO, addDays } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
+import { LOCAL_CALENDAR_ID } from '../consts.js';
+import { resolveCalendarDuration } from '../util/calendar-resolvers.js';
 import { eventToCombo } from '../keyboard.js';
 import { openModal } from '../components/modal.js';
 import { createColorPicker } from '../components/color-picker.js';
@@ -339,6 +341,32 @@ export function activate(calendar) {
     description: 'Open create dialog at tomorrow\'s date',
     defaults: [],
     handler: () => createEventOnDay(addDays(new Date(), 1)),
+  });
+
+  calendar.registerAction('event.create-after', {
+    name: 'Create event after selected', category: 'Event Actions',
+    description: 'Create a new event starting at the end of the selected event',
+    defaults: ['p'],
+    handler: () => {
+      const event = calendar.getSelectedEvent();
+      if (!event) return;
+      const { end } = resolveTime(event);
+      calendar.showEventDialog(null, { start: end }, () => calendar.reloadData());
+    },
+  });
+
+  calendar.registerAction('event.create-before', {
+    name: 'Create event before selected', category: 'Event Actions',
+    description: 'Create a new event ending at the start of the selected event',
+    defaults: ['Shift+p'],
+    handler: () => {
+      const event = calendar.getSelectedEvent();
+      if (!event) return;
+      const { start } = resolveTime(event);
+      const duration = resolveCalendarDuration(LOCAL_CALENDAR_ID);
+      const newStart = new Date(start.getTime() - duration * 60000);
+      calendar.showEventDialog(null, { start: newStart, end: start }, () => calendar.reloadData());
+    },
   });
 
   calendar.registerAction('event.edit', {

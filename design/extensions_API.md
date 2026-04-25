@@ -532,7 +532,7 @@ Good examples to learn from — here's what each demonstrates:
 | **context_menu** | `showContextMenu`/`closeContextMenu`; `contextMenu:opening` bus event; DOM container listener; `registerAction` for Menu key |
 | **view_shortcuts** | `emit('viewChange')` to switch views; DOM scroll; zoom via CSS variable + `emit('settings:update')` |
 | **view_switcher** | Fuzzy-search overlay (`Ctrl+Alt+P`); reuses palette CSS + `NavigableList`; `applyCalendarVisibilitySnapshot` for saved-view restore; `emit('viewChange')` with ndayCount; `emit('settings:update')` for saving views |
-| **event_ops** | `showEventDialog`; `addEvent`/`deleteEvent`; `getVisibleEventsSorted` for post-delete selection; `openModal` import for copy-to-date dialog |
+| **event_ops** | `showEventDialog`; `addEvent`/`deleteEvent`; `getVisibleEventsSorted` for post-delete selection; `openModal` import for copy-to-date dialog; `resolveTime` + `resolveCalendarDuration` for adjacent-event creation |
 | **event_navigation** | `selectNextEvent(opts)` with `preserveMulti`/`forceAdd`; `getVisibleEventsSorted` for same-day cycling |
 | **event_toggles** | `updateEvent` for property toggles; capture-phase keydown inside dialogs via `eventToCombo` + `getShortcuts` |
 | **ui_shortcuts** | Component imports (`showShortcutsDialog`, `showSettingsDialog`); `reloadData`; DOM class toggling |

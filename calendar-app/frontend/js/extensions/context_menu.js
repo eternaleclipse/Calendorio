@@ -227,7 +227,7 @@ export function activate(calendar) {
       calendar.showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
     } else if (column) {
       const rect = column.getBoundingClientRect();
-      const y = e.clientY - rect.top + column.parentElement.scrollTop;
+      const y = e.clientY - rect.top;
       const pxPerMin = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-per-minute'));
       const snap = calendar.getState('settings')?.event_creation_snap_minutes ?? 15;
       const minutes = Math.round(Math.floor(y / pxPerMin) / snap) * snap;

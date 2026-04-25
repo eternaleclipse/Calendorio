@@ -200,7 +200,7 @@ export function createDayColumn(day, callbacks = {}, opts = {}) {
   column.addEventListener('click', (e) => {
     if (e.target.closest('.event-block')) return;
     const rect = column.getBoundingClientRect();
-    const y = e.clientY - rect.top + column.parentElement.scrollTop;
+    const y = e.clientY - rect.top;
     const pxPerMin = parseFloat(getComputedStyle(document.documentElement)
       .getPropertyValue('--px-per-minute'));
     const minutes = Math.floor(y / pxPerMin);

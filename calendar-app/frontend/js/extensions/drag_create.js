@@ -69,8 +69,7 @@ function initDragCreate(calendarContainer, calendar) {
     if (!column) return;
 
     const rect = column.getBoundingClientRect();
-    const scrollTop = column.parentElement.scrollTop;
-    const y = e.clientY - rect.top + scrollTop;
+    const y = e.clientY - rect.top;
     const snap = getSnapMinutes(calendar);
     const minutes = pxToMinutes(y);
     const snappedStart = Math.round(minutes / snap) * snap;
@@ -123,8 +122,7 @@ function initDragCreate(calendarContainer, calendar) {
     if (!dragState.hasMoved) return;
 
     const rect = dragState.column.getBoundingClientRect();
-    const scrollTop = dragState.column.parentElement.scrollTop;
-    const y = e.clientY - rect.top + scrollTop;
+    const y = e.clientY - rect.top;
     const snap = getSnapMinutes(calendar);
     const currentMinutes = Math.round(pxToMinutes(y) / snap) * snap;
 

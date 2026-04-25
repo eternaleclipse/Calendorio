@@ -46,6 +46,11 @@
   flex: 1;
   overflow-y: auto;
   position: relative;
+  scrollbar-width: none;
+}
+
+.storage-column-container::-webkit-scrollbar {
+  display: none;
 }
 
 .storage-column-container .day-column {

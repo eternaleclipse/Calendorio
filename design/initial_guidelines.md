@@ -63,7 +63,7 @@ Additionally, a setting to use regex will be OFF by default.
 (Cannot have both at the same time. It will be a radio button for "None / fzf / regex", as well as a check for "sensitive / insensitive")
 
 6.4 **Search events.** A special search case is "search events", which will have a place in the side-bar for it.
-Additionally, pressing "ctrl+p" (common for "open-file") will act as "goto event". It will focus on "search events", and after the user typing the search, and navigating with up/down arrows, pressing "enter" will move the view to the day/N-day/week/month of that event, and will have that event in focus.
+Additionally, pressing "ctrl+f" or "/" will act as "goto event". It will focus on "search events", and after the user typing the search, and navigating with up/down arrows, pressing "enter" will move the view to the day/N-day/week/month of that event, and will have that event in focus. (`Ctrl+P` was reassigned to "create event from selected end to now".)
 
 6.5 **Search events keys.** While searching for events, add a few checkboxes:
 - search in event title
@@ -214,6 +214,7 @@ The fields that may contain Hebrew probably are "title" and "description", but o
 If left-clicking on an empty location in the "all-day events" area, then the "all-day" event option will be ON by default in the "create event" popup.
 - Click-and-drag on empty space in the time grid (day, N-day, week views) creates a new event by selecting a time range visually. A preview rectangle follows the pointer during the drag. Both start and end times snap to the `event_creation_snap_minutes` grid (default 15 min). On release, the event dialog opens with start + duration pre-filled. Pressing Escape cancels the drag. Implemented as the `drag_create` extension.
 - **Adjacent creation**: `p` creates a new event starting at the selected event's end time. `Shift+p` creates one ending at the selected event's start time (start is computed from end minus the default calendar's duration). Both respect the user's `default_defined_by` setting.
+- **Adjacent-to-now creation**: `Ctrl+P` creates a new event from the selected event's end to "now" (snapped to grid). Shows an error toast if "now" is before the event ends. A symmetric `create-before-from-now` action (no default shortcut) creates from "now" to the selected event's start. Both pass explicit `duration_minutes` to keep all three time values consistent.
 
 21.1 **Keeping space for create-event.** The day-column (both in the all-day-events area, and the regular area) (in every view: day, N-day, week) will have a few pixels empty in the right side (the right side of the entire column. Not the right side of every single event), in order to ease creating events.
 - For month-view, the day-box will have an empty space in the right.

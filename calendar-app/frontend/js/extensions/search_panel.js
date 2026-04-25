@@ -91,7 +91,7 @@ export function activate(calendar) {
 
   calendar.registerAction('ui.search', {
     name: 'Search events', category: 'UI',
-    defaults: ['/', 'Ctrl+f', 'Ctrl+p'],
+    defaults: ['/', 'Ctrl+f'],
     handler: () => { ensureSidebarOpen(); panel.focusFuzzy(); },
   });
 

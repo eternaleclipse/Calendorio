@@ -56,7 +56,7 @@ export function createSearchPanel(container, callbacks = {}) {
   const input = el('input', {
     type: 'text',
     class: 'search-input',
-    placeholder: 'Search events… (Ctrl+P)',
+    placeholder: 'Search events… (Ctrl+F)',
     autocomplete: 'off',
   });
 

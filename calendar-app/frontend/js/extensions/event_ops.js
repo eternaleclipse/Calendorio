@@ -7,7 +7,7 @@
 
 import { el } from '../util/dom.js';
 import { getDateFormat, formatDateByFormat, parseDateByFormat, toLocalISO, addDays } from '../util/date.js';
-import { resolveTime } from '../util/time-calc.js';
+import { resolveTime, snapToGrid } from '../util/time-calc.js';
 import { LOCAL_CALENDAR_ID } from '../consts.js';
 import { resolveCalendarDuration } from '../util/calendar-resolvers.js';
 import { pickAfterDelete } from '../util/after-delete.js';
@@ -372,6 +372,44 @@ export function activate(calendar) {
       const duration = resolveCalendarDuration(LOCAL_CALENDAR_ID);
       const newStart = new Date(start.getTime() - duration * 60000);
       calendar.showEventDialog(null, { start: newStart, end: start }, () => calendar.reloadData());
+    },
+  });
+
+  calendar.registerAction('event.create-after-to-now', {
+    name: 'Create event from selected end to now', category: 'Event Actions',
+    description: 'Create a new event starting at the selected event\'s end, ending at current time',
+    defaults: ['Ctrl+p'],
+    handler: () => {
+      const event = calendar.getSelectedEvent();
+      if (!event) return;
+      const { end } = resolveTime(event);
+      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
+      const now = snapToGrid(new Date(), snap);
+      if (now <= end) {
+        calendar.showToast('Cannot create: current time is before the selected event ends', { type: 'error' });
+        return;
+      }
+      const duration_minutes = (now - end) / 60000;
+      calendar.showEventDialog(null, { start: end, end: now, duration_minutes }, () => calendar.reloadData());
+    },
+  });
+
+  calendar.registerAction('event.create-before-from-now', {
+    name: 'Create event from now to selected start', category: 'Event Actions',
+    description: 'Create a new event starting at current time, ending at the selected event\'s start',
+    defaults: [],
+    handler: () => {
+      const event = calendar.getSelectedEvent();
+      if (!event) return;
+      const { start } = resolveTime(event);
+      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
+      const now = snapToGrid(new Date(), snap);
+      if (now >= start) {
+        calendar.showToast('Cannot create: current time is after the selected event starts', { type: 'error' });
+        return;
+      }
+      const duration_minutes = (start - now) / 60000;
+      calendar.showEventDialog(null, { start: now, end: start, duration_minutes }, () => calendar.reloadData());
     },
   });
 

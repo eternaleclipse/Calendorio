@@ -318,6 +318,7 @@ Select, create, and modify events without the dialog.
 | `Shift+c` / `Shift+n` / `Shift+Space` | Create event today |
 | `p` | Create event right after the selected event |
 | `Shift+p` | Create event right before the selected event |
+| `Ctrl+P` | Create event from selected event's end to now (error if now is earlier) |
 | `Shift+↑` | Move event *step_size* earlier |
 | `Shift+↓` | Move event *step_size* later |
 | `Ctrl+↑` | Shrink event by *step_size* (shrinks end time) |
@@ -372,7 +373,7 @@ Search for events by title, description, date, or calendar.
 
 | Shortcut | Action |
 |----------|--------|
-| `/` / `Ctrl+F` / `Ctrl+P` | Focus search panel |
+| `/` / `Ctrl+F` | Focus search panel |
 | `Ctrl+Shift+F` | Search events (regex mode) |
 
 **Search Features:**

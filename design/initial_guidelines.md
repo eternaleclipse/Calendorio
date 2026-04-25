@@ -506,6 +506,8 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 64. **`eventDialog:saving` cancelled flag.** The `eventDialog:saving` payload now includes `cancelled: false`. Any handler can set it to `true` to abort the save — the dialog stays open. General-purpose mechanism, not specific to rules.
 
+65. **Clipboard source highlight.** When a calendar is copied (Shift+right-click on event, or `Ctrl+Shift+C`), the source event ID is remembered. While Shift is held, a green inset ring (`.clipboard-source` CSS class, `box-shadow: inset`) highlights the source event. Uses compound CSS rules to coexist with selection's blue glow. Shift+right-click on empty space clears the calendar clipboard. Edge cases handled: source not in view (no-op), view re-render while Shift held (re-applied via `view:rendered`), window blur (treated as Shift release). The three call sites that copy calendar+color are deduplicated into `copyCalendarFromEvent()`.
+
 ## Not in Scope (Explicitly Deferred)
 
 - No accounts, no authentication, no multi-user

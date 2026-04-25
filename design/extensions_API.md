@@ -546,7 +546,7 @@ Good examples to learn from — here's what each demonstrates:
 | **location_link** | Minimal dialog extension — two fields added via `eventDialog:opened`/`saving` |
 | **recurring_split** | Context menu with recurrence-specific payload (`recurrenceDate`, `recurrenceIndex`); undo groups |
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
-| **clipboard** | Internal clipboard; capture-phase DOM listeners; `undo:pause`/`undo:resume`; `contextMenu:opening` for trash/slot/day |
+| **clipboard** | Internal clipboard; capture-phase DOM listeners; `undo:pause`/`undo:resume`; `contextMenu:opening` for trash/slot/day; Shift-held source highlight via `keydown`/`keyup` + `view:rendered`; green inset `box-shadow` class |
 | **rules** | `eventDialog:saving` with `cancelled` flag; `event:created` for non-dialog events; `readDataFile`/`writeDataFile`; `registerSettings`; dynamic `import()` for lazy UI loading; re-click save button pattern |
 | **storage_area** | `registerRightPanel`; `createDayColumn` with custom `eventsProvider`; `drag:drop` interception; `search:registerScope`; `extra_data.storage` flag pattern; undo groups for batch clear |
 | **ical** | File I/O via `FileReader`/`Blob` (no `readDataFile`); `contextMenu:opening` for day export; `eventDialog:hamburger`; drag-and-drop file import; `MutationObserver` for DOM reactivity; `fireAction` to chain actions; `beginUndoGroup`/`endUndoGroup` for batched import |

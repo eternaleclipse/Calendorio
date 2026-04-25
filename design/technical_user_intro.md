@@ -137,6 +137,10 @@ Core change: `event-dialog.js` now adds `calendar_id` to `formData._touched` on 
 
 Extension setting: `confirm_by_default` (default false) — whether new rules default to requiring confirmation.
 
+### Clipboard Source Highlight
+
+When the calendar clipboard has a source event (from Shift+right-click or `Ctrl+Shift+C`), holding Shift shows a green inset ring on the source event block. Uses `box-shadow: inset 0 0 0 2px` to avoid conflicting with the selection `outline`. Compound CSS rules combine the green ring with selection's blue glow when both apply. Shift+right-click on empty space clears the calendar clipboard. Edge cases: source not in view → no highlight (graceful); view re-render while Shift held → re-applied via `view:rendered`; window blur → treated as Shift release.
+
 ### Logging
 
 Calendorio writes structured logs to daily files (`calendorio-YYYY-MM-DD.log`) in a configurable directory.

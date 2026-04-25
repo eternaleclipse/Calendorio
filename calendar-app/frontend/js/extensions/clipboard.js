@@ -10,8 +10,9 @@
  *   Ctrl+Shift+V — paste calendar to event(s)
  *
  * Mouse shortcuts for calendar clipboard:
- *   Shift+right-click event — copy calendar
- *   Shift+left-click event  — paste calendar
+ *   Shift+right-click event       — copy calendar (source event highlighted green while Shift held)
+ *   Shift+right-click empty space — clear calendar clipboard
+ *   Shift+left-click event        — paste calendar
  *
  * Context menu items:
  *   Event: "Copy event details", "Cut event details"
@@ -34,9 +35,14 @@ export const dependencies = ['context_menu', 'undo'];
 let eventClipboard = null;    // stripped event snapshot
 let calendarClipboard = null; // calendar_id string
 let colorClipboard = null;    // event color (null = inherit from calendar)
+let clipboardSourceEventId = null; // event ID of last calendar-copy source
 let _updateIndicator = () => {};
 function setEventClipboard(val) { eventClipboard = val; _updateIndicator(); }
-function setCalendarClipboard(val) { calendarClipboard = val; _updateIndicator(); }
+function setCalendarClipboard(val) {
+  calendarClipboard = val;
+  if (!val) clipboardSourceEventId = null;
+  _updateIndicator();
+}
 
 export function activate(calendar) {
 
@@ -52,6 +58,8 @@ export function activate(calendar) {
     setEventClipboard(null);
     setCalendarClipboard(null);
     colorClipboard = null;
+    clipboardSourceEventId = null;
+    removeSourceHighlight();
     calendar.showToast('Clipboard cleared', { type: 'info', duration: 1500 });
   });
   calendar.addHeaderWidget({ element: indicator });
@@ -79,6 +87,31 @@ export function activate(calendar) {
     const calendars = calendar.getState('calendars') || [];
     const cal = calendars.find(c => c.id === calendarId);
     return cal?.name || cal?.path || calendarId;
+  }
+
+  // ── Clipboard source highlight ──
+
+  let shiftHeld = false;
+
+  function applySourceHighlight() {
+    if (!clipboardSourceEventId) return;
+    document.querySelectorAll(`.event-block[data-event-id="${clipboardSourceEventId}"]`).forEach(block => {
+      block.classList.add('clipboard-source');
+    });
+  }
+
+  function removeSourceHighlight() {
+    document.querySelectorAll('.event-block.clipboard-source').forEach(block => {
+      block.classList.remove('clipboard-source');
+    });
+  }
+
+  function copyCalendarFromEvent(event) {
+    removeSourceHighlight();
+    setCalendarClipboard(event.calendar_id);
+    colorClipboard = event.color || null;
+    clipboardSourceEventId = event.id;
+    if (shiftHeld) applySourceHighlight();
   }
 
   function computePasteStart(targetDay, preserveOriginalTime) {
@@ -181,8 +214,7 @@ export function activate(calendar) {
     handler: () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      setCalendarClipboard(event.calendar_id);
-      colorClipboard = event.color || null;
+      copyCalendarFromEvent(event);
       calendar.showToast(`Copied calendar: ${getCalendarName(event.calendar_id)}`, { type: 'success', duration: 2000 });
     },
   });
@@ -194,8 +226,7 @@ export function activate(calendar) {
     handler: async () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      setCalendarClipboard(event.calendar_id);
-      colorClipboard = event.color || null;
+      copyCalendarFromEvent(event);
       const ids = [...calendar.getMultiSelectedIds()];
       await calendar.forEachSelected(async (ev) => {
         await calendar.updateEvent(ev.id, { calendar_id: LOCAL_CALENDAR_ID, color: null });
@@ -232,15 +263,24 @@ export function activate(calendar) {
     container.addEventListener('contextmenu', (e) => {
       if (!e.shiftKey) return;
       const block = e.target.closest('.event-block');
-      if (!block) return;
+      if (!block) {
+        if (calendarClipboard) {
+          e.preventDefault();
+          e.stopPropagation();
+          setCalendarClipboard(null);
+          colorClipboard = null;
+          removeSourceHighlight();
+          calendar.showToast('Calendar clipboard cleared', { type: 'info', duration: 1500 });
+        }
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       const eventId = block.dataset.eventId;
       const events = calendar.getState('events');
       const event = events.find(ev => ev.id === eventId);
       if (!event) return;
-      setCalendarClipboard(event.calendar_id);
-      colorClipboard = event.color || null;
+      copyCalendarFromEvent(event);
       calendar.showToast(`Copied calendar: ${getCalendarName(event.calendar_id)}`, { type: 'success', duration: 2000 });
     }, true); // capture phase
 
@@ -260,6 +300,40 @@ export function activate(calendar) {
       });
     }, true); // capture phase
   }
+
+  // ── Shift-key tracking for clipboard source highlight ──
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Shift' && !shiftHeld) {
+      shiftHeld = true;
+      if (clipboardSourceEventId) applySourceHighlight();
+    }
+  });
+
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'Shift') {
+      shiftHeld = false;
+      removeSourceHighlight();
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (shiftHeld) {
+      shiftHeld = false;
+      removeSourceHighlight();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && shiftHeld) {
+      shiftHeld = false;
+      removeSourceHighlight();
+    }
+  });
+
+  calendar.on('view:rendered', () => {
+    if (shiftHeld && clipboardSourceEventId) applySourceHighlight();
+  });
 
   // ── Context menu items ──
 

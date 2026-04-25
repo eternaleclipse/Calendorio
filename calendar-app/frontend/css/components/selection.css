@@ -52,3 +52,17 @@
   outline: 2px dashed rgba(255, 255, 255, 0.5);
   outline-offset: 1px;
 }
+
+/* ── Clipboard source indicator (shown while Shift is held) ── */
+
+.event-block.clipboard-source {
+  box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.6);
+}
+
+.event-block.clipboard-source.selected {
+  box-shadow: 0 0 0 4px rgba(74, 158, 255, 0.3), inset 0 0 0 2px rgba(16, 185, 129, 0.6);
+}
+
+.event-block.clipboard-source.selected-primary {
+  box-shadow: 0 0 0 5px rgba(74, 158, 255, 0.5), inset 0 0 0 2px rgba(16, 185, 129, 0.6);
+}

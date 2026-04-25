@@ -137,7 +137,8 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
   - **Cut**: **`Ctrl+X`** — copies the event details to clipboard and deletes the selected event(s).
   - **Paste**: **`Ctrl+V`** pastes to the currently selected day (at current clock time, snapped to grid), or right-click an empty slot → "Paste event details here" (pastes at clicked time), or right-click a day → "Paste event details here".
   - **Copy calendar + color**: **`Ctrl+Shift+C`** copies the event's calendar assignment and color. **`Ctrl+Shift+V`** pastes both onto selected event(s). **`Ctrl+Shift+X`** copies and resets to default calendar and inherited color.
-  - **Mouse shortcuts**: **Shift+right-click** an event to copy its calendar and color, **Shift+left-click** an event to paste them onto it.
+  - **Mouse shortcuts**: **Shift+right-click** an event to copy its calendar and color, **Shift+left-click** an event to paste them onto it. **Shift+right-click** empty space to clear the calendar clipboard.
+  - **Source indicator**: while Shift is held, the source event (last copied from) is highlighted with a green ring. If the source event is not in view or was deleted, nothing is shown.
   - Trashed events in search also have "Copy event details" in right-click menu.
   - Setting: `clipboard_in_undo_stack` (default OFF) — whether paste operations appear in the undo stack.
 - **Move operations**: every "Copy to..." operation also has a "Move to..." counterpart that shifts events in place instead of duplicating them (right-click menus for events, days, and weeks). Single event: **`event.move-to-date`** action (no default shortcut).

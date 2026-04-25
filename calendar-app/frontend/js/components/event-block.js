@@ -7,6 +7,11 @@ import { getSettings } from '../state.js';
 import { resolveEventColor } from '../util/calendar-resolvers.js';
 import { getTextDir } from '../util/rtl.js';
 
+// ── Layout thresholds ────────────────────────────────────────────────────────
+
+const COMPACT_HEIGHT_THRESHOLD = 32;
+const MICRO_HEIGHT_THRESHOLD = 16;
+
 // ── Decorator registry ────────────────────────────────────────────────────────
 
 /**
@@ -78,7 +83,12 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   });
 
   applyBlockClasses(block, event);
-  buildBlockContent(block, event, resolved, durationMinutes, dayDate);
+  if (height < MICRO_HEIGHT_THRESHOLD) {
+    block.classList.add('event-micro');
+  } else if (height < COMPACT_HEIGHT_THRESHOLD) {
+    block.classList.add('event-compact');
+  }
+  buildBlockContent(block, event, resolved, durationMinutes, dayDate, height);
 
   if (callbacks.onClick) {
     block.addEventListener('click', (e) => {
@@ -131,11 +141,12 @@ function applyBlockClasses(block, event) {
   }
 }
 
-function buildBlockContent(block, event, resolved, durationMinutes, dayDate) {
+function buildBlockContent(block, event, resolved, durationMinutes, dayDate, height) {
   const handleSize = durationMinutes <= 30 ? 5 : 12;
   const showTopHandle = !event._isSegment || event._segmentIndex === 0;
   const showBottomHandle = !event._isSegment || event._segmentIndex === event._totalSegments - 1;
   const breakDisplay = getSettings('break_display', 'title');
+  const isCompact = height < COMPACT_HEIGHT_THRESHOLD;
 
   if (showTopHandle) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));
@@ -144,10 +155,12 @@ function buildBlockContent(block, event, resolved, durationMinutes, dayDate) {
     const titleText = (event.title || '(no title)') + multiDaySuffix(event, dayDate, 'regular_section_day_suffix');
     block.appendChild(el('div', { class: 'event-block-title', textContent: titleText, dir: getTextDir(event.title) }));
   }
-  block.appendChild(el('div', {
-    class: 'event-block-time',
-    textContent: `${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`,
-  }));
+  if (!isCompact) {
+    block.appendChild(el('div', {
+      class: 'event-block-time',
+      textContent: `${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`,
+    }));
+  }
   if (showBottomHandle) {
     block.appendChild(el('div', { class: 'resize-handle-bottom', style: { height: `${handleSize}px` } }));
   }

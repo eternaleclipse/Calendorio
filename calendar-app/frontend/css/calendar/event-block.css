@@ -32,6 +32,23 @@
   text-overflow: ellipsis;
 }
 
+/* ── Compact layout: title only, no time line ── */
+
+.event-block.event-compact {
+  padding: 1px 4px;
+}
+
+/* ── Micro layout: title only, minimal chrome ── */
+
+.event-block.event-micro {
+  padding: 0px 3px;
+}
+
+.event-block.event-micro .event-block-title {
+  font-size: 10px;
+  line-height: 1.1;
+}
+
 /* ── Resize handles ── */
 
 .event-block .resize-handle-top,

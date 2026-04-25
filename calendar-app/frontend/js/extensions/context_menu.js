@@ -11,6 +11,8 @@
  * (templates, recurring_split, etc.) can inject their own items.
  */
 
+import { pickAfterDelete } from '../util/after-delete.js';
+
 export function activate(calendar) {
   const container = document.getElementById('calendar-container');
   if (!container) return;
@@ -116,9 +118,13 @@ export function activate(calendar) {
       menuItems.push('separator');
       menuItems.push({ label: 'Delete', danger: true, action: async () => {
         try {
+          const mode = calendar.getSettings('after_delete_select', 'previous');
+          const sorted = calendar.getVisibleEventsSorted();
+          const idSet = new Set([event.id]);
           await calendar.deleteEvent(event.id);
-          calendar.selectEvent(null);
           await calendar.reloadData();
+          const pick = pickAfterDelete(sorted, idSet, event, mode);
+          calendar.selectEvent(pick?.id || null, { recurrenceDate: pick?._recurrenceDate || null });
         } catch (err) { console.error('Delete failed:', err); }
       }});
     }
@@ -149,10 +155,15 @@ export function activate(calendar) {
       if (calendar.getSettings('confirm_delete', false)) {
         if (!confirm(`Delete ${count} events?`)) return;
       }
+      const mode = calendar.getSettings('after_delete_select', 'previous');
+      const sorted = calendar.getVisibleEventsSorted();
+      const primary = calendar.getSelectedEvent();
+      const ids = new Set([...multiSelectedIds]);
       await calendar.forEachSelected(async (event) => {
         await calendar.deleteEvent(event.id);
       }, `Delete ${count} events`);
-      calendar.selectEvent(null);
+      const pick = pickAfterDelete(sorted, ids, primary, mode);
+      calendar.selectEvent(pick?.id || null, { recurrenceDate: pick?._recurrenceDate || null });
       await calendar.reloadData();
     }});
   }

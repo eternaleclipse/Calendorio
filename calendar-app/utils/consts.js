@@ -117,6 +117,7 @@ export function getSeedFiles() {
       default_view: 'week',
       day_start_hour: 7,
       time_format: '24h',
+      after_delete_select: 'previous',
       saved_colors: [],
       recent_colors: [],
       version: DATA_VERSION,

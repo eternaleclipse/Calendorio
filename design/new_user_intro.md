@@ -313,7 +313,7 @@ Select, create, and modify events without the dialog.
 | `e` / `Enter` | Edit selected event |
 | `Ctrl+D` | Duplicate event |
 | `Ctrl+Shift+D` | Copy event to another date (opens date picker, then edit dialog) |
-| `Delete` / `Backspace` | Delete event (moves to trash; next event auto-selected) |
+| `Delete` / `Backspace` | Delete event (moves to trash; auto-selects per `after_delete_select` setting) |
 | `c` / `n` / `Space` | Create event on the selected day |
 | `Shift+c` / `Shift+n` / `Shift+Space` | Create event today |
 | `p` | Create event right after the selected event |

@@ -10,6 +10,7 @@ import { getDateFormat, formatDateByFormat, parseDateByFormat, toLocalISO, addDa
 import { resolveTime } from '../util/time-calc.js';
 import { LOCAL_CALENDAR_ID } from '../consts.js';
 import { resolveCalendarDuration } from '../util/calendar-resolvers.js';
+import { pickAfterDelete } from '../util/after-delete.js';
 import { eventToCombo } from '../keyboard.js';
 import { openModal } from '../components/modal.js';
 import { createColorPicker } from '../components/color-picker.js';
@@ -208,10 +209,15 @@ function openMassEditDialog(calendar) {
   async function handleDeleteAll() {
     if (!confirm(`Permanently delete ${count} events?`)) return;
     close();
+    const mode = calendar.getSettings('after_delete_select', 'previous');
+    const sorted = calendar.getVisibleEventsSorted();
+    const primary = calendar.getSelectedEvent();
+    const ids = new Set([...calendar.getMultiSelectedIds()]);
     await calendar.forEachSelected(async (event) => {
       await calendar.deleteEvent(event.id);
     }, `Delete ${count} events`);
-    calendar.selectEvent(null);
+    const pick = pickAfterDelete(sorted, ids, primary, mode);
+    calendar.selectEvent(pick?.id || null, { recurrenceDate: pick?._recurrenceDate || null });
     await calendar.reloadData();
   }
 }
@@ -390,13 +396,16 @@ export function activate(calendar) {
           : `Delete ${ids.length} events?`;
         if (!confirm(msg)) return;
       }
+      const mode = calendar.getSettings('after_delete_select', 'previous');
       const sorted = calendar.getVisibleEventsSorted();
-      const nextEvent = sorted.find(e => !ids.includes(e.id));
+      const primary = calendar.getSelectedEvent();
+      const idSet = new Set(ids);
       await calendar.forEachSelected(async (event) => {
         await calendar.deleteEvent(event.id);
       }, `Delete ${ids.length} events`);
       await calendar.reloadData();
-      calendar.selectEvent(nextEvent?.id || null, { recurrenceDate: nextEvent?._recurrenceDate || null });
+      const pick = pickAfterDelete(sorted, idSet, primary, mode);
+      calendar.selectEvent(pick?.id || null, { recurrenceDate: pick?._recurrenceDate || null });
     },
   });
 

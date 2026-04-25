@@ -60,6 +60,7 @@ Configure how the app looks and behaves:
   - Event creation snap grid in minutes (default 15) — also used for drag-to-create preview alignment
   - Default defined-by for new events: start+duration / start+end / end+duration (default start+duration)
   - (boolean): Confirm before delete (default OFF)
+  - (select): After deleting an event, select: next / previous (default) / first in day / first in view / none
   - (boolean): Confirm before deleting custom views (default ON)
   - (select): At view boundary: jump to next/previous period (default) / stop / wrap to first or last event in view
   - When no event is selected and today is in view, ↓/↑ anchor from the current time (first event after/before "now")

@@ -57,6 +57,14 @@ export const SETTINGS_SCHEMA = {
           { value: 'END_DURATION', label: 'End + Duration' },
         ] },
       { key: 'confirm_delete', label: 'Confirm before deleting events', type: 'checkbox' },
+      { key: 'after_delete_select', label: 'After deleting an event, select', type: 'select',
+        options: [
+          { value: 'next', label: 'Next event' },
+          { value: 'previous', label: 'Previous event' },
+          { value: 'first_in_day', label: 'First event on same day' },
+          { value: 'first_in_view', label: 'First event in view' },
+          { value: 'none', label: 'Nothing (clear selection)' },
+        ] },
       { key: 'confirm_delete_custom_view', label: 'Confirm before deleting custom views', type: 'checkbox' },
       { key: 'event_nav_boundary_mode', label: 'At view boundary (↓ on last / ↑ on first event)', type: 'select',
         options: [

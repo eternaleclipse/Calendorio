@@ -28,6 +28,7 @@ import { el } from '../util/dom.js';
 import { toLocalISO } from '../util/date.js';
 import { resolveTime } from '../util/time-calc.js';
 import { LOCAL_CALENDAR_ID } from '../consts.js';
+import { pickAfterDelete } from '../util/after-delete.js';
 
 export const dependencies = ['context_menu', 'undo'];
 
@@ -183,13 +184,15 @@ export function activate(calendar) {
       setEventClipboard(stripMeta(event));
       const ids = [...calendar.getMultiSelectedIds()];
       const count = ids.length;
+      const mode = calendar.getSettings('after_delete_select', 'previous');
       const sorted = calendar.getVisibleEventsSorted();
-      const nextEvent = sorted.find(e => !ids.includes(e.id));
+      const idSet = new Set(ids);
       await calendar.forEachSelected(async (ev) => {
         await calendar.deleteEvent(ev.id);
       }, `Cut ${count} event(s)`);
       await calendar.reloadData();
-      calendar.selectEvent(nextEvent?.id || null, { recurrenceDate: nextEvent?._recurrenceDate || null });
+      const pick = pickAfterDelete(sorted, idSet, event, mode);
+      calendar.selectEvent(pick?.id || null, { recurrenceDate: pick?._recurrenceDate || null });
       calendar.showToast(`Cut ${count} event(s)`, { type: 'success', duration: 2000 });
     },
   });

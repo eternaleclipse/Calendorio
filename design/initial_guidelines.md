@@ -293,6 +293,7 @@ All colors configurable in settings.
 | Tab wraps around events in the same day | ON |
 | Show timezone selector in event dialog | OFF |
 | Confirm before deleting events | OFF |
+| After delete: select (next / previous / first in day / first in view / none) | previous |
 | Add suffix when duplicating events | ON |
 | Duplicate suffix text | "(copy)" |
 | Track clipboard paste in undo stack | OFF |

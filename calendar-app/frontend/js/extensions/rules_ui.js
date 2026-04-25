@@ -56,6 +56,7 @@ export function openRulesDialog(calendar) {
   let searchQuery = _listState.query;
   const initialFocusRuleId = _listState.focusRuleId;
   _listState = { focusRuleId: null, query: '' };
+  let navList = null;
 
   const { modal, body, close, searchInput } = openModal({
     title: 'Rules',
@@ -86,6 +87,7 @@ export function openRulesDialog(calendar) {
     },
     onClose() {
       document.removeEventListener('keydown', captureHandler, true);
+      navList?.destroy();
     },
   });
 
@@ -123,7 +125,7 @@ export function openRulesDialog(calendar) {
   }
   document.addEventListener('keydown', captureHandler, true);
 
-  const navList = createNavigableList({
+  navList = createNavigableList({
     focusClass: 'rule-row-focused',
     scrollIntoView: true,
     wrap: calendar.getSettings('menu_wrap_navigation', false),

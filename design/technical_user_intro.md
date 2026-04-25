@@ -89,7 +89,7 @@ Configure how the app looks and behaves:
   - Search date range default in ± days (default 7)
   - Search date range: recurring events — each occurrence / base event only (default: each)
   - (boolean): Include hidden calendars in search (default ON)
-  - Event block minimum height in px (default 18)
+  - Event block minimum height in px (default 18). At low zoom, event blocks adapt through three stages: compact padding (< 32px), time hidden (< 28px, tooltip shown on keyboard selection), micro font (< 16px). Break events use a lower minimum height (4px) to avoid overlapping segments.
   - Validation error dismiss timeout in ms (default 4,000)
 - **Advanced**:
   - Free-scroll total hours (default 30)

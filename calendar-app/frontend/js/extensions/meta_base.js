@@ -30,5 +30,6 @@ export const dependencies = [
   'rules',
   'storage_area',
   'ical',
+  'detail_tooltip',
 ];
 export function activate() {}

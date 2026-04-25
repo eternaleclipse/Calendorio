@@ -511,6 +511,15 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 65. **Clipboard source highlight.** When a calendar is copied (Shift+right-click on event, or `Ctrl+Shift+C`), the source event ID is remembered. While Shift is held, a green inset ring (`.clipboard-source` CSS class, `box-shadow: inset`) highlights the source event. Uses compound CSS rules to coexist with selection's blue glow. Shift+right-click on empty space clears the calendar clipboard. Edge cases handled: source not in view (no-op), view re-render while Shift held (re-applied via `view:rendered`), window blur (treated as Shift release). The three call sites that copy calendar+color are deduplicated into `copyCalendarFromEvent()`.
 
+66. **Adaptive compact layout for short events.** Three stages based on block pixel height, all derived from content fitting:
+    - **Normal** (>= 32px): standard padding, title + time on separate lines.
+    - **Compact** (28–31px, class `event-compact`): tighter padding (0px vertical), title + time both visible. Threshold: title (12px font) + time (11px font) + standard padding (4px) ≈ 32px.
+    - **Compact + time hidden** (< 28px, classes `event-compact` + `event-time-hidden`): title only — time doesn't fit even with compact padding. Title (~14px) + time (~13px) ≈ 28px with compact padding.
+    - **Micro** (< 16px, class `event-micro`): smaller font (10px), minimal padding. Only reachable with `event_block_min_height_px` set below default 18px.
+    Break events use a lower minimum height (4px vs the configurable `event_block_min_height_px`) to avoid visually overlapping adjacent segments. No new settings — behavior adapts automatically to zoom level.
+
+67. **Detail tooltip for compact events.** The `detail_tooltip` extension listens to `selection:changed` and `view:rendered`. When the selected event block has the `event-time-hidden` class (time not visible in the block), a fixed-position tooltip appears beside the block showing title and time range (read from the block's `title` attribute). Positioning: prefer right of block, flip to left if it would overflow the viewport. Dismisses on scroll, deselect, or new selection. Extension setting: `enabled` (default ON), registered via `calendar.registerSettings()`.
+
 ## Not in Scope (Explicitly Deferred)
 
 - No accounts, no authentication, no multi-user

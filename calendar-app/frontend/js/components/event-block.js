@@ -9,7 +9,8 @@ import { getTextDir } from '../util/rtl.js';
 
 // ── Layout thresholds ────────────────────────────────────────────────────────
 
-const COMPACT_HEIGHT_THRESHOLD = 32;
+const COMPACT_HEIGHT_THRESHOLD = 32; // tighter padding (title+time still need ~28px with compact padding)
+const HIDE_TIME_THRESHOLD = 28;     // below this, time line doesn't fit even with compact padding
 const MICRO_HEIGHT_THRESHOLD = 16;
 
 // ── Decorator registry ────────────────────────────────────────────────────────
@@ -90,6 +91,9 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   } else if (height < COMPACT_HEIGHT_THRESHOLD) {
     block.classList.add('event-compact');
   }
+  if (height < HIDE_TIME_THRESHOLD) {
+    block.classList.add('event-time-hidden');
+  }
   buildBlockContent(block, event, resolved, durationMinutes, dayDate, height);
 
   if (callbacks.onClick) {
@@ -148,7 +152,7 @@ function buildBlockContent(block, event, resolved, durationMinutes, dayDate, hei
   const showTopHandle = !event._isSegment || event._segmentIndex === 0;
   const showBottomHandle = !event._isSegment || event._segmentIndex === event._totalSegments - 1;
   const breakDisplay = getSettings('break_display', 'title');
-  const isCompact = height < COMPACT_HEIGHT_THRESHOLD;
+  const hideTime = height < HIDE_TIME_THRESHOLD;
 
   if (showTopHandle) {
     block.appendChild(el('div', { class: 'resize-handle-top', style: { height: `${handleSize}px` } }));
@@ -157,7 +161,7 @@ function buildBlockContent(block, event, resolved, durationMinutes, dayDate, hei
     const titleText = (event.title || '(no title)') + multiDaySuffix(event, dayDate, 'regular_section_day_suffix');
     block.appendChild(el('div', { class: 'event-block-title', textContent: titleText, dir: getTextDir(event.title) }));
   }
-  if (!isCompact) {
+  if (!hideTime) {
     block.appendChild(el('div', {
       class: 'event-block-time',
       textContent: `${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`,

@@ -354,6 +354,18 @@ A persistent "parking lot" — a day-column on the right side that is not bound 
 - Ctrl+Z undoes every storage operation.
 - Search: toggle the **Storage** scope (Ctrl+B, O) to include storage events in results.
 
+### Compact Event Display
+
+At low zoom levels, short events may not have enough vertical space for both title and time. The app adapts automatically through three stages:
+
+1. **Normal** (block height >= 32px): standard padding, title + time on separate lines.
+2. **Compact** (28–31px): tighter padding, title + time still both visible.
+3. **Compact + hidden time** (< 28px): tighter padding, title only — time range is hidden (still visible in the hover tooltip). When such an event is keyboard-selected, a **detail tooltip** appears beside the block showing the full title and time range. Configurable in Settings → Extensions → Detail Tooltip (default ON).
+
+Below 16px (micro mode), the font shrinks further for minimal-height events.
+
+Break events use a lower minimum height (4px) to avoid overlapping adjacent segments.
+
 ### Display & Sidebar
 | Shortcut | Action |
 |----------|--------|

@@ -32,21 +32,20 @@
   text-overflow: ellipsis;
 }
 
-/* ── Compact layout: title only, no time line ── */
+/* ── Compact layout: title only, tighter chrome ── */
 
 .event-block.event-compact {
-  padding: 1px 4px;
+  padding: 0px 4px;
+  font-size: 11px;
+  line-height: 1.1;
 }
 
-/* ── Micro layout: title only, minimal chrome ── */
+/* ── Micro layout: minimal chrome ── */
 
 .event-block.event-micro {
   padding: 0px 3px;
-}
-
-.event-block.event-micro .event-block-title {
   font-size: 10px;
-  line-height: 1.1;
+  line-height: 1.0;
 }
 
 /* ── Resize handles ── */

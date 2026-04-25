@@ -53,8 +53,10 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   const resolved = resolveTime(event);
   const color = resolveEventColor(event);
 
+  const isBreak = event._isBreak || event.is_break;
+  const minHeight = isBreak ? 4 : getSettings('event_block_min_height_px', 18);
   const { top, height, leftPercent, widthCalc, durationMinutes } =
-    calcBlockPosition(resolved, column, totalColumns, dayDate);
+    calcBlockPosition(resolved, column, totalColumns, dayDate, minHeight);
 
   const textColor = getContrastColor(color);
   const tooltipTitle = event.title
@@ -102,7 +104,7 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   return block;
 }
 
-function calcBlockPosition(resolved, column, totalColumns, dayDate) {
+function calcBlockPosition(resolved, column, totalColumns, dayDate, minHeight) {
   const dayStart = new Date(dayDate);
   dayStart.setHours(0, 0, 0, 0);
   const dayEnd = new Date(dayDate);
@@ -123,7 +125,7 @@ function calcBlockPosition(resolved, column, totalColumns, dayDate) {
 
   return {
     top: minutesToPx(startMinutes),
-    height: Math.max(minutesToPx(durationMinutes) - 1, getSettings('event_block_min_height_px', 18)),
+    height: Math.max(minutesToPx(durationMinutes) - 1, minHeight),
     leftPercent: `calc(${left}% + ${insetPx}px)`,
     widthCalc: `calc(${widthPercent}% - ${insetPx * 2}px${isLastColumn ? ` - ${gapPx}px` : ''})`,
     durationMinutes,

@@ -21,6 +21,7 @@ anything about mobile is **!not implemented yet!**
 
 ### Responsive Design
 - Sidebar collapses to hamburger on narrow screens (≤768px)
+- Calendar creation (`calendar.create` action, no default shortcut) opens an inline input in the sidebar; auto-opens the sidebar if collapsed. Triggered via `calendar:add` bus event.
 - Touch-friendly event creation and editing
 - Mobile gestures for event operations (click-and-hold for multi-select)
 

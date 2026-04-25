@@ -224,7 +224,7 @@ Currently supported views:
 
 **Local calendars**
 
-- Create multiple calendars (e.g., "Personal", "Work", "Health"). New calendars are created under the root "Local" calendar by default.
+- Create multiple calendars (e.g., "Personal", "Work", "Health"). New calendars are created under the root "Local" calendar by default. Also available via the **`calendar.create`** action (no default shortcut — assign one in the shortcuts dialog, or use the command palette).
 - Each calendar has its own default values (inherited from parent calendars if not set)
   - color
   - event duration (default: 60 min, set on the root "Local" calendar)

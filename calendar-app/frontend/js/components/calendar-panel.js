@@ -3,6 +3,7 @@ import { DEFAULT_COLOR } from '../util/color.js';
 import { showCalendarDialog } from './calendar-dialog.js';
 import { get, set, subscribe } from '../state.js';
 import { addCalendar, updateCalendar, toggleCalendarVisibility, load } from '../storage.js';
+import { bus } from '../util/event-bus.js';
 
 // ── Pure tree helpers (no closure state needed) ──────────────────────────────
 
@@ -215,6 +216,8 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     input.addEventListener('keydown', onKey);
     input.addEventListener('blur', onBlur);
   }
+
+  bus.on('calendar:add', handleAddCalendar);
 
   function handleChangeColor(cal, dotEl) {
     const picker = el('input', {

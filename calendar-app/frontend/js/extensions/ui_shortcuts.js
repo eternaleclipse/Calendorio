@@ -10,6 +10,7 @@ import { showShortcutsDialog } from '../components/shortcuts-dialog.js';
 import { showSettingsDialog } from '../components/settings-dialog.js';
 import { resetModalPosition } from '../util/dom.js';
 import { isNarrowScreen } from '../util/platform.js';
+import { bus } from '../util/event-bus.js';
 
 export function activate(calendar) {
   let shortcutsDialogOpen = false;
@@ -60,6 +61,20 @@ export function activate(calendar) {
         const modal = overlay.querySelector('.modal');
         if (modal) resetModalPosition(modal);
       }
+    },
+  });
+
+  calendar.registerAction('calendar.create', {
+    name: 'Create calendar', category: 'UI',
+    defaults: [],
+    handler: () => {
+      const sidebar = document.getElementById('calendar-panel');
+      if (isNarrowScreen()) {
+        sidebar.classList.add('open');
+      } else {
+        sidebar.classList.remove('collapsed');
+      }
+      bus.emit('calendar:add');
     },
   });
 }

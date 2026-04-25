@@ -535,7 +535,7 @@ Good examples to learn from — here's what each demonstrates:
 | **event_ops** | `showEventDialog`; `addEvent`/`deleteEvent`; `getVisibleEventsSorted` for post-delete selection; `openModal` import for copy-to-date dialog; `resolveTime` + `resolveCalendarDuration` for adjacent-event creation; `snapToGrid` + `showToast` for adjacent-to-now creation |
 | **event_navigation** | `selectNextEvent(opts)` with `preserveMulti`/`forceAdd`; `getVisibleEventsSorted` for same-day cycling |
 | **event_toggles** | `updateEvent` for property toggles; capture-phase keydown inside dialogs via `eventToCombo` + `getShortcuts` |
-| **ui_shortcuts** | Component imports (`showShortcutsDialog`, `showSettingsDialog`); `reloadData`; DOM class toggling |
+| **ui_shortcuts** | Component imports (`showShortcutsDialog`, `showSettingsDialog`); `reloadData`; DOM class toggling; `bus.emit` for cross-component triggering (`calendar:add`) |
 | **trash** | Sidebar footer widget via DOM; state subscription for reactive count; `restoreEvent`/`restoreCalendar`/`permanentlyDeleteEvent`; NavigableList |
 | **undo** | Listening to all data events; `restoreEvent`; undo grouping; header widgets; state subscription; `beginUndoGroup`/`endUndoGroup` |
 | **search_panel** | `registerSidebarPanel`; `registerAction` for search/scope shortcuts; `startCapture` for chord prefix; `selectEvent`; `showEventDialog` |

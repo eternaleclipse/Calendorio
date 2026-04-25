@@ -364,7 +364,7 @@ Most user-facing features are already implemented as extensions. The core only h
 34. **Local calendar default.** On first install, all users get a hardcoded "Local" calendar (`id: 'local-default'`).
 All new events and new calendars default to the "Local" calendar as their parent. This prepares the calendar hierarchy for future external calendars
 (Gmail, Outlook, etc.) which will live under an "External" calendar. Users can create sub-calendars under "Local"
-(e.g., "Local/Work", "Local/Personal").
+(e.g., "Local/Work", "Local/Personal"). Calendar creation is available via the `calendar.create` action (no default shortcut) — opens an inline input in the sidebar.
 
 ## Location and Web Link
 

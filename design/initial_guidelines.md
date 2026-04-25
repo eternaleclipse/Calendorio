@@ -448,7 +448,7 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 ## Navigation Shortcuts
 
-44. **h/l match arrow keys.** Plain `h`/`l` = prev/next day (matches plain arrows). `Shift+H`/`Shift+L` = prev/next view unit (matches Shift+arrows). All four auto-select an event in the destination. Day navigation (`h`/`l`) picks the event whose start time is closest to the currently selected event; view-unit navigation and the no-selection fallback use "now"-anchor (today) or first event.
+44. **h/l match arrow keys and modifiers.** Plain `h`/`l` = prev/next day. `Ctrl+H`/`Ctrl+L` = prev/next view unit. `Shift+H`/`Shift+L` = move event to prev/next day. `Ctrl+Shift+H`/`Ctrl+Shift+L` = move event by period. All match Arrow equivalents. Day navigation picks the event whose start time is closest to the currently selected event; view-unit navigation and the no-selection fallback use "now"-anchor (today) or first event.
 
 44.1 **View anchor shift.** `Alt+Shift+←/→` (or `Alt+Shift+H/L`) shifts the view window by 1 day. In N-day fixed mode this shifts the block alignment; in week view it shifts the week start day. The offset is session-only (`ndayAnchorShift` / `weekAnchorShift` in RAM state) and resets on restart. When shifted, the corner label shows the offset (e.g., "5d (+2)") — clicking it resets. A `nav.reset-shift` action (no default shortcut) also resets. In N-day scroll mode and other views, the shortcut is equivalent to single-day navigation with view-level event selection.
 

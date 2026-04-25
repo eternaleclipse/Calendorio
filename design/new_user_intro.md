@@ -292,8 +292,8 @@ Day navigation (`←`/`→`) picks the event whose start time is closest to the 
 
 | Shortcut | Action |
 |----------|--------|
-| `Shift+←` / `Shift+H` | Previous (view unit — day/N-days/week/month; also selects first event) |
-| `Shift+→` / `Shift+L` | Next (view unit — day/N-days/week/month; also selects first event) |
+| `Ctrl+←` / `Ctrl+H` | Previous (view unit — day/N-days/week/month; also selects first event) |
+| `Ctrl+→` / `Ctrl+L` | Next (view unit — day/N-days/week/month; also selects first event) |
 | `←` / `h` | Previous day (selects nearest event by start time) |
 | `→` / `l` | Next day (selects nearest event by start time) |
 | `Alt+Shift+←` / `Alt+Shift+H` | Shift view back 1 day (N-day fixed: shifts block; week: shifts start; session-only) |
@@ -325,10 +325,10 @@ Select, create, and modify events without the dialog.
 | `Alt+U` | Toggle uncertain / maybe |
 | `Alt+T` | Toggle background / theme |
 | `Alt+A` | Toggle all-day event |
-| `Ctrl+←` | Move event to previous day |
-| `Ctrl+→` | Move event to next day |
-| `Ctrl+Shift+←` | Move event back by period (week or view unit, configurable) |
-| `Ctrl+Shift+→` | Move event forward by period (week or view unit, configurable) |
+| `Shift+←` / `Shift+H` | Move event to previous day |
+| `Shift+→` / `Shift+L` | Move event to next day |
+| `Ctrl+Shift+←` / `Ctrl+Shift+H` | Move event back by period (week or view unit, configurable) |
+| `Ctrl+Shift+→` / `Ctrl+Shift+L` | Move event forward by period (week or view unit, configurable) |
 
 - (technical note: pressing ↓/j on the last event in the current view auto-jumps to the next event — the view navigates to that event's day/week/month. Same for ↑/k on the first event.)
   - This behavior is controlled by "At view boundary" in Settings: jump to next/previous period (default), stop, or wrap to the other end of the current view.

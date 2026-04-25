@@ -155,24 +155,24 @@ export function activate(calendar) {
   });
   calendar.registerAction('event.move-next-day', {
     name: 'Move event to next day', category: 'Quick Edit',
-    defaults: ['Ctrl+ArrowRight'],
+    defaults: ['Shift+ArrowRight', 'Shift+l'],
     handler: qe('move-next-day', 0),
   });
   calendar.registerAction('event.move-prev-day', {
     name: 'Move event to previous day', category: 'Quick Edit',
-    defaults: ['Ctrl+ArrowLeft'],
+    defaults: ['Shift+ArrowLeft', 'Shift+h'],
     handler: qe('move-prev-day', 0),
   });
   calendar.registerAction('event.move-next-period', {
     name: 'Move event forward by period', category: 'Quick Edit',
     description: 'Move by one week or one view unit (configurable)',
-    defaults: ['Ctrl+Shift+ArrowRight'],
+    defaults: ['Ctrl+Shift+ArrowRight', 'Ctrl+Shift+l'],
     handler: () => quickEdit(calendar, 'move-next-period', 0),
   });
   calendar.registerAction('event.move-prev-period', {
     name: 'Move event back by period', category: 'Quick Edit',
     description: 'Move by one week or one view unit (configurable)',
-    defaults: ['Ctrl+Shift+ArrowLeft'],
+    defaults: ['Ctrl+Shift+ArrowLeft', 'Ctrl+Shift+h'],
     handler: () => quickEdit(calendar, 'move-prev-period', 0),
   });
 

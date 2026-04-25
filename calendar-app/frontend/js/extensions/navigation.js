@@ -74,7 +74,7 @@ export function activate(calendar) {
   calendar.registerAction('nav.prev', {
     name: 'Previous (view unit)', category: 'Navigation',
     description: 'Go back by one unit in the current view',
-    defaults: ['Shift+ArrowLeft', 'Shift+h'],
+    defaults: ['Ctrl+ArrowLeft', 'Ctrl+h'],
     handler: () => {
       const view = calendar.getState('currentView');
       const current = calendar.getState('currentDate');
@@ -93,7 +93,7 @@ export function activate(calendar) {
   calendar.registerAction('nav.next', {
     name: 'Next (view unit)', category: 'Navigation',
     description: 'Go forward by one unit in the current view',
-    defaults: ['Shift+ArrowRight', 'Shift+l'],
+    defaults: ['Ctrl+ArrowRight', 'Ctrl+l'],
     handler: () => {
       const view = calendar.getState('currentView');
       const current = calendar.getState('currentDate');

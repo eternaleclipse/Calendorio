@@ -235,7 +235,14 @@ Currently supported views:
   - default values are inherited accordingly.
     - for example, an event under "Health/Sport" will try to use the event's color, unless that one's set to "inherit" (which is the default), thus inheriting the default color of "Health/Sport", which in turn will try to inherit from "Health", and finally fall back to the app default color if "Health" also has its color set to "inherit".
 
-- **Sidebar filter**: When more than 3 calendars exist, a filter input appears. Arrow keys navigate the filtered list while typing; Enter toggles the focused calendar's visibility.
+- **Sidebar keyboard access**: The calendar list is fully keyboard-navigable. A filter input is always present above the list.
+  - **`calendar.focus-filter`** action (no default shortcut) focuses the filter input. Arrow down from there enters the list.
+  - **`calendar.focus-list`** action (no default shortcut) focuses the list and highlights the first calendar immediately.
+  - **Arrow keys** navigate the list. At the top boundary, focus returns to the filter (boundaryExit).
+  - **Enter** on a highlighted calendar opens the edit dialog.
+  - **Space** on a highlighted calendar toggles its visibility.
+  - **Escape** is progressive: clears filter text → clears highlight → blurs the panel.
+  - Typing in the filter clears the highlight (so Space types normally); arrow down re-enters the filtered list.
 
 **External calendars** **!not implemented yet!**
 

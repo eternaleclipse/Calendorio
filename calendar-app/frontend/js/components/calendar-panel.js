@@ -68,6 +68,46 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   let searchQuery = '';
   let navList = null;
   let focusedCalId = null;
+  let searchInput = null;
+  let listWrapper = null;
+
+  // ── Keyboard: Space = toggle visibility of highlighted calendar ───────────
+  wrapper.addEventListener('keydown', (e) => {
+    if (!navList) return;
+    const idx = navList.getFocusedIndex();
+    // Space on highlighted calendar → toggle visibility
+    if (e.key === ' ' && idx >= 0) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const items = listWrapper?.querySelectorAll('.calendar-item');
+      const item = items?.[idx];
+      if (!item) return;
+      const calId = item.dataset.calendarId;
+      if (calId) {
+        focusedCalId = calId;
+        const calendars = get('calendars');
+        handleToggleVisibility(calendars.find(c => c.id === calId));
+      }
+      return;
+    }
+    // Typing in filter → clear nav highlight so Space types normally next time
+    if (idx >= 0 && document.activeElement === searchInput &&
+        e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      navList.clearFocus();
+    }
+  }, true);
+
+  // ── Bus: focus calendar filter / list from keyboard action ────────────────
+  bus.on('calendar:focus-filter', () => {
+    searchInput?.focus();
+    navList?.clearFocus();
+  });
+
+  bus.on('calendar:focus-list', () => {
+    searchInput?.focus();
+    const items = listWrapper?.querySelectorAll('.calendar-item');
+    if (items?.length > 0) navList?.setFocusedIndex(0);
+  });
 
   function render() {
     navList?.destroy();
@@ -86,52 +126,55 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     wrapper.appendChild(header);
 
     const calendars = get('calendars');
-    let searchInput = null;
-    if (calendars.length > 3) {
-      searchInput = el('input', {
-        type: 'text',
-        class: 'searchable-list-input',
-        placeholder: 'Filter calendars...',
-        autocomplete: 'off',
-        value: searchQuery,
-        style: { margin: '4px 16px 0' },
-      });
-      searchInput.addEventListener('input', () => {
-        searchQuery = searchInput.value.trim().toLowerCase();
-        renderList();
-      });
-      searchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && searchQuery) {
+    searchInput = el('input', {
+      type: 'text',
+      class: 'searchable-list-input',
+      placeholder: 'Filter calendars...',
+      autocomplete: 'off',
+      value: searchQuery,
+      style: { margin: '4px 16px 0' },
+    });
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value.trim().toLowerCase();
+      navList?.clearFocus();
+      renderList();
+    });
+    wrapper.appendChild(searchInput);
+
+    listWrapper = el('div', { class: 'calendar-list-wrapper' });
+    wrapper.appendChild(listWrapper);
+
+    navList = createNavigableList({
+      scope: wrapper,
+      focusClass: 'calendar-item-focused',
+      keyTarget: searchInput,
+      capture: true,
+      scrollIntoView: true,
+      boundaryExit: true,
+      wrap: getSettings('menu_wrap_navigation', false),
+      onSelect(idx) {
+        const items = listWrapper.querySelectorAll('.calendar-item');
+        const item = items[idx];
+        if (!item) return;
+        const calId = item.dataset.calendarId;
+        if (calId) {
+          focusedCalId = calId;
+          showCalendarDialog(calendars.find(c => c.id === calId), refresh);
+        }
+      },
+      onCancel() {
+        if (searchQuery) {
           searchInput.value = '';
           searchQuery = '';
+          navList?.clearFocus();
           renderList();
-          e.stopPropagation();
+        } else if (navList?.getFocusedIndex() >= 0) {
+          navList.clearFocus();
+        } else {
+          searchInput.blur();
         }
-      });
-      wrapper.appendChild(searchInput);
-
-      navList = createNavigableList({
-        scope: wrapper,
-        focusClass: 'calendar-item-focused',
-        keyTarget: searchInput,
-        capture: true,
-        scrollIntoView: true,
-        wrap: getSettings('menu_wrap_navigation', false),
-        onSelect(idx) {
-          const items = listWrapper.querySelectorAll('.calendar-item');
-          const item = items[idx];
-          if (!item) return;
-          const calId = item.dataset.calendarId;
-          if (calId) {
-            focusedCalId = calId;
-            handleToggleVisibility(calendars.find(c => c.id === calId));
-          }
-        },
-      });
-    }
-
-    const listWrapper = el('div', { class: 'calendar-list-wrapper' });
-    wrapper.appendChild(listWrapper);
+      },
+    });
 
     renderList();
 

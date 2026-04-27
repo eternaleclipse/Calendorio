@@ -27,7 +27,8 @@
   transition: background 0.1s;
 }
 
-.calendar-item:hover {
+.calendar-item:hover,
+.calendar-item.calendar-item-focused {
   background: var(--color-surface-hover);
 }
 
@@ -61,7 +62,8 @@
   transition: opacity 0.15s;
 }
 
-.calendar-item:hover .calendar-edit-btn {
+.calendar-item:hover .calendar-edit-btn,
+.calendar-item.calendar-item-focused .calendar-edit-btn {
   opacity: 0.6;
 }
 

@@ -12,6 +12,12 @@ import { resetModalPosition } from '../util/dom.js';
 import { isNarrowScreen } from '../util/platform.js';
 import { bus } from '../util/event-bus.js';
 
+function ensureSidebarOpen() {
+  const sidebar = document.getElementById('calendar-panel');
+  if (isNarrowScreen()) sidebar.classList.add('open');
+  else sidebar.classList.remove('collapsed');
+}
+
 export function activate(calendar) {
   let shortcutsDialogOpen = false;
 
@@ -65,16 +71,20 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('calendar.create', {
-    name: 'Create calendar', category: 'UI',
+    name: 'Create calendar', category: 'Calendar',
     defaults: [],
-    handler: () => {
-      const sidebar = document.getElementById('calendar-panel');
-      if (isNarrowScreen()) {
-        sidebar.classList.add('open');
-      } else {
-        sidebar.classList.remove('collapsed');
-      }
-      bus.emit('calendar:add');
-    },
+    handler: () => { ensureSidebarOpen(); bus.emit('calendar:add'); },
+  });
+
+  calendar.registerAction('calendar.focus-filter', {
+    name: 'Focus calendar filter', category: 'Calendar',
+    defaults: [],
+    handler: () => { ensureSidebarOpen(); bus.emit('calendar:focus-filter'); },
+  });
+
+  calendar.registerAction('calendar.focus-list', {
+    name: 'Focus calendar list', category: 'Calendar',
+    defaults: [],
+    handler: () => { ensureSidebarOpen(); bus.emit('calendar:focus-list'); },
   });
 }

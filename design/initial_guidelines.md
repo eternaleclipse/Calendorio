@@ -39,6 +39,16 @@ Thus, we'll have only one extension, called "base", which will come with the app
 
 4.1. **Keyboard shortcuts are customizable.** Each action can have multiple shortcuts assigned (append, not replace). Users can add, remove, and reset shortcuts via a dedicated settings dialog. Fine-grained and configurable-step variants exist side by side (e.g. "move 5 min" and "move by configurable step").
 
+4.2. **Action naming conventions.** Every `registerAction` display name follows these rules:
+- **Verb-first.** Every name starts with a verb — never a bare noun. "Open settings", not "Settings".
+- **"selected"** for CRUD-style operations that act on the current selection (Edit, Delete, Duplicate, Copy/Move-to-date, Group, Ungroup, Mass edit, storage moves). Omitted in quick-edit (rapid-fire, category is sufficient), clipboard (universal Ctrl+C/V convention), and navigation (they *create* selection).
+- **"selected day"** when referring to the day the user has navigated to — not "current day".
+- **"Open X"** for actions that open a dialog or panel (not toggle). "Toggle X" for actions that open/close.
+- **"Goto"** as one word — never "Go to".
+- **Symmetric pairs.** When two actions are opposites (extend/shrink, next/previous), their names must be structurally identical except for the differing word. "Extend start time" / "Shrink start time", not "Extend start earlier" / "Shrink start later".
+- **"Toggle X event"** for event property toggles — not bare "Toggle X". Keeps the noun explicit in the command palette.
+- **Category grouping.** Actions of the same pattern share a category. All four event property toggles (break, all-day, uncertain, background) share "Event Toggles".
+
 6.1. **Factorio style - movable pop-ups.** Similar to Factorio's UI design, every pop-up should be movable (draggable title bar) and resizable (drag edges/corners).
 - Moveble - achieved by having all the "empty" space in the title bar, that is, the space in the title bar that has no buttons such as "X" or "search", be a space where click-and-drag will drag the pop-up.
 - In order to assist the user in cases where the pop-up moved "too far", each pop-up will also have a "reset" ( 🔄) button, to reset the pop-up location

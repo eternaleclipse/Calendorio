@@ -110,6 +110,8 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   });
 
   function render() {
+    const hadFocus = searchInput && wrapper.contains(document.activeElement);
+    const prevIdx = navList?.getFocusedIndex() ?? -1;
     navList?.destroy();
     navList = null;
     clearChildren(wrapper);
@@ -178,6 +180,11 @@ export function createCalendarPanel(container, onCalendarsChanged) {
 
     renderList();
 
+    if (hadFocus) {
+      searchInput.focus();
+      if (prevIdx >= 0) navList.setFocusedIndex(prevIdx);
+    }
+
     function renderList() {
       clearChildren(listWrapper);
       const tree = buildTree(calendars);
@@ -226,6 +233,10 @@ export function createCalendarPanel(container, onCalendarsChanged) {
           onClick: (e) => { e.stopPropagation(); handleChangeColor(cal, e.target); },
         }),
         nameSpan,
+        el('div', { class: 'calendar-item-hints' }, [
+          el('span', { textContent: '\u21b5 edit' }),
+          el('span', { textContent: 'Space toggle' }),
+        ]),
         el('button', {
           class: 'calendar-edit-btn',
           textContent: '\u2699',

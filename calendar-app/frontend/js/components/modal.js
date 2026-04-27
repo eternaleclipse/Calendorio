@@ -29,6 +29,7 @@ import { eventToCombo, getShortcuts } from '../keyboard.js';
  * @returns {{ modal: HTMLElement, body: HTMLElement, close: function, tryClose: function, searchInput: HTMLElement|null }}
  */
 export function openModal(opts = {}) {
+  const previousFocus = document.activeElement;
   const overlay = document.getElementById('modal-overlay');
   overlay.classList.remove('hidden');
   clearChildren(overlay);
@@ -115,6 +116,7 @@ export function openModal(opts = {}) {
     overlay.removeEventListener('click', onOverlayClick);
     bus.emit('popup:closed', { element: modal, title: opts.title || '' });
     opts.onClose?.();
+    previousFocus?.focus();
   }
 
   function tryClose() {

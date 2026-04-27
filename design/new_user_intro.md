@@ -237,11 +237,11 @@ Currently supported views:
 
 - **Sidebar keyboard access**: The calendar list is fully keyboard-navigable. A filter input is always present above the list.
   - **`calendar.focus-filter`** action (no default shortcut) focuses the filter input. Arrow down from there enters the list.
-  - **`calendar.focus-list`** action (no default shortcut) focuses the list and highlights the first calendar immediately.
+  - **`calendar.toggle-focus`** action (no default shortcut) toggles focus between the calendar list and the main view. When entering, highlights the first calendar; when leaving, returns to the main view.
   - **Arrow keys** navigate the list. At the top boundary, focus returns to the filter (boundaryExit).
-  - **Enter** on a highlighted calendar opens the edit dialog.
-  - **Space** on a highlighted calendar toggles its visibility.
-  - **Escape** is progressive: clears filter text → clears highlight → blurs the panel.
+  - **Enter** on a highlighted calendar opens the edit dialog. Closing the dialog returns focus to the list.
+  - **Space** on a highlighted calendar toggles its visibility. Focus stays on that calendar.
+  - **Escape** clears filter text, clears highlight, and blurs the panel.
   - Typing in the filter clears the highlight (so Space types normally); arrow down re-enters the filtered list.
 
 **External calendars** **!not implemented yet!**

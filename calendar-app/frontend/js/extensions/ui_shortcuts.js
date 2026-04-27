@@ -82,9 +82,17 @@ export function activate(calendar) {
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:focus-filter'); },
   });
 
-  calendar.registerAction('calendar.focus-list', {
-    name: 'Focus calendar list', category: 'Calendar',
+  calendar.registerAction('calendar.toggle-focus', {
+    name: 'Toggle focus calendar list/main', category: 'Calendar',
     defaults: [],
-    handler: () => { ensureSidebarOpen(); bus.emit('calendar:focus-list'); },
+    handler: () => {
+      const panel = document.querySelector('.calendar-panel-wrapper');
+      if (panel && panel.contains(document.activeElement)) {
+        document.activeElement.blur();
+        return;
+      }
+      ensureSidebarOpen();
+      bus.emit('calendar:focus-list');
+    },
   });
 }

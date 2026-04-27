@@ -272,6 +272,7 @@ function buildFormData(event, defaults, calendars) {
       in_allday_row: defaults.in_allday_row || false,
       location: defaults.location || '',
       web_link: defaults.web_link || '',
+      extra_data: defaults.extra_data || null,
       _touched,
     };
   }
@@ -631,7 +632,7 @@ function collectFormValues(modal, formData) {
     start_tz: formData.start_tz || null,
     end_tz: formData.end_tz || null,
   };
-  result.extra_data = { event_modifiers: { uncertain, background } };
+  result.extra_data = { ...(formData.extra_data || {}), event_modifiers: { uncertain, background } };
   return result;
 }
 

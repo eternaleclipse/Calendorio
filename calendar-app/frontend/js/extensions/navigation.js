@@ -76,11 +76,6 @@ export function activate(calendar) {
     description: 'Go back by one unit in the current view',
     defaults: ['Ctrl+ArrowLeft', 'Ctrl+h'],
     handler: () => {
-      // Delegate to storage tab navigation when storage panel has focus
-      if (calendar.getSelectedEvent()?.extra_data?.storage) {
-        calendar.fireAction('storage.prev-tab');
-        return;
-      }
       const view = calendar.getState('currentView');
       const current = calendar.getState('currentDate');
       let day;
@@ -100,11 +95,6 @@ export function activate(calendar) {
     description: 'Go forward by one unit in the current view',
     defaults: ['Ctrl+ArrowRight', 'Ctrl+l'],
     handler: () => {
-      // Delegate to storage tab navigation when storage panel has focus
-      if (calendar.getSelectedEvent()?.extra_data?.storage) {
-        calendar.fireAction('storage.next-tab');
-        return;
-      }
       const view = calendar.getState('currentView');
       const current = calendar.getState('currentDate');
       let day;

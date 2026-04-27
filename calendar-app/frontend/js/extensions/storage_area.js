@@ -546,8 +546,13 @@ export function activate(calendar) {
     if (!tab) return;
 
     const evtCount = getStorageEvents(tabId).length;
-    if (evtCount > 0 && calendar.getExtensionSetting('confirm_delete_tab', true)) {
-      if (!confirm(`Delete tab "${tab.name}" and its ${evtCount} event(s)?`)) return;
+    if (calendar.getExtensionSetting('confirm_delete_tab', true)) {
+      const msg = evtCount > 0
+        ? `Delete tab "${tab.name}" and its ${evtCount} event(s)?`
+        : `Delete tab "${tab.name}"?`;
+      if (!confirm(msg)) return;
+    }
+    if (evtCount > 0) {
       calendar.beginUndoGroup(`Delete storage tab "${tab.name}" (${evtCount} events)`);
       for (const ev of getStorageEvents(tabId)) {
         await calendar.deleteEvent(ev.id);
@@ -814,7 +819,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('storage.clear', {
-    name: 'Clear selected storage tab',
+    name: 'Clear events in selected storage tab',
     category: 'Storage',
     defaults: [],
     handler: () => clearStorage(),
@@ -823,7 +828,7 @@ export function activate(calendar) {
   // ── Tab keyboard actions ────────────────────────────────────────────────
 
   calendar.registerAction('storage.prev-tab', {
-    name: 'Previous storage tab',
+    name: 'Goto previous storage tab',
     category: 'Storage',
     defaults: [],
     handler: () => {
@@ -833,7 +838,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('storage.next-tab', {
-    name: 'Next storage tab',
+    name: 'Goto next storage tab',
     category: 'Storage',
     defaults: [],
     handler: () => {
@@ -879,7 +884,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('storage.new-tab', {
-    name: 'New storage tab',
+    name: 'Create storage tab',
     category: 'Storage',
     defaults: [],
     handler: () => promptAndAddTab(),
@@ -911,6 +916,36 @@ export function activate(calendar) {
     },
   });
 
+  calendar.registerAction('storage.next-event', {
+    name: 'Select next event in storage',
+    category: 'Storage',
+    defaults: [],
+    handler: () => {
+      const events = getStorageEvents(activeTabId);
+      if (events.length === 0) return;
+      const currentId = calendar.getState('selectedEventId');
+      const idx = events.findIndex(e => e.id === currentId);
+      if (idx < events.length - 1) {
+        calendar.selectEvent(events[idx + 1].id);
+      }
+    },
+  });
+
+  calendar.registerAction('storage.prev-event', {
+    name: 'Select previous event in storage',
+    category: 'Storage',
+    defaults: [],
+    handler: () => {
+      const events = getStorageEvents(activeTabId);
+      if (events.length === 0) return;
+      const currentId = calendar.getState('selectedEventId');
+      const idx = events.findIndex(e => e.id === currentId);
+      if (idx > 0) {
+        calendar.selectEvent(events[idx - 1].id);
+      }
+    },
+  });
+
   calendar.registerAction('search.scope-storage', {
     name: 'Toggle Storage search scope',
     category: 'Search',
@@ -922,5 +957,56 @@ export function activate(calendar) {
         scopeCheckbox.dispatchEvent(new Event('change'));
       }
     },
+  });
+
+  // ── Key interceptor: context-specific overrides when storage is focused ──
+
+  const storageKeyMap = {
+    'Ctrl+ArrowLeft': 'storage.prev-tab',
+    'Ctrl+h': 'storage.prev-tab',
+    'Ctrl+ArrowRight': 'storage.next-tab',
+    'Ctrl+l': 'storage.next-tab',
+    'Shift+ArrowLeft': 'storage.move-to-prev-tab',
+    'Shift+h': 'storage.move-to-prev-tab',
+    'Shift+ArrowRight': 'storage.move-to-next-tab',
+    'Shift+l': 'storage.move-to-next-tab',
+    'ArrowDown': 'storage.next-event',
+    'j': 'storage.next-event',
+    'ArrowUp': 'storage.prev-event',
+    'k': 'storage.prev-event',
+  };
+
+  let uninstallInterceptor = null;
+
+  calendar.subscribe('selectedEventId', () => {
+    const sel = calendar.getSelectedEvent();
+    if (sel?.extra_data?.storage && !uninstallInterceptor) {
+      uninstallInterceptor = calendar.pushKeyInterceptor((e) => {
+        const combo = calendar.eventToCombo(e);
+        if (!combo) return false;
+        const actionId = storageKeyMap[combo];
+        if (actionId) {
+          e.preventDefault();
+          calendar.fireAction(actionId);
+          return true;
+        }
+        return false;
+      });
+    } else if (!sel?.extra_data?.storage && uninstallInterceptor) {
+      uninstallInterceptor();
+      uninstallInterceptor = null;
+    }
+  });
+
+  // ── Orphan recovery: reassign storage events to active tab if their tab was deleted ──
+
+  calendar.on('event:restored', ({ event }) => {
+    if (!event.extra_data?.storage) return;
+    const tabExists = tabs.some(t => t.id === event.extra_data.storage_day);
+    if (!tabExists) {
+      calendar.updateEvent(event.id, {
+        extra_data: { ...event.extra_data, storage_day: activeTabId },
+      });
+    }
   });
 }

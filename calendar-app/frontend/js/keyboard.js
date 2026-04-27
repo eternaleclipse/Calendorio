@@ -17,8 +17,8 @@ let captureCallback = null;
 let captureOnCancel = null;
 let enabled = true;
 let initialized = false;
-// Exclusive key handler: when set, called first; returning true consumes the event
-let _exclusiveKeyHandler = null;
+// Key interceptor stack: LIFO priority. Return true to consume, false to pass through.
+const _keyInterceptors = [];
 // Injected by context-menu.js to avoid circular import
 let _contextMenuOpenFn = null;
 
@@ -170,9 +170,9 @@ function handleKeyDown(e) {
   // Let context menu handle keys when it's open (Escape, ArrowUp/Down, Enter)
   if (_contextMenuOpenFn?.()) return;
 
-  // Allow exclusive handlers (e.g., drag cancel) to intercept before shortcuts
-  if (_exclusiveKeyHandler) {
-    if (_exclusiveKeyHandler(e) === true) return;
+  // Run interceptor stack (LIFO — most recently pushed has priority)
+  for (let i = _keyInterceptors.length - 1; i >= 0; i--) {
+    if (_keyInterceptors[i](e) === true) return;
   }
 
   const tag = e.target.tagName;
@@ -395,8 +395,33 @@ export function isCapturing() {
 export function disable() { enabled = false; }
 export function enable()  { enabled = true; }
 
-export function setExclusiveKeyHandler(fn) { _exclusiveKeyHandler = fn; }
-export function setContextMenuOpenFn(fn)   { _contextMenuOpenFn = fn; }
+// ── Key interceptor stack ─────────────────────────────────────────────────────
+
+/**
+ * Push a key interceptor onto the stack.
+ * Interceptors are called LIFO (most recently pushed = highest priority).
+ * Return true from fn to consume the event; false/undefined to pass through.
+ * @param {function(KeyboardEvent): boolean} fn
+ * @returns {function(): void} uninstall function
+ */
+export function pushKeyInterceptor(fn) {
+  _keyInterceptors.push(fn);
+  return () => removeKeyInterceptor(fn);
+}
+
+export function removeKeyInterceptor(fn) {
+  const idx = _keyInterceptors.indexOf(fn);
+  if (idx !== -1) _keyInterceptors.splice(idx, 1);
+}
+
+// Backward-compatible shim: wraps push/remove for existing callers (drag.js etc.)
+let _exclusiveUninstall = null;
+export function setExclusiveKeyHandler(fn) {
+  if (_exclusiveUninstall) { _exclusiveUninstall(); _exclusiveUninstall = null; }
+  if (fn) _exclusiveUninstall = pushKeyInterceptor(fn);
+}
+
+export function setContextMenuOpenFn(fn) { _contextMenuOpenFn = fn; }
 
 export function destroy() {
   document.removeEventListener('keydown', handleKeyDown, true);

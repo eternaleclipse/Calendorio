@@ -73,7 +73,7 @@
 
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, set as stateSet, getSettings as stateGetSettings, getExpandedEvents as stateGetExpandedEvents, subscribe as stateSubscribe } from '../state.js';
-import { registerAction, getActionsByCategory, fireAction, getShortcuts, getCollisions, setExclusiveKeyHandler, startCapture } from '../keyboard.js';
+import { registerAction, getActionsByCategory, fireAction, getShortcuts, getCollisions, setExclusiveKeyHandler, pushKeyInterceptor, eventToCombo, startCapture } from '../keyboard.js';
 import { addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, applyCalendarVisibilitySnapshot, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
 import { showToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
@@ -115,6 +115,8 @@ export function createExtensionAPI(extensionName = '') {
     fireAction: (actionId) => fireAction(actionId),
     getShortcuts: (actionId) => getShortcuts(actionId),
     setExclusiveKeyHandler: (fn) => setExclusiveKeyHandler(fn),
+    pushKeyInterceptor: (fn) => pushKeyInterceptor(fn),
+    eventToCombo: (e) => eventToCombo(e),
     startCapture: (cb) => startCapture(cb),
 
     // ── Views ──

@@ -189,13 +189,23 @@ Errors and crashes are always logged regardless of level (unless Off).
 
 A persistent "parking lot" for events — a day-column in the right panel, not bound to any date. Events keep their real date+time; only the rendering normalizes them to a reference date.
 
-**Data model.** Storage events live in the regular events array with `extra_data: { storage: true, storage_day: 0 }`. This lets all existing interactions (selection, quick edit, drag, resize, undo) work with zero modifications.
+**Data model.** Storage events live in the regular events array with `extra_data: { storage: true, storage_day: <tabId> }`. This lets all existing interactions (selection, quick edit, drag, resize, undo) work with zero modifications.
+
+**Storage tabs.** Multiple named tabs, each identified by a numeric `storage_day` value. Tab metadata stored in `storage_tabs.json` (via `calendar.writeDataFile()`):
+```json
+{ "tabs": [{ "id": 0, "name": "Storage" }, { "id": 1, "name": "Study Day" }] }
+```
+Default: one tab `{ id: 0, name: "Storage" }`. Dynamic add/rename/delete via UI or keyboard actions. Active tab persisted as extension setting (`active_tab_id`).
+
+**Tab switching.** Uses a swappable `eventsProvider`: `makeStorageEventsProvider(tabId, referenceDate)` filters events by `storage_day`. On switch, the provider is replaced and `storageCol.update()` re-renders. The day-column's `dataset.storageDay` is updated so context menu slot detection remains correct.
+
+**Copy/Move to date.** Right-click the tab bar to copy or move all events in a tab to a calendar date. Uses `promptConflict()` for title-based conflict resolution (same pattern as day/week copy in `templates.js`). Shared helpers live in `util/copy-helpers.js`.
 
 **Right panel API.** Core provides `calendar.registerRightPanel(element)` plus `showRightPanel()` / `hideRightPanel()` / `toggleRightPanel()` / `isRightPanelOpen()` — symmetric with the left sidebar but with show/hide control.
 
 **Drag integration.** `drag.js` collects `.day-column` elements from both `#calendar-container` and `#right-panel`, emitting a `drag:drop` bus event before applying changes. The storage extension intercepts cross-panel drops.
 
-**Future.** `storage_day` supports multiple storage columns; the UI currently renders 1.
+**Keyboard: Ctrl+Left/Right for tabs.** When a storage event is selected, `Ctrl+Left/Right` switches tabs instead of navigating the calendar view. Implemented via dual registration: `nav.prev`/`nav.next` bail out when `getSelectedEvent()?.extra_data?.storage`, and `storage.prev-tab`/`storage.next-tab` only fire when storage is focused.
 
 ---
 

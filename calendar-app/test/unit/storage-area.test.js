@@ -232,6 +232,134 @@ describe('moveFromStorage date computation', () => {
   });
 });
 
+// ── Tab data model ──────────────────────────────────────────────────────────
+
+describe('storage tab data model', () => {
+  it('default tabs when no file exists', () => {
+    const defaultTabs = [{ id: 0, name: 'Storage' }];
+    expect(defaultTabs).toHaveLength(1);
+    expect(defaultTabs[0].id).toBe(0);
+    expect(defaultTabs[0].name).toBe('Storage');
+  });
+
+  it('nextTabId returns max+1', () => {
+    const tabs = [{ id: 0, name: 'A' }, { id: 3, name: 'B' }, { id: 1, name: 'C' }];
+    const nextId = Math.max(...tabs.map(t => t.id)) + 1;
+    expect(nextId).toBe(4);
+  });
+
+  it('filtering events by tabId works across multiple tabs', () => {
+    const events = [
+      { id: 'a', extra_data: { storage: true, storage_day: 0 } },
+      { id: 'b', extra_data: { storage: true, storage_day: 1 } },
+      { id: 'c', extra_data: { storage: true, storage_day: 0 } },
+      { id: 'd', extra_data: { storage: true, storage_day: 2 } },
+      { id: 'e', extra_data: {} }, // not a storage event
+    ];
+
+    const tab0 = events.filter(e => e.extra_data?.storage && (e.extra_data.storage_day ?? 0) === 0);
+    const tab1 = events.filter(e => e.extra_data?.storage && (e.extra_data.storage_day ?? 0) === 1);
+    const tab2 = events.filter(e => e.extra_data?.storage && (e.extra_data.storage_day ?? 0) === 2);
+
+    expect(tab0.map(e => e.id)).toEqual(['a', 'c']);
+    expect(tab1.map(e => e.id)).toEqual(['b']);
+    expect(tab2.map(e => e.id)).toEqual(['d']);
+  });
+
+  it('delete tab removes tab from list', () => {
+    let tabs = [{ id: 0, name: 'A' }, { id: 1, name: 'B' }, { id: 2, name: 'C' }];
+    tabs = tabs.filter(t => t.id !== 1);
+    expect(tabs).toHaveLength(2);
+    expect(tabs.map(t => t.id)).toEqual([0, 2]);
+  });
+
+  it('rename tab updates name in place', () => {
+    const tabs = [{ id: 0, name: 'Old' }];
+    const tab = tabs.find(t => t.id === 0);
+    tab.name = 'New';
+    expect(tabs[0].name).toBe('New');
+  });
+});
+
+// ── Copy/move to date ───────────────────────────────────────────────────────
+
+describe('copy storage to date', () => {
+  it('strips storage flags and sets target date preserving time', () => {
+    const event = {
+      id: 'e1',
+      title: 'Study',
+      start: '2026-04-20T09:00:00',
+      end: '2026-04-20T10:30:00',
+      duration_minutes: 90,
+      defined_by: DEFINED_BY.START_DURATION,
+      extra_data: { storage: true, storage_day: 0 },
+    };
+
+    // Simulate copy-to-date logic: strip meta+flags, set target date
+    const { id, created_at, updated_at, deleted_at, ...prepared } = event;
+    const { storage, storage_day, ...cleanExtra } = prepared.extra_data || {};
+    prepared.extra_data = Object.keys(cleanExtra).length > 0 ? cleanExtra : undefined;
+
+    const targetDate = new Date('2026-04-28T00:00:00');
+    const resolved = resolveTime(event);
+    const startMin = minutesSinceMidnight(resolved.start);
+    const endMin = minutesSinceMidnight(resolved.end);
+
+    const newStart = new Date(targetDate);
+    newStart.setHours(0, 0, 0, 0);
+    newStart.setMinutes(startMin);
+    const newEnd = new Date(targetDate);
+    newEnd.setHours(0, 0, 0, 0);
+    newEnd.setMinutes(endMin);
+
+    prepared.start = toLocalISO(newStart);
+    prepared.end = toLocalISO(newEnd);
+
+    // Verify: time preserved, date changed, flags removed
+    expect(newStart.getHours()).toBe(9);
+    expect(newStart.getMinutes()).toBe(0);
+    expect(newEnd.getHours()).toBe(10);
+    expect(newEnd.getMinutes()).toBe(30);
+    expect(newStart.getDate()).toBe(28);
+    expect(prepared.extra_data).toBeUndefined();
+    expect(prepared.id).toBeUndefined();
+  });
+
+  it('move to date strips flags and updates in place', () => {
+    const event = {
+      id: 'e1',
+      start: '2026-04-20T14:00:00',
+      end: '2026-04-20T15:00:00',
+      duration_minutes: 60,
+      defined_by: DEFINED_BY.START_DURATION,
+      extra_data: { storage: true, storage_day: 1, myExt: { key: 'val' } },
+    };
+
+    // Simulate move-to-date: strip storage flags, keep other extra_data
+    const { storage, storage_day, ...rest } = event.extra_data;
+    const stripped = { ...rest, storage: undefined, storage_day: undefined };
+
+    expect(stripped.myExt.key).toBe('val');
+    expect(stripped.storage).toBeUndefined();
+    expect(stripped.storage_day).toBeUndefined();
+  });
+
+  it('clear scoped to active tab only', () => {
+    const events = [
+      { id: 'a', extra_data: { storage: true, storage_day: 0 } },
+      { id: 'b', extra_data: { storage: true, storage_day: 1 } },
+      { id: 'c', extra_data: { storage: true, storage_day: 0 } },
+    ];
+
+    const activeTabId = 0;
+    const toDelete = events.filter(e => e.extra_data?.storage && (e.extra_data.storage_day ?? 0) === activeTabId);
+    expect(toDelete.map(e => e.id)).toEqual(['a', 'c']);
+    // Tab 1 events are untouched
+    const remaining = events.filter(e => (e.extra_data.storage_day ?? 0) !== activeTabId);
+    expect(remaining.map(e => e.id)).toEqual(['b']);
+  });
+});
+
 // ── Trash interaction ────────────────────────────────────────────────────────
 
 describe('trash interaction with storage events', () => {

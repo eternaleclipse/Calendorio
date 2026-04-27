@@ -8,12 +8,16 @@
  * Events are flagged with extra_data.storage = true and extra_data.storage_day.
  * They live in the regular events array so all existing interactions (undo,
  * quick edit, drag, resize, selection) work automatically.
+ *
+ * Supports multiple named tabs — each tab maps to a different storage_day value.
+ * Tab metadata is persisted in storage_tabs.json.
  */
 
 import { el, clearChildren } from '../util/dom.js';
 import { resolveTime } from '../util/time-calc.js';
-import { minutesSinceMidnight, toLocalISO } from '../util/date.js';
+import { addDays, minutesSinceMidnight, toLocalISO, toDateISO } from '../util/date.js';
 import { createDayColumn } from '../components/day-column.js';
+import { makeDialog, promptDate, promptConflict, stripMeta } from '../util/copy-helpers.js';
 
 export const dependencies = ['undo'];
 
@@ -24,6 +28,7 @@ export function activate(calendar) {
   calendar.registerSettings('Storage Area', [
     { key: 'panel_width', label: 'Panel width (px)', type: 'number', min: 120, max: 600, default: 280, suffix: 'px' },
     { key: 'remember_open', label: 'Remember open/closed across restarts', type: 'checkbox', default: true },
+    { key: 'remember_active_tab', label: 'Remember active tab across restarts', type: 'checkbox', default: true },
   ]);
 
   function applyWidth() {
@@ -39,9 +44,38 @@ export function activate(calendar) {
     calendar.showRightPanel();
   }
 
+  // ── Tab persistence ─────────────────────────────────────────────────────
+
+  const TABS_FILE = 'storage_tabs.json';
+
+  function loadTabs() {
+    const data = calendar.readDataFile(TABS_FILE);
+    return data?.tabs ?? [{ id: 0, name: 'Storage' }];
+  }
+
+  async function saveTabs() {
+    await calendar.writeDataFile(TABS_FILE, { tabs });
+  }
+
+  let tabs = loadTabs();
+  let activeTabId = calendar.getExtensionSetting('remember_active_tab', true)
+    ? (calendar.getExtensionSetting('active_tab_id', tabs[0].id))
+    : tabs[0].id;
+  // Ensure activeTabId still exists
+  if (!tabs.find(t => t.id === activeTabId)) activeTabId = tabs[0].id;
+
+  function nextTabId() { return Math.max(...tabs.map(t => t.id)) + 1; }
+  function getActiveTab() { return tabs.find(t => t.id === activeTabId); }
+
+  function persistActiveTab() {
+    if (calendar.getExtensionSetting('remember_active_tab', true)) {
+      calendar.setExtensionSetting('active_tab_id', activeTabId);
+    }
+  }
+
   // ── Helpers ──────────────────────────────────────────────────────────────
 
-  function getStorageEvents(storageDay = 0) {
+  function getStorageEvents(storageDay = activeTabId) {
     return (calendar.getState('events') || [])
       .filter(e => e.extra_data?.storage && (e.extra_data.storage_day ?? 0) === storageDay);
   }
@@ -53,6 +87,11 @@ export function activate(calendar) {
     return { ...rest, storage: undefined, storage_day: undefined };
   }
 
+  function eventsForDay(allEvents, day) {
+    const ymd = toDateISO(day);
+    return allEvents.filter(ev => ev.start && ev.start.slice(0, 10) === ymd && !ev.extra_data?.storage);
+  }
+
   // ── Data operations ─────────────────────────────────────────────────────
 
   async function moveToStorage(eventId) {
@@ -60,7 +99,7 @@ export function activate(calendar) {
     if (!event || event.extra_data?.storage) return;
     const existing = event.extra_data ?? {};
     await calendar.updateEvent(eventId, {
-      extra_data: { ...existing, storage: true, storage_day: 0 },
+      extra_data: { ...existing, storage: true, storage_day: activeTabId },
     });
   }
 
@@ -82,7 +121,7 @@ export function activate(calendar) {
       start: toLocalISO(newStart),
       end: toLocalISO(newEnd),
       duration_minutes: dur,
-      extra_data: { ...existing, storage: true, storage_day: 0 },
+      extra_data: { ...existing, storage: true, storage_day: activeTabId },
     });
   }
 
@@ -116,19 +155,143 @@ export function activate(calendar) {
   }
 
   async function clearStorage() {
-    const storageEvents = getStorageEvents();
+    const storageEvents = getStorageEvents(activeTabId);
     if (storageEvents.length === 0) {
-      calendar.showToast('Storage is empty', { type: 'info', duration: 2000 });
+      calendar.showToast('No events in this tab', { type: 'info', duration: 2000 });
       return;
     }
-    if (!confirm(`Delete all ${storageEvents.length} storage event(s)?`)) return;
+    const tabName = getActiveTab().name;
+    if (!confirm(`Delete all ${storageEvents.length} event(s) in "${tabName}"?`)) return;
 
-    calendar.beginUndoGroup(`Clear storage (${storageEvents.length} events)`);
+    calendar.beginUndoGroup(`Clear storage tab "${tabName}" (${storageEvents.length} events)`);
     for (const event of storageEvents) {
       await calendar.deleteEvent(event.id);
     }
     calendar.endUndoGroup();
     calendar.reloadData();
+  }
+
+  // ── Copy/Move storage to calendar date ──────────────────────────────────
+
+  async function copyStorageToDate(tabId, targetDate) {
+    const srcEvents = getStorageEvents(tabId);
+    if (srcEvents.length === 0) {
+      calendar.showToast('No events to copy', { type: 'info', duration: 2000 });
+      return;
+    }
+    const allEvents = calendar.getState('events') || [];
+    const destEvents = eventsForDay(allEvents, targetDate);
+    const destTitles = new Set(destEvents.map(e => e.title));
+    const label = toDateISO(targetDate);
+    let rememberedAction = null;
+
+    calendar.beginUndoGroup(`Copy storage to ${label} (${srcEvents.length} event(s))`);
+    try {
+      for (const ev of srcEvents) {
+        const prepared = stripMeta(ev);
+        // Strip storage flags
+        const { storage, storage_day, ...cleanExtra } = prepared.extra_data || {};
+        prepared.extra_data = Object.keys(cleanExtra).length > 0 ? cleanExtra : undefined;
+
+        // Preserve time-of-day, set date to target
+        const resolved = resolveTime(ev);
+        const startMin = minutesSinceMidnight(resolved.start);
+        const newStart = new Date(targetDate);
+        newStart.setHours(0, 0, 0, 0);
+        newStart.setMinutes(startMin);
+        prepared.start = toLocalISO(newStart);
+        if (ev.end && !ev.all_day) {
+          const endMin = minutesSinceMidnight(resolved.end);
+          const newEnd = new Date(targetDate);
+          newEnd.setHours(0, 0, 0, 0);
+          newEnd.setMinutes(endMin);
+          prepared.end = toLocalISO(newEnd);
+        }
+
+        // Conflict check
+        if (destTitles.has(ev.title)) {
+          let action;
+          if (rememberedAction) {
+            action = rememberedAction;
+          } else {
+            const res = await promptConflict(ev.title, label);
+            if (res.remember) rememberedAction = res.action;
+            action = res.action;
+          }
+          if (action === 'old') continue;
+          if (action === 'new') {
+            for (const existing of destEvents.filter(e => e.title === ev.title)) {
+              await calendar.deleteEvent(existing.id);
+            }
+          }
+        }
+
+        await calendar.addEvent(prepared);
+      }
+    } finally {
+      calendar.endUndoGroup();
+    }
+    await calendar.reloadData();
+    calendar.showToast(`Copied ${srcEvents.length} event(s) to ${label}`, { duration: 2500 });
+  }
+
+  async function moveStorageToDate(tabId, targetDate) {
+    const srcEvents = getStorageEvents(tabId);
+    if (srcEvents.length === 0) {
+      calendar.showToast('No events to move', { type: 'info', duration: 2000 });
+      return;
+    }
+    const allEvents = calendar.getState('events') || [];
+    const destEvents = eventsForDay(allEvents, targetDate);
+    const destTitles = new Set(destEvents.map(e => e.title));
+    const label = toDateISO(targetDate);
+    let rememberedAction = null;
+
+    calendar.beginUndoGroup(`Move storage to ${label} (${srcEvents.length} event(s))`);
+    try {
+      for (const ev of srcEvents) {
+        // Conflict check
+        if (destTitles.has(ev.title)) {
+          let action;
+          if (rememberedAction) {
+            action = rememberedAction;
+          } else {
+            const res = await promptConflict(ev.title, label);
+            if (res.remember) rememberedAction = res.action;
+            action = res.action;
+          }
+          if (action === 'old') continue;
+          if (action === 'new') {
+            for (const existing of destEvents.filter(e => e.title === ev.title)) {
+              await calendar.deleteEvent(existing.id);
+            }
+          }
+        }
+
+        // Preserve time-of-day, set date to target, strip storage flags
+        const resolved = resolveTime(ev);
+        const startMin = minutesSinceMidnight(resolved.start);
+        const newStart = new Date(targetDate);
+        newStart.setHours(0, 0, 0, 0);
+        newStart.setMinutes(startMin);
+        const changes = {
+          start: toLocalISO(newStart),
+          extra_data: stripStorageFlags(ev.extra_data),
+        };
+        if (ev.end && !ev.all_day) {
+          const endMin = minutesSinceMidnight(resolved.end);
+          const newEnd = new Date(targetDate);
+          newEnd.setHours(0, 0, 0, 0);
+          newEnd.setMinutes(endMin);
+          changes.end = toLocalISO(newEnd);
+        }
+        await calendar.updateEvent(ev.id, changes);
+      }
+    } finally {
+      calendar.endUndoGroup();
+    }
+    await calendar.reloadData();
+    calendar.showToast(`Moved ${srcEvents.length} event(s) to ${label}`, { duration: 2500 });
   }
 
   // ── Events provider for the storage day column ──────────────────────────
@@ -167,28 +330,247 @@ export function activate(calendar) {
 
   const wrapper = el('div', { class: 'storage-panel' });
 
-  // Header
+  // Fixed reference date for rendering — never goes stale across midnight.
+  // Events are always remapped to this date; actual dates live in the data.
+  const referenceDate = new Date(2000, 0, 1);
+
+  // Swappable events provider — updated on tab switch
+  let currentProvider = makeStorageEventsProvider(activeTabId, referenceDate);
+
+  // ── Tab bar ─────────────────────────────────────────────────────────────
+
+  const tabBar = el('div', { class: 'storage-tab-bar' });
   const countBadge = el('span', { class: 'storage-count' });
   const clearBtn = el('button', {
     class: 'btn storage-clear-btn',
     textContent: 'Clear',
-    title: 'Delete all storage events',
+    title: 'Clear events in active tab',
     onClick: () => clearStorage(),
   });
-  const header = el('div', { class: 'storage-panel-header' }, [
-    el('h3', { textContent: 'Storage' }),
-    countBadge,
-    clearBtn,
-  ]);
+
+  const header = el('div', { class: 'storage-panel-header' }, [tabBar, countBadge, clearBtn]);
+
+  // Right-click on header area (not on a tab) → copy/move context menu
+  header.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('.storage-tab') || e.target.closest('.storage-tab-add')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    showCopyMoveMenu(e.clientX, e.clientY);
+  });
+
   wrapper.appendChild(header);
 
-  // Day column container (scrollable)
+  function renderTabBar() {
+    clearChildren(tabBar);
+    for (const tab of tabs) {
+      const count = getStorageEvents(tab.id).length;
+      const badge = count > 0 ? ` (${count})` : '';
+      const tabBtn = el('button', {
+        class: 'storage-tab' + (tab.id === activeTabId ? ' active' : ''),
+        textContent: tab.name + badge,
+        title: tab.name,
+        dataset: { tabId: String(tab.id) },
+      });
+      tabBtn.addEventListener('click', () => switchTab(tab.id));
+      tabBtn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        showTabContextMenu(e.clientX, e.clientY, tab.id);
+      });
+      tabBar.appendChild(tabBtn);
+    }
+    // "+" button
+    const addBtn = el('button', {
+      class: 'storage-tab-add',
+      textContent: '+',
+      title: 'New tab',
+    });
+    addBtn.addEventListener('click', () => promptAndAddTab());
+    tabBar.appendChild(addBtn);
+  }
+
+  function showTabContextMenu(x, y, tabId) {
+    const tab = tabs.find(t => t.id === tabId);
+    const items = [
+      { label: 'Rename', action: () => handleRenameTab(tabId) },
+    ];
+    if (tabs.length > 1) {
+      const evtCount = getStorageEvents(tabId).length;
+      items.push({
+        label: evtCount > 0 ? `Delete (${evtCount} events)` : 'Delete',
+        danger: true,
+        action: () => handleDeleteTab(tabId),
+      });
+    }
+    items.push('separator');
+    addCopyMoveItems(items, tabId);
+    calendar.showContextMenu(x, y, items);
+  }
+
+  function showCopyMoveMenu(x, y) {
+    const items = [];
+    addCopyMoveItems(items, activeTabId);
+    if (items.length > 0) calendar.showContextMenu(x, y, items);
+  }
+
+  function addCopyMoveItems(items, tabId) {
+    const tab = tabs.find(t => t.id === tabId);
+    const name = tab?.name || 'Storage';
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const tomorrow = addDays(today, 1);
+
+    items.push({ label: `Copy "${name}" to Today`, action: () => copyStorageToDate(tabId, today) });
+    items.push({ label: `Copy "${name}" to Tomorrow`, action: () => copyStorageToDate(tabId, tomorrow) });
+    items.push({ label: `Copy "${name}" to Another Date\u2026`, action: async () => {
+      const target = await promptDate(`Copy "${name}" to date`, today);
+      if (target) await copyStorageToDate(tabId, target);
+    }});
+    items.push('separator');
+    items.push({ label: `Move "${name}" to Today`, action: () => moveStorageToDate(tabId, today) });
+    items.push({ label: `Move "${name}" to Tomorrow`, action: () => moveStorageToDate(tabId, tomorrow) });
+    items.push({ label: `Move "${name}" to Another Date\u2026`, action: async () => {
+      const target = await promptDate(`Move "${name}" to date`, today);
+      if (target) await moveStorageToDate(tabId, target);
+    }});
+  }
+
+  // ── Tab management ──────────────────────────────────────────────────────
+
+  async function promptAndAddTab() {
+    const d = makeDialog();
+    const h = document.createElement('h3');
+    h.textContent = 'New storage tab';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'input prompt-input';
+    input.placeholder = 'Tab name';
+    const row = document.createElement('div');
+    row.className = 'prompt-actions';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancel';
+    cancel.className = 'btn';
+    const ok = document.createElement('button');
+    ok.textContent = 'Create';
+    ok.className = 'btn btn-primary';
+
+    const result = await new Promise(resolve => {
+      const finish = (v) => { d.close(); resolve(v); };
+      cancel.addEventListener('click', () => finish(null));
+      ok.addEventListener('click', () => {
+        const v = input.value.trim();
+        if (!v) return;
+        finish(v);
+      });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') ok.click();
+        if (e.key === 'Escape') cancel.click();
+      });
+      row.appendChild(cancel);
+      row.appendChild(ok);
+      d.el.appendChild(h);
+      d.el.appendChild(input);
+      d.el.appendChild(row);
+      d.open();
+      input.focus();
+    });
+
+    if (!result) return;
+    const id = nextTabId();
+    tabs.push({ id, name: result });
+    await saveTabs();
+    switchTab(id);
+  }
+
+  async function handleRenameTab(tabId) {
+    const tab = tabs.find(t => t.id === tabId);
+    if (!tab) return;
+
+    const d = makeDialog();
+    const h = document.createElement('h3');
+    h.textContent = 'Rename tab';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'input prompt-input';
+    input.value = tab.name;
+    const row = document.createElement('div');
+    row.className = 'prompt-actions';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancel';
+    cancel.className = 'btn';
+    const ok = document.createElement('button');
+    ok.textContent = 'Rename';
+    ok.className = 'btn btn-primary';
+
+    const result = await new Promise(resolve => {
+      const finish = (v) => { d.close(); resolve(v); };
+      cancel.addEventListener('click', () => finish(null));
+      ok.addEventListener('click', () => {
+        const v = input.value.trim();
+        if (!v) return;
+        finish(v);
+      });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') ok.click();
+        if (e.key === 'Escape') cancel.click();
+      });
+      row.appendChild(cancel);
+      row.appendChild(ok);
+      d.el.appendChild(h);
+      d.el.appendChild(input);
+      d.el.appendChild(row);
+      d.open();
+      input.select();
+    });
+
+    if (!result || result === tab.name) return;
+    tab.name = result;
+    await saveTabs();
+    renderTabBar();
+  }
+
+  async function handleDeleteTab(tabId) {
+    if (tabs.length <= 1) return;
+    const tab = tabs.find(t => t.id === tabId);
+    if (!tab) return;
+
+    const evtCount = getStorageEvents(tabId).length;
+    if (evtCount > 0) {
+      if (!confirm(`Delete tab "${tab.name}" and its ${evtCount} event(s)?`)) return;
+      calendar.beginUndoGroup(`Delete storage tab "${tab.name}" (${evtCount} events)`);
+      for (const ev of getStorageEvents(tabId)) {
+        await calendar.deleteEvent(ev.id);
+      }
+      calendar.endUndoGroup();
+    }
+
+    tabs = tabs.filter(t => t.id !== tabId);
+    await saveTabs();
+
+    if (activeTabId === tabId) {
+      switchTab(tabs[0].id);
+    } else {
+      renderTabBar();
+    }
+    calendar.reloadData();
+  }
+
+  // ── Tab switching ───────────────────────────────────────────────────────
+
+  function switchTab(tabId) {
+    if (!tabs.find(t => t.id === tabId)) return;
+    activeTabId = tabId;
+    currentProvider = makeStorageEventsProvider(tabId, referenceDate);
+    storageCol.column.dataset.storageDay = String(tabId);
+    storageCol.update();
+    renderTabBar();
+    updateCountBadge();
+    persistActiveTab();
+  }
+
+  // ── Day column ──────────────────────────────────────────────────────────
+
   const columnContainer = el('div', { class: 'storage-column-container' });
   wrapper.appendChild(columnContainer);
-
-  // Fixed reference date for rendering — never goes stale across midnight.
-  // Events are always remapped to this date; actual dates live in the data.
-  const referenceDate = new Date(2000, 0, 1);
 
   const storageCol = createDayColumn(referenceDate, {
     onEventClick: (event) => {
@@ -200,13 +582,13 @@ export function activate(calendar) {
       const now = new Date();
       now.setHours(0, 0, 0, 0);
       now.setMinutes(minutes);
-      const dur = calendar.getSettings('quick_edit_step_minutes', 15) * 4; // 1 hour default
+      const dur = calendar.getSettings('quick_edit_step_minutes', 15) * 4;
       const end = new Date(now.getTime() + dur * 60000);
       calendar.addEvent({
         start: toLocalISO(now),
         end: toLocalISO(end),
         duration_minutes: dur,
-        extra_data: { storage: true, storage_day: 0 },
+        extra_data: { storage: true, storage_day: activeTabId },
       });
       calendar.reloadData();
     },
@@ -214,27 +596,31 @@ export function activate(calendar) {
       calendar.addEvent({
         all_day: true,
         start: toLocalISO(new Date()),
-        extra_data: { storage: true, storage_day: 0 },
+        extra_data: { storage: true, storage_day: activeTabId },
       });
       calendar.reloadData();
     },
   }, {
-    eventsProvider: makeStorageEventsProvider(0, referenceDate),
+    eventsProvider: () => currentProvider(),
   });
 
-  storageCol.column.dataset.storageDay = '0';
+  storageCol.column.dataset.storageDay = String(activeTabId);
   columnContainer.appendChild(storageCol.allDayCell);
   columnContainer.appendChild(storageCol.column);
 
   function updateCountBadge() {
-    const count = getStorageEvents().length;
+    const count = getStorageEvents(activeTabId).length;
     countBadge.textContent = count > 0 ? `(${count})` : '';
   }
 
   function refresh() {
     storageCol.update();
+    renderTabBar();
     updateCountBadge();
   }
+
+  // Initial render
+  renderTabBar();
 
   // Register the panel
   calendar.registerRightPanel(wrapper);
@@ -323,7 +709,7 @@ export function activate(calendar) {
       }
       // Otherwise, open panel and select first storage event
       ensureOpen();
-      const first = getStorageEvents()[0];
+      const first = getStorageEvents(activeTabId)[0];
       if (first) calendar.selectEvent(first.id);
     },
   });
@@ -336,7 +722,6 @@ export function activate(calendar) {
       const sel = calendar.getSelectedEvent();
       if (!sel) return;
       if (sel.extra_data?.storage) {
-        // Restore: use forEachSelected for multi-select support
         await calendar.forEachSelected(async (event) => {
           if (event.extra_data?.storage) await restoreFromStorage(event.id);
         }, 'Restore from storage');
@@ -382,7 +767,7 @@ export function activate(calendar) {
     defaults: [],
     handler: () => {
       ensureOpen();
-      const first = getStorageEvents()[0];
+      const first = getStorageEvents(activeTabId)[0];
       if (first) calendar.selectEvent(first.id);
     },
   });
@@ -398,10 +783,57 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('storage.clear', {
-    name: 'Clear all storage events',
+    name: 'Clear selected storage tab',
     category: 'Storage',
     defaults: [],
     handler: () => clearStorage(),
+  });
+
+  // ── Tab keyboard actions ────────────────────────────────────────────────
+
+  calendar.registerAction('storage.prev-tab', {
+    name: 'Previous storage tab',
+    category: 'Storage',
+    defaults: ['Ctrl+ArrowLeft', 'Ctrl+h'],
+    handler: () => {
+      const sel = calendar.getSelectedEvent();
+      if (!sel?.extra_data?.storage) return;
+      const idx = tabs.findIndex(t => t.id === activeTabId);
+      if (idx > 0) switchTab(tabs[idx - 1].id);
+    },
+  });
+
+  calendar.registerAction('storage.next-tab', {
+    name: 'Next storage tab',
+    category: 'Storage',
+    defaults: ['Ctrl+ArrowRight', 'Ctrl+l'],
+    handler: () => {
+      const sel = calendar.getSelectedEvent();
+      if (!sel?.extra_data?.storage) return;
+      const idx = tabs.findIndex(t => t.id === activeTabId);
+      if (idx < tabs.length - 1) switchTab(tabs[idx + 1].id);
+    },
+  });
+
+  calendar.registerAction('storage.new-tab', {
+    name: 'New storage tab',
+    category: 'Storage',
+    defaults: [],
+    handler: () => promptAndAddTab(),
+  });
+
+  calendar.registerAction('storage.rename-tab', {
+    name: 'Rename selected storage tab',
+    category: 'Storage',
+    defaults: [],
+    handler: () => handleRenameTab(activeTabId),
+  });
+
+  calendar.registerAction('storage.delete-tab', {
+    name: 'Delete selected storage tab',
+    category: 'Storage',
+    defaults: [],
+    handler: () => handleDeleteTab(activeTabId),
   });
 
   calendar.registerAction('search.scope-storage', {
@@ -409,7 +841,6 @@ export function activate(calendar) {
     category: 'Search',
     defaults: ['Alt+Shift+o'],
     handler: () => {
-      // Toggle via bus — the search panel listens for scope toggles
       const scopeCheckbox = document.querySelector('#scope-storage');
       if (scopeCheckbox) {
         scopeCheckbox.checked = !scopeCheckbox.checked;

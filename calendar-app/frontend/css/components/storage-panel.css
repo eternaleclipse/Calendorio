@@ -10,15 +10,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 4px 8px;
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
-}
-
-.storage-panel-header h3 {
-  font-size: var(--font-size-base);
-  font-weight: 600;
-  margin: 0;
 }
 
 .storage-count {
@@ -35,12 +29,67 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .storage-clear-btn:hover {
   color: var(--color-danger);
   border-color: var(--color-danger);
 }
+
+/* ── Tab bar ── */
+
+.storage-tab-bar {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.storage-tab-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.storage-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.storage-tab:hover {
+  color: var(--color-text);
+}
+
+.storage-tab.active {
+  color: var(--color-text);
+  border-bottom-color: var(--color-accent);
+}
+
+.storage-tab-add {
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+  line-height: 1;
+}
+
+.storage-tab-add:hover {
+  color: var(--color-accent);
+}
+
+/* ── Column container ── */
 
 .storage-column-container {
   flex: 1;

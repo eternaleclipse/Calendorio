@@ -350,11 +350,26 @@ A persistent "parking lot" — a day-column on the right side that is not bound 
 | `s` | Toggle storage panel |
 | `Shift+S` | Toggle focus between storage and main view |
 | `Ctrl+Shift+S` | Move selected event to/from storage |
+| `Ctrl+←` / `Ctrl+→` | Switch storage tabs (when storage is focused) |
 
 - Events keep their time-of-day in storage. Shift+↑/↓ and Ctrl+↑/↓ work normally.
 - Drag events between the calendar and storage panel.
 - Ctrl+Z undoes every storage operation.
 - Search: toggle the **Storage** scope (Ctrl+B, O) to include storage events in results.
+
+**Storage Tabs:**
+- The storage panel supports multiple named tabs — use them for different planning contexts (e.g., "Study Day", "Work + Workout", "Todo").
+- Click the **+** button to add a new tab. Right-click a tab to rename or delete it.
+- Switch tabs by clicking, or use `Ctrl+←`/`Ctrl+→` when the storage panel is focused.
+- Each tab is independent — events, counts, and "Clear" all apply to the active tab only.
+- Tab state is persisted across restarts.
+
+**Storage Right-Click Menu:**
+- Right-click the storage panel header (or a tab) to copy/move all events in that tab to a calendar date:
+  - Copy/Move to Today
+  - Copy/Move to Tomorrow
+  - Copy/Move to Another Date (opens date picker)
+- Conflict checking applies when the target date already has events with the same title.
 
 ### Compact Event Display
 

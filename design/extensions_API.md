@@ -440,11 +440,14 @@ Loading is **dependency-driven**: `extensions.json` lists root extensions (typic
 
 ```js
 export const dependencies = ['context_menu', 'undo'];
+export const optionalDependencies = ['storage_area'];
 
 export function activate(calendar) { ... }
 ```
 
-This means: "load me after context_menu and undo." Missing deps log a warning; cycles fall back to priority order.
+`dependencies` — "load me after these, and pull them in if absent." Missing deps log a warning; cycles fall back to priority order.
+
+`optionalDependencies` — "if these are already in the load set, load them before me." They are never auto-added. Use this when an extension *can* integrate with another but doesn't *require* it.
 
 **`meta_base`** — the default root. Depends on all shipped extensions. When `extensions.json` says `["meta_base"]`, everything loads. For a minimal install, list only the extensions you want.
 

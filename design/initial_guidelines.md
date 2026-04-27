@@ -34,6 +34,7 @@ Synchronization between devices is handled by an external program (e.g. Syncthin
 
 3.1 **Extension dependencies.** Each extension needs to have a list of dependencies, to resolve loading order.
 This will also ease creating "extension groups", which will be extensions with no code, only dependencies.
+Optional dependencies (`optionalDependencies`) only enforce load order — they don't pull the dependency into the load set.
 
 Thus, we'll have only one extension, called "base", which will come with the app. This will be an dependency-only extension, which loads the other extensions we have.
 

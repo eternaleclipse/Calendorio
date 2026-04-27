@@ -50,17 +50,20 @@ function sortByLoadOrder(names) {
 }
 
 /**
- * Parse `export const dependencies = [...]` from an extension source file.
- * Returns an array of dependency names, or [] if none declared.
+ * Parse `export const dependencies` and `export const optionalDependencies`
+ * from an extension source file. Returns { dependencies, optionalDependencies }.
  */
-function parseDependencies(absPath) {
+function parseExtensionMeta(absPath) {
   try {
     const src = fs.readFileSync(absPath, 'utf-8');
-    const match = src.match(/export\s+const\s+dependencies\s*=\s*\[(.*?)\]/s);
-    if (!match) return [];
-    return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]);
+    const depsMatch = src.match(/export\s+const\s+dependencies\s*=\s*\[(.*?)\]/s);
+    const optMatch = src.match(/export\s+const\s+optionalDependencies\s*=\s*\[(.*?)\]/s);
+    return {
+      dependencies: depsMatch ? [...depsMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]) : [],
+      optionalDependencies: optMatch ? [...optMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]) : [],
+    };
   } catch {
-    return [];
+    return { dependencies: [], optionalDependencies: [] };
   }
 }
 
@@ -79,6 +82,7 @@ function resolveFromRoots(roots, available, appDir) {
   // Collect the full set of extensions to load (roots + all transitive deps)
   const toLoad = new Set();
   const deps = new Map();
+  const optDeps = new Map();
 
   function collect(name) {
     if (toLoad.has(name)) return;
@@ -88,8 +92,9 @@ function resolveFromRoots(roots, available, appDir) {
     }
     toLoad.add(name);
     const absPath = path.join(extDir, name + '.js');
-    const depList = parseDependencies(absPath);
+    const { dependencies: depList, optionalDependencies: optDepList } = parseExtensionMeta(absPath);
     deps.set(name, depList);
+    optDeps.set(name, optDepList);
     for (const dep of depList) {
       collect(dep);
     }
@@ -109,8 +114,9 @@ function resolveFromRoots(roots, available, appDir) {
   while (remaining.size > 0) {
     const ready = [];
     for (const name of remaining) {
-      const unmet = (deps.get(name) || []).filter(d => remaining.has(d));
-      if (unmet.length === 0) ready.push(name);
+      const hardUnmet = (deps.get(name) || []).filter(d => remaining.has(d));
+      const optUnmet = (optDeps.get(name) || []).filter(d => remaining.has(d));
+      if (hardUnmet.length === 0 && optUnmet.length === 0) ready.push(name);
     }
 
     if (ready.length === 0) {

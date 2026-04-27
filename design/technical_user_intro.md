@@ -257,7 +257,7 @@ A minimal Node.js HTTP server (`server.js`) replicates the Electron preload brid
 
 **File watching:** SSE stream at `/api/events`. The server starts `watcher.js` and pushes change events to all connected browser clients.
 
-**Extensions:** Server resolves the dependency tree (same `extensions-loader.js`) and returns HTTP URLs. Built-in extensions are served as static files; user extensions are proxied via `/api/user-ext/`.
+**Extensions:** Server resolves the dependency tree (same `extensions-loader.js`) and returns HTTP URLs. Both hard (`dependencies`) and optional (`optionalDependencies`, order-only) constraints feed the topological sort. Built-in extensions are served as static files; user extensions are proxied via `/api/user-ext/`.
 
 **Notifications:** Browser Notification API with permission request. Falls back silently if denied.
 

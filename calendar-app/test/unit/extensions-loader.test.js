@@ -15,8 +15,12 @@ let appDir;
 let dataDir;
 let extDir;
 
-function stubExtension(name, { dependencies = null } = {}) {
+function stubExtension(name, { dependencies = null, optionalDependencies = null } = {}) {
   let src = 'export function activate() {}\n';
+  if (optionalDependencies) {
+    const optDepList = optionalDependencies.map(d => `'${d}'`).join(', ');
+    src = `export const optionalDependencies = [${optDepList}];\n` + src;
+  }
   if (dependencies) {
     const depList = dependencies.map(d => `'${d}'`).join(', ');
     src = `export const dependencies = [${depList}];\n` + src;
@@ -190,5 +194,48 @@ describe('getExtensionUrls', () => {
     const entries = result.map(r => r.entry);
     const sharedCount = entries.filter(e => e === 'shared').length;
     expect(sharedCount).toBe(1);
+  });
+
+  it('optional dep present — affects load order', () => {
+    stubExtension('provider');
+    stubExtension('consumer', { optionalDependencies: ['provider'] });
+    writeExtensionsJson(['provider', 'consumer']);
+
+    const result = getExtensionUrls(dataDir, appDir);
+    const entries = result.map(r => r.entry);
+    expect(entries.indexOf('provider')).toBeLessThan(entries.indexOf('consumer'));
+  });
+
+  it('optional dep absent — not auto-added', () => {
+    stubExtension('optional_target');
+    stubExtension('solo', { optionalDependencies: ['optional_target'] });
+    writeExtensionsJson(['solo']);
+
+    const result = getExtensionUrls(dataDir, appDir);
+    const entries = result.map(r => r.entry);
+    expect(entries).toContain('solo');
+    expect(entries).not.toContain('optional_target');
+  });
+
+  it('optional dep not available — no error', () => {
+    stubExtension('resilient', { optionalDependencies: ['nonexistent'] });
+    writeExtensionsJson(['resilient']);
+
+    const result = getExtensionUrls(dataDir, appDir);
+    const entries = result.map(r => r.entry);
+    expect(entries).toContain('resilient');
+  });
+
+  it('mixed hard and optional deps', () => {
+    stubExtension('hard_dep');
+    stubExtension('opt_dep');
+    stubExtension('main_ext', { dependencies: ['hard_dep'], optionalDependencies: ['opt_dep'] });
+    writeExtensionsJson(['opt_dep', 'main_ext']);
+
+    const result = getExtensionUrls(dataDir, appDir);
+    const entries = result.map(r => r.entry);
+    expect(entries).toContain('hard_dep'); // auto-added by hard dep
+    expect(entries.indexOf('hard_dep')).toBeLessThan(entries.indexOf('main_ext'));
+    expect(entries.indexOf('opt_dep')).toBeLessThan(entries.indexOf('main_ext'));
   });
 });

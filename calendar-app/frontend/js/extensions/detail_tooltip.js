@@ -26,13 +26,27 @@ export function activate(calendar) {
     }
   }
 
+  function collectContent(block) {
+    const eventId = block.dataset.eventId;
+    const siblings = document.querySelectorAll(`.event-block[data-event-id="${eventId}"]`);
+
+    let title = null;
+    const times = [];
+    for (const sib of siblings) {
+      const text = sib.getAttribute('title');
+      if (!text) continue;
+      const [t, time] = text.split('\n');
+      if (!title && t) title = t;
+      if (time) times.push(time);
+    }
+    return { title, times };
+  }
+
   function show(block) {
     hide();
 
-    const text = block.getAttribute('title');
-    if (!text) return;
-
-    const [title, time] = text.split('\n');
+    const { title, times } = collectContent(block);
+    if (!title && times.length === 0) return;
 
     tooltipEl = document.createElement('div');
     tooltipEl.className = 'detail-tooltip';
@@ -43,7 +57,7 @@ export function activate(calendar) {
       titleEl.textContent = title;
       tooltipEl.appendChild(titleEl);
     }
-    if (time) {
+    for (const time of times) {
       const timeEl = document.createElement('div');
       timeEl.className = 'detail-tooltip-time';
       timeEl.textContent = time;

@@ -235,6 +235,8 @@ Currently supported views:
   - default values are inherited accordingly.
     - for example, an event under "Health/Sport" will try to use the event's color, unless that one's set to "inherit" (which is the default), thus inheriting the default color of "Health/Sport", which in turn will try to inherit from "Health", and finally fall back to the app default color if "Health" also has its color set to "inherit".
 
+- **Sidebar filter**: When more than 3 calendars exist, a filter input appears. Arrow keys navigate the filtered list while typing; Enter toggles the focused calendar's visibility.
+
 **External calendars** **!not implemented yet!**
 
 Currently there is no external calendar support, but a gmail integration is in mind. Having both "read-only" and "read-write" modes.
@@ -517,7 +519,8 @@ Organized into tabs (General, Logging, Extensions) with collapsible sections wit
 |----------|--------|
 | `Ctrl+F` | Focus the filter input |
 | `Arrow Left/Right` | Switch between tabs |
-| `Page Up/Down` | Jump to previous/next section header |
+| `Arrow Down/Up` | Jump to next/previous section header (when focused on a header) |
+| `Page Up/Down` | Jump to previous/next section header (context-aware: from inside a section, jumps to that section's header or the next) |
 | `Enter` or `Space` | Toggle collapse on focused section header |
 | `Escape` | Close dialog (or clear filter if active) |
 

@@ -106,7 +106,7 @@ Configure how the app looks and behaves:
   - Extensions that register settings show their controls here (collapsible sections)
   - Extensions without registered settings show name + status
 
-The Settings dialog is organized into tabs (General, Logging, Extensions). Each tab has collapsible sections with chevron headers. Searchable: Ctrl+F or just start typing to filter settings by label — non-matching fields are hidden, matching sections auto-expand, and the dialog switches to the tab with matches. Keyboard: Arrow Left/Right switches tabs, Page Up/Down jumps between section headers, Enter/Space toggles collapse on a focused header.
+The Settings dialog is organized into tabs (General, Logging, Extensions). Each tab has collapsible sections with chevron headers. Searchable: Ctrl+F or just start typing to filter settings by label — non-matching fields are hidden, matching sections auto-expand, and the dialog switches to the tab with matches. Keyboard: Arrow Left/Right switches tabs, Arrow Down/Up and Page Up/Down jump between section headers (arrows only when focused on a header; Page keys are context-aware from anywhere), Enter/Space toggles collapse on a focused header.
 
 ### Themes & Colors
 

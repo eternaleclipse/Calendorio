@@ -3,18 +3,27 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createNavigableList } from '../../frontend/js/components/navigable-list.js';
 
 // Minimal DOM helpers — vitest runs in jsdom
-function makeItems(n) {
+let scopeEl;
+
+function makeScope() {
+  scopeEl = document.createElement('div');
+  document.body.appendChild(scopeEl);
+  return scopeEl;
+}
+
+function makeItems(n, parent = scopeEl) {
   const els = [];
   for (let i = 0; i < n; i++) {
     const div = document.createElement('div');
     div.textContent = `item-${i}`;
+    if (parent) parent.appendChild(div);
     els.push(div);
   }
   return els;
 }
 
-function pressKey(key, target = document) {
-  const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+function pressKey(key, target = document, extra = {}) {
+  const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra });
   target.dispatchEvent(e);
   return e;
 }
@@ -22,15 +31,21 @@ function pressKey(key, target = document) {
 describe('createNavigableList', () => {
   let nav;
 
+  beforeEach(() => {
+    makeScope();
+  });
+
   afterEach(() => {
     nav?.destroy();
+    scopeEl?.remove();
+    scopeEl = null;
   });
 
   // ── Basic navigation ──
 
   it('ArrowDown moves focus forward', () => {
     const items = makeItems(3);
-    nav = createNavigableList({ focusClass: 'f' });
+    nav = createNavigableList({ scope: scopeEl, focusClass: 'f' });
     nav.setItems(items);
     nav.setFocusedIndex(0);
 
@@ -42,7 +57,7 @@ describe('createNavigableList', () => {
 
   it('ArrowUp moves focus backward', () => {
     const items = makeItems(3);
-    nav = createNavigableList({ focusClass: 'f' });
+    nav = createNavigableList({ scope: scopeEl, focusClass: 'f' });
     nav.setItems(items);
     nav.setFocusedIndex(2);
 
@@ -52,7 +67,7 @@ describe('createNavigableList', () => {
 
   it('clamps at boundaries without wrap', () => {
     const items = makeItems(3);
-    nav = createNavigableList({ wrap: false });
+    nav = createNavigableList({ scope: scopeEl, wrap: false });
     nav.setItems(items);
     nav.setFocusedIndex(2);
 
@@ -68,7 +83,7 @@ describe('createNavigableList', () => {
 
   it('wraps from last to first with wrap: true', () => {
     const items = makeItems(3);
-    nav = createNavigableList({ wrap: true });
+    nav = createNavigableList({ scope: scopeEl, wrap: true });
     nav.setItems(items);
     nav.setFocusedIndex(2);
 
@@ -78,7 +93,7 @@ describe('createNavigableList', () => {
 
   it('wraps from first to last with wrap: true', () => {
     const items = makeItems(3);
-    nav = createNavigableList({ wrap: true });
+    nav = createNavigableList({ scope: scopeEl, wrap: true });
     nav.setItems(items);
     nav.setFocusedIndex(0);
 
@@ -91,7 +106,7 @@ describe('createNavigableList', () => {
   it('Enter calls onSelect with focused index', () => {
     const items = makeItems(3);
     const onSelect = vi.fn();
-    nav = createNavigableList({ onSelect });
+    nav = createNavigableList({ scope: scopeEl, onSelect });
     nav.setItems(items);
     nav.setFocusedIndex(1);
 
@@ -102,7 +117,7 @@ describe('createNavigableList', () => {
   it('Enter does nothing when no item is focused', () => {
     const items = makeItems(3);
     const onSelect = vi.fn();
-    nav = createNavigableList({ onSelect });
+    nav = createNavigableList({ scope: scopeEl, onSelect });
     nav.setItems(items);
     // focusedIdx is -1
 
@@ -114,7 +129,7 @@ describe('createNavigableList', () => {
 
   it('Escape calls onCancel when provided', () => {
     const onCancel = vi.fn();
-    nav = createNavigableList({ onCancel });
+    nav = createNavigableList({ scope: scopeEl, onCancel });
     nav.setItems(makeItems(2));
 
     pressKey('Escape');
@@ -122,7 +137,7 @@ describe('createNavigableList', () => {
   });
 
   it('Escape passes through when onCancel is not provided', () => {
-    nav = createNavigableList({});
+    nav = createNavigableList({ scope: scopeEl });
     nav.setItems(makeItems(2));
 
     const e = pressKey('Escape');
@@ -133,7 +148,7 @@ describe('createNavigableList', () => {
   // ── Empty list ──
 
   it('arrows are no-ops on empty list', () => {
-    nav = createNavigableList({});
+    nav = createNavigableList({ scope: scopeEl });
     nav.setItems([]);
 
     const e = pressKey('ArrowDown');
@@ -146,7 +161,7 @@ describe('createNavigableList', () => {
 
   it('setItems clamps focusedIndex when list shrinks', () => {
     const items = makeItems(5);
-    nav = createNavigableList({});
+    nav = createNavigableList({ scope: scopeEl });
     nav.setItems(items);
     nav.setFocusedIndex(4);
     expect(nav.getFocusedIndex()).toBe(4);
@@ -156,7 +171,7 @@ describe('createNavigableList', () => {
   });
 
   it('setItems resets to -1 when list becomes empty', () => {
-    nav = createNavigableList({});
+    nav = createNavigableList({ scope: scopeEl });
     nav.setItems(makeItems(3));
     nav.setFocusedIndex(1);
 
@@ -168,7 +183,7 @@ describe('createNavigableList', () => {
 
   it('applies and removes focus class correctly', () => {
     const items = makeItems(3);
-    nav = createNavigableList({ focusClass: 'selected' });
+    nav = createNavigableList({ scope: scopeEl, focusClass: 'selected' });
     nav.setItems(items);
 
     nav.setFocusedIndex(0);
@@ -186,7 +201,7 @@ describe('createNavigableList', () => {
 
   it('calls onFocusChange on arrow navigation', () => {
     const onFocusChange = vi.fn();
-    nav = createNavigableList({ onFocusChange });
+    nav = createNavigableList({ scope: scopeEl, onFocusChange });
     nav.setItems(makeItems(3));
     nav.setFocusedIndex(0);
     onFocusChange.mockClear();
@@ -197,7 +212,7 @@ describe('createNavigableList', () => {
 
   it('calls onFocusChange on programmatic setFocusedIndex', () => {
     const onFocusChange = vi.fn();
-    nav = createNavigableList({ onFocusChange });
+    nav = createNavigableList({ scope: scopeEl, onFocusChange });
     nav.setItems(makeItems(3));
 
     nav.setFocusedIndex(2);
@@ -206,7 +221,7 @@ describe('createNavigableList', () => {
 
   it('does not call onFocusChange for index -1', () => {
     const onFocusChange = vi.fn();
-    nav = createNavigableList({ onFocusChange });
+    nav = createNavigableList({ scope: scopeEl, onFocusChange });
     nav.setItems(makeItems(3));
 
     nav.setFocusedIndex(-1);
@@ -217,7 +232,7 @@ describe('createNavigableList', () => {
 
   it('destroy removes keydown listener', () => {
     const onSelect = vi.fn();
-    nav = createNavigableList({ onSelect });
+    nav = createNavigableList({ scope: scopeEl, onSelect });
     nav.setItems(makeItems(3));
     nav.setFocusedIndex(0);
     nav.destroy();
@@ -226,15 +241,29 @@ describe('createNavigableList', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  // ── yieldToActiveInput ──
+  // ── clearFocus ──
 
-  it('yields arrow/Enter to focused inputs when yieldToActiveInput is true', () => {
-    const input = document.createElement('input');
-    document.body.appendChild(input);
-    input.focus();
+  it('clearFocus removes focus class and sets index to -1', () => {
+    const items = makeItems(3);
+    nav = createNavigableList({ scope: scopeEl, focusClass: 'f' });
+    nav.setItems(items);
+    nav.setFocusedIndex(1);
+    expect(items[1].classList.contains('f')).toBe(true);
+
+    nav.clearFocus();
+    expect(nav.getFocusedIndex()).toBe(-1);
+    expect(items[1].classList.contains('f')).toBe(false);
+  });
+
+  // ── scope ──
+
+  it('yields when DOM focus is outside scope', () => {
+    const outsideBtn = document.createElement('button');
+    document.body.appendChild(outsideBtn);
+    outsideBtn.focus();
 
     const onSelect = vi.fn();
-    nav = createNavigableList({ onSelect, yieldToActiveInput: true });
+    nav = createNavigableList({ scope: scopeEl, onSelect });
     nav.setItems(makeItems(3));
     nav.setFocusedIndex(0);
 
@@ -244,38 +273,125 @@ describe('createNavigableList', () => {
     pressKey('Enter');
     expect(onSelect).not.toHaveBeenCalled(); // yielded
 
-    document.body.removeChild(input);
+    outsideBtn.remove();
+  });
+
+  it('handles keys when DOM focus is on document.body (no explicit focus)', () => {
+    document.body.focus();
+
+    nav = createNavigableList({ scope: scopeEl });
+    nav.setItems(makeItems(3));
+    nav.setFocusedIndex(0);
+
+    pressKey('ArrowDown');
+    expect(nav.getFocusedIndex()).toBe(1); // handled — body counts as "inside"
+  });
+
+  it('handles keys when DOM focus is inside scope', () => {
+    const insideInput = document.createElement('input');
+    scopeEl.appendChild(insideInput);
+    insideInput.focus();
+
+    // yieldToActiveInput OFF — so keys are handled even though an input is focused
+    nav = createNavigableList({ scope: scopeEl });
+    nav.setItems(makeItems(3));
+    nav.setFocusedIndex(0);
+
+    pressKey('ArrowDown');
+    expect(nav.getFocusedIndex()).toBe(1); // handled — input is inside scope
+  });
+
+  // ── boundaryExit ──
+
+  it('boundaryExit clears focus on ArrowDown past last item', () => {
+    const items = makeItems(3);
+    nav = createNavigableList({ scope: scopeEl, boundaryExit: true });
+    nav.setItems(items);
+    nav.setFocusedIndex(2);
+
+    const e = pressKey('ArrowDown');
+    expect(nav.getFocusedIndex()).toBe(-1); // cleared
+    expect(items[2].classList.contains('focused')).toBe(false);
+    // Event should NOT be prevented — allows browser-native focus movement
+    expect(e.defaultPrevented).toBe(false);
+  });
+
+  it('boundaryExit clears focus on ArrowUp past first item', () => {
+    const items = makeItems(3);
+    nav = createNavigableList({ scope: scopeEl, boundaryExit: true });
+    nav.setItems(items);
+    nav.setFocusedIndex(0);
+
+    const e = pressKey('ArrowUp');
+    expect(nav.getFocusedIndex()).toBe(-1); // cleared
+    expect(e.defaultPrevented).toBe(false);
+  });
+
+  it('Enter does nothing after boundaryExit cleared focus', () => {
+    const onSelect = vi.fn();
+    nav = createNavigableList({ scope: scopeEl, boundaryExit: true, onSelect });
+    nav.setItems(makeItems(3));
+    nav.setFocusedIndex(2);
+
+    pressKey('ArrowDown'); // clears focus
+    pressKey('Enter');     // should not fire onSelect
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('boundaryExit does not affect mid-list navigation', () => {
+    const items = makeItems(3);
+    nav = createNavigableList({ scope: scopeEl, boundaryExit: true });
+    nav.setItems(items);
+    nav.setFocusedIndex(0);
+
+    pressKey('ArrowDown');
+    expect(nav.getFocusedIndex()).toBe(1); // normal navigation
+  });
+
+  // ── yieldToActiveInput ──
+
+  it('yields arrow/Enter to focused inputs when yieldToActiveInput is true', () => {
+    const input = document.createElement('input');
+    scopeEl.appendChild(input);
+    input.focus();
+
+    const onSelect = vi.fn();
+    nav = createNavigableList({ scope: scopeEl, onSelect, yieldToActiveInput: true });
+    nav.setItems(makeItems(3));
+    nav.setFocusedIndex(0);
+
+    pressKey('ArrowDown');
+    expect(nav.getFocusedIndex()).toBe(0); // unchanged — yielded
+
+    pressKey('Enter');
+    expect(onSelect).not.toHaveBeenCalled(); // yielded
   });
 
   it('does not yield when yieldToActiveInput is false (default)', () => {
     const input = document.createElement('input');
-    document.body.appendChild(input);
+    scopeEl.appendChild(input);
     input.focus();
 
-    nav = createNavigableList({});
+    nav = createNavigableList({ scope: scopeEl });
     nav.setItems(makeItems(3));
     nav.setFocusedIndex(0);
 
     pressKey('ArrowDown');
     expect(nav.getFocusedIndex()).toBe(1); // handled normally
-
-    document.body.removeChild(input);
   });
 
   it('Escape blurs active input when yieldToActiveInput is true and onCancel is set', () => {
     const input = document.createElement('input');
-    document.body.appendChild(input);
+    scopeEl.appendChild(input);
     input.focus();
 
     const onCancel = vi.fn();
-    nav = createNavigableList({ onCancel, yieldToActiveInput: true });
+    nav = createNavigableList({ scope: scopeEl, onCancel, yieldToActiveInput: true });
     nav.setItems(makeItems(3));
 
     pressKey('Escape');
     expect(document.activeElement).not.toBe(input);
     expect(onCancel).not.toHaveBeenCalled(); // blur, not cancel
-
-    document.body.removeChild(input);
   });
 
   // ── Custom keyTarget ──
@@ -284,7 +400,7 @@ describe('createNavigableList', () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
 
-    nav = createNavigableList({ keyTarget: container, capture: false });
+    nav = createNavigableList({ scope: scopeEl, keyTarget: container, capture: false });
     nav.setItems(makeItems(3));
     nav.setFocusedIndex(0);
 
@@ -296,6 +412,6 @@ describe('createNavigableList', () => {
     pressKey('ArrowDown', document);
     expect(nav.getFocusedIndex()).toBe(0); // unchanged
 
-    document.body.removeChild(container);
+    container.remove();
   });
 });

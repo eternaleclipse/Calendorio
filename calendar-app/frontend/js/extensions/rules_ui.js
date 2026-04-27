@@ -47,6 +47,7 @@ function resolveActionLabel(calendar, field, value) {
 
 // ── Preserved list state across editor round-trips ──
 
+const _NEW_RULE = '_new_rule_';
 let _listState = { focusRuleId: null, query: '' };
 
 // ── Rules List Dialog ──
@@ -67,6 +68,9 @@ export function openRulesDialog(calendar) {
     },
     enterSubmits: false,
     onKeyDown(e) {
+      // Yield when DOM focus is outside the list area
+      const active = document.activeElement;
+      if (active && active !== document.body && !body.contains(active)) return;
       // Delete, Space — safe here (NavList doesn't intercept these)
       const idx = navList.getFocusedIndex();
       if (idx < 0) return;
@@ -104,6 +108,9 @@ export function openRulesDialog(calendar) {
   // Capture-phase handler for shortcuts that use arrow keys (must fire BEFORE NavList).
   // Registered before NavList so it gets first priority on document capture.
   function captureHandler(e) {
+    // Yield when DOM focus is outside the list area
+    const active = document.activeElement;
+    if (active && active !== document.body && !listContainer.contains(active)) return;
     const idx = navList.getFocusedIndex();
     if (idx < 0) return;
     const row = listContainer.querySelectorAll('.rule-row')[idx];
@@ -126,13 +133,16 @@ export function openRulesDialog(calendar) {
   document.addEventListener('keydown', captureHandler, true);
 
   navList = createNavigableList({
+    scope: body,
     focusClass: 'rule-row-focused',
     scrollIntoView: true,
+    boundaryExit: true,
     wrap: calendar.getSettings('menu_wrap_navigation', false),
     onSelect(idx) {
       const row = listContainer.querySelectorAll('.rule-row')[idx];
       const ruleId = row?.dataset.ruleId;
       if (ruleId) editRule(ruleId);
+      else addNewRule();
     },
   });
 
@@ -204,13 +214,24 @@ export function openRulesDialog(calendar) {
       listContainer.appendChild(row);
     }
 
+    // "+ New Rule" item at the bottom of the list (view switcher pattern)
+    const newRuleRow = el('div', { class: 'rule-row rule-row-new' }, [
+      el('div', { class: 'rule-info' }, [
+        el('span', { class: 'rule-name', textContent: '+ New Rule' }),
+      ]),
+    ]);
+    newRuleRow.addEventListener('click', () => addNewRule());
+    listContainer.appendChild(newRuleRow);
+
     const rows = listContainer.querySelectorAll('.rule-row');
     rows.forEach((row, i) => row.addEventListener('mouseenter', () => navList.setFocusedIndex(i)));
     navList.setItems(rows);
 
-    // Resolve focus: by rule ID first, then by index, then default to 0
+    // Resolve focus: by rule ID, by sentinel, or default to 0
     let focusIdx = 0;
-    if (focusRuleId) {
+    if (focusRuleId === _NEW_RULE) {
+      focusIdx = rows.length - 1; // "+ New Rule" is the last item
+    } else if (focusRuleId) {
       const targetIdx = filtered.findIndex(r => r.id === focusRuleId);
       if (targetIdx >= 0) focusIdx = targetIdx;
     }
@@ -279,8 +300,6 @@ export function openRulesDialog(calendar) {
 
   // Footer
   const footer = el('div', { class: 'modal-actions' }, [
-    el('button', { class: 'btn', textContent: '+ New Rule', onClick: addNewRule }),
-    el('div', { style: { flex: '1' } }),
     el('button', { class: 'btn', textContent: 'Close', onClick: () => close() }),
   ]);
   modal.appendChild(footer);
@@ -295,7 +314,7 @@ export function openRulesDialog(calendar) {
       conditions: [{ field: 'title', operator: 'contains', value: '' }],
       actions: [{ field: 'calendar_id', value: '', only_if_untouched: true }],
     };
-    saveState(null);
+    saveState(_NEW_RULE);
     close();
     openRuleEditor(calendar, newRule, async (saved) => {
       rules.push(saved);

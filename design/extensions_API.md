@@ -476,14 +476,16 @@ const mods = event.extra_data?.my_ext ?? {};
 
 ## NavigableList
 
-Shared keyboard-navigable list component (`components/navigable-list.js`). Manages ArrowUp/Down focus, Enter to select, Escape to cancel — used by context menu, command palette, trash panel, and search panel.
+Shared keyboard-navigable list component (`components/navigable-list.js`). Manages ArrowUp/Down focus, Enter to select, Escape to cancel — used by context menu, command palette, trash panel, search panel, rules, shortcuts, and view switcher.
 
 ```js
 import { createNavigableList } from '../components/navigable-list.js';
 
 const nav = createNavigableList({
+  scope: container,             // HTMLElement — keys only handled when activeElement is inside
   focusClass: 'focused',       // CSS class on focused item (default: 'focused')
   wrap: false,                  // wrap around at list ends
+  boundaryExit: false,          // at boundary, clear focus and let the event propagate
   scrollIntoView: false,        // auto-scroll focused item
   keyTarget: document,          // EventTarget for keydown
   capture: true,                // use capture phase
@@ -495,8 +497,13 @@ const nav = createNavigableList({
 nav.setItems(container.querySelectorAll('.item'));  // accepts NodeList or Array
 nav.setFocusedIndex(0);                             // programmatic focus
 nav.getFocusedIndex();                              // current index (-1 = none)
+nav.clearFocus();                                    // remove focus class, set index to -1
 nav.destroy();                                      // remove listener, clean up
 ```
+
+**`scope`** — the container element for the list. NavigableList only handles keyboard events when `document.activeElement` is inside `scope` (or on `document.body`). When focus is on an element outside `scope` (e.g., a footer button), all keys pass through to native browser handling. This prevents NavigableList from stealing Enter/Arrow keys from buttons and other interactive elements outside the list.
+
+**`boundaryExit`** — when `true` and the user arrows past the last (or before the first) item, NavigableList clears its visual focus and lets the event propagate. This allows browser-native focus to move to the next tabbable element (e.g., footer buttons). Use `boundaryExit: true` for lists inside modals with footer actions; use `false` (default) for standalone menus.
 
 Does NOT handle rendering or mouse events — caller builds DOM, wires mouseenter → `setFocusedIndex(i)`.
 

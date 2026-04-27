@@ -1,7 +1,8 @@
 import { el, clearChildren } from '../util/dom.js';
 import { DEFAULT_COLOR } from '../util/color.js';
+import { createNavigableList } from './navigable-list.js';
 import { showCalendarDialog } from './calendar-dialog.js';
-import { get, set, subscribe } from '../state.js';
+import { get, set, getSettings, subscribe } from '../state.js';
 import { addCalendar, updateCalendar, toggleCalendarVisibility, load } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 
@@ -65,8 +66,11 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   container.appendChild(wrapper);
 
   let searchQuery = '';
+  let navList = null;
 
   function render() {
+    navList?.destroy();
+    navList = null;
     clearChildren(wrapper);
 
     const header = el('div', { class: 'calendar-panel-header' }, [
@@ -81,8 +85,9 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     wrapper.appendChild(header);
 
     const calendars = get('calendars');
+    let searchInput = null;
     if (calendars.length > 3) {
-      const searchInput = el('input', {
+      searchInput = el('input', {
         type: 'text',
         class: 'searchable-list-input',
         placeholder: 'Filter calendars...',
@@ -103,6 +108,22 @@ export function createCalendarPanel(container, onCalendarsChanged) {
         }
       });
       wrapper.appendChild(searchInput);
+
+      navList = createNavigableList({
+        scope: wrapper,
+        focusClass: 'calendar-item-focused',
+        keyTarget: searchInput,
+        capture: true,
+        scrollIntoView: true,
+        wrap: getSettings('menu_wrap_navigation', false),
+        onSelect(idx) {
+          const items = listWrapper.querySelectorAll('.calendar-item');
+          const item = items[idx];
+          if (!item) return;
+          const calId = item.dataset.calendarId;
+          if (calId) handleToggleVisibility(calendars.find(c => c.id === calId));
+        },
+      });
     }
 
     const listWrapper = el('div', { class: 'calendar-list-wrapper' });
@@ -124,6 +145,12 @@ export function createCalendarPanel(container, onCalendarsChanged) {
       if (searchQuery && visibleCount === 0) {
         listWrapper.appendChild(el('div', { class: 'searchable-list-empty', textContent: 'No matching calendars' }));
       }
+
+      if (navList) {
+        const items = listWrapper.querySelectorAll('.calendar-item');
+        items.forEach((item, i) => item.addEventListener('mouseenter', () => navList.setFocusedIndex(i)));
+        navList.setItems(items);
+      }
     }
 
   }
@@ -138,6 +165,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
 
       const item = el('li', {
         class: ['calendar-item', `depth-${depth}`, !cal.visible ? 'hidden-calendar' : ''].filter(Boolean).join(' '),
+        dataset: { calendarId: cal.id },
       }, [
         el('div', {
           class: 'calendar-color-dot',

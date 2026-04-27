@@ -63,8 +63,10 @@ export function showShortcutsDialog(onClose) {
   body.appendChild(noResults);
 
   navList = createNavigableList({
+    scope: body,
     focusClass: 'shortcut-row-focused',
     scrollIntoView: true,
+    boundaryExit: true,
     wrap: getSettings('menu_wrap_navigation', false),
     onSelect(idx) {
       // Enter on a shortcut row starts "add shortcut" capture

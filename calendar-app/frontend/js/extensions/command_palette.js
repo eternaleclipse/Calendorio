@@ -61,6 +61,7 @@ export function activate(calendar) {
     let currentItems = [];
 
     const navList = createNavigableList({
+      scope: palette,
       focusClass: 'palette-item-selected',
       scrollIntoView: true,
       wrap: getSettings('menu_wrap_navigation', false),

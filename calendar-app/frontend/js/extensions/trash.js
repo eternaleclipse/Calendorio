@@ -72,8 +72,10 @@ function showTrashDialog(calendar) {
   body.appendChild(contentEl);
 
   navList = createNavigableList({
+    scope: body,
     focusClass: 'trash-item-focused',
     scrollIntoView: true,
+    boundaryExit: true,
     wrap: calendar.getSettings('menu_wrap_navigation', false),
     onSelect(idx) {
       const rows = contentEl.querySelectorAll('.trash-item');

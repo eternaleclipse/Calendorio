@@ -6,21 +6,27 @@
  * builds the DOM, NavigableList adds keyboard behavior.
  *
  * @param {Object} opts
- * @param {string}      [opts.focusClass='focused']  - CSS class toggled on focused item
- * @param {boolean}     [opts.wrap=false]             - wrap around at list ends
- * @param {boolean}     [opts.scrollIntoView=false]   - auto-scroll focused item into view
- * @param {EventTarget} [opts.keyTarget=document]     - element to attach keydown listener to
- * @param {boolean}     [opts.capture=true]           - use capture phase for keydown
- * @param {function(number):void} [opts.onSelect]     - called on Enter with focused index
- * @param {function():void}       [opts.onCancel]     - called on Escape (only intercepted if provided)
- * @param {function(number):void} [opts.onFocusChange] - called after focus changes
- * @param {boolean}     [opts.yieldToActiveInput=false] - yield arrow/Enter keys when an input/select/textarea is focused
- * @returns {{ setItems, setFocusedIndex, getFocusedIndex, destroy }}
+ * @param {HTMLElement}  opts.scope                    - container element; keys are only handled when
+ *                                                       activeElement is inside scope (or on document.body)
+ * @param {string}      [opts.focusClass='focused']    - CSS class toggled on focused item
+ * @param {boolean}     [opts.wrap=false]               - wrap around at list ends
+ * @param {boolean}     [opts.boundaryExit=false]       - at list boundary, clear focus and let the event
+ *                                                       propagate (so browser-native focus can move on)
+ * @param {boolean}     [opts.scrollIntoView=false]     - auto-scroll focused item into view
+ * @param {EventTarget} [opts.keyTarget=document]       - element to attach keydown listener to
+ * @param {boolean}     [opts.capture=true]             - use capture phase for keydown
+ * @param {function(number):void} [opts.onSelect]       - called on Enter with focused index
+ * @param {function():void}       [opts.onCancel]       - called on Escape (only intercepted if provided)
+ * @param {function(number):void} [opts.onFocusChange]  - called after focus changes
+ * @param {boolean}     [opts.yieldToActiveInput=false]  - yield arrow/Enter keys when an input/select/textarea is focused
+ * @returns {{ setItems, setFocusedIndex, getFocusedIndex, clearFocus, destroy }}
  */
 export function createNavigableList(opts = {}) {
   const {
+    scope,
     focusClass = 'focused',
     wrap = false,
+    boundaryExit = false,
     scrollIntoView = false,
     keyTarget = document,
     capture = true,
@@ -45,7 +51,16 @@ export function createNavigableList(opts = {}) {
     if (focusedIdx >= 0) onFocusChange?.(focusedIdx);
   }
 
+  function isInsideScope() {
+    if (!scope) return true;
+    const active = document.activeElement;
+    return !active || active === document.body || scope.contains(active);
+  }
+
   function onKeyDown(e) {
+    // Yield when DOM focus is outside our scope
+    if (!isInsideScope()) return;
+
     // When yieldToActiveInput is on, let focused inputs handle their own
     // arrow/Enter keys (e.g. number spinners, select dropdowns). Escape
     // blurs back to list navigation instead of closing the container.
@@ -63,20 +78,39 @@ export function createNavigableList(opts = {}) {
 
     if (e.key === 'ArrowDown') {
       if (items.length === 0) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const next = wrap
-        ? (focusedIdx + 1) % items.length
-        : Math.min(focusedIdx + 1, items.length - 1);
-      applyFocus(next);
+      if (wrap) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        applyFocus((focusedIdx + 1) % items.length);
+      } else if (focusedIdx < items.length - 1) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        applyFocus(focusedIdx + 1);
+      } else if (boundaryExit) {
+        // At the last item — clear our focus and let the event propagate
+        // so browser-native focus handling can move to the next tabbable element
+        applyFocus(-1);
+      } else {
+        // Clamp: stay on last item
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
     } else if (e.key === 'ArrowUp') {
       if (items.length === 0) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const next = wrap
-        ? (focusedIdx - 1 + items.length) % items.length
-        : Math.max(focusedIdx - 1, 0);
-      applyFocus(next);
+      if (wrap) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        applyFocus((focusedIdx - 1 + items.length) % items.length);
+      } else if (focusedIdx > 0) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        applyFocus(focusedIdx - 1);
+      } else if (boundaryExit) {
+        applyFocus(-1);
+      } else {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
     } else if (e.key === 'Enter' && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
       if (focusedIdx < 0 || focusedIdx >= items.length) return;
       e.preventDefault();
@@ -93,9 +127,17 @@ export function createNavigableList(opts = {}) {
 
   return {
     setItems(nodeListOrArray) {
+      // Remove class from old item (may be detached from DOM after re-render)
+      if (focusedIdx >= 0 && focusedIdx < items.length) {
+        items[focusedIdx].classList.remove(focusClass);
+      }
       items = Array.from(nodeListOrArray);
       if (focusedIdx >= items.length) {
         focusedIdx = items.length > 0 ? items.length - 1 : -1;
+      }
+      // Re-apply class to new item at the (possibly clamped) index
+      if (focusedIdx >= 0 && focusedIdx < items.length) {
+        items[focusedIdx].classList.add(focusClass);
       }
     },
     setFocusedIndex(i) {
@@ -103,6 +145,9 @@ export function createNavigableList(opts = {}) {
     },
     getFocusedIndex() {
       return focusedIdx;
+    },
+    clearFocus() {
+      applyFocus(-1);
     },
     destroy() {
       keyTarget.removeEventListener('keydown', onKeyDown, capture);

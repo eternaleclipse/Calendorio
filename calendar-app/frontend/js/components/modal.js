@@ -138,6 +138,20 @@ export function openModal(opts = {}) {
         btns[next]?.click();
       }
     }
+    // ArrowDown/Up on a section header jumps to adjacent headers
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const headers = [...modal.querySelectorAll('.modal-section-header')];
+      const onHeader = headers.indexOf(document.activeElement);
+      if (onHeader >= 0) {
+        e.preventDefault();
+        const target = e.key === 'ArrowDown'
+          ? Math.min(onHeader + 1, headers.length - 1)
+          : Math.max(onHeader - 1, 0);
+        headers[target]?.focus();
+        headers[target]?.scrollIntoView({ block: 'nearest' });
+      }
+      // When not on a header, arrows pass through (inputs, selects, etc.)
+    }
     // PageUp/PageDown jumps between section headers
     if (e.key === 'PageUp' || e.key === 'PageDown') {
       const headers = [...modal.querySelectorAll('.modal-section-header')];

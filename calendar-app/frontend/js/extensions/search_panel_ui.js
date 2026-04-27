@@ -202,6 +202,7 @@ export function createSearchPanel(container, callbacks = {}) {
   input.addEventListener('input', onQueryChange);
 
   const navList = createNavigableList({
+    scope: wrapper,
     focusClass: 'search-result-selected',
     keyTarget: input,
     capture: true,

@@ -82,13 +82,16 @@ export function activate(calendar) {
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:focus-filter'); },
   });
 
+  let calendarListFocused = false;
+  bus.on('calendar:focus-list', () => { calendarListFocused = true; });
+  bus.on('calendar:blurred', () => { calendarListFocused = false; });
+
   calendar.registerAction('calendar.toggle-focus', {
     name: 'Toggle focus calendar list/main', category: 'Calendar',
     defaults: [],
     handler: () => {
-      const panel = document.querySelector('.calendar-panel-wrapper');
-      if (panel && panel.contains(document.activeElement)) {
-        document.activeElement.blur();
+      if (calendarListFocused) {
+        bus.emit('calendar:blur');
         return;
       }
       ensureSidebarOpen();

@@ -71,6 +71,14 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   let searchInput = null;
   let listWrapper = null;
 
+  // ── Track when focus leaves the panel ──────────────────────────────────────
+  wrapper.addEventListener('focusout', (e) => {
+    // Only emit if focus actually left the wrapper (not moving between children)
+    if (!e.relatedTarget || !wrapper.contains(e.relatedTarget)) {
+      bus.emit('calendar:blurred');
+    }
+  });
+
   // ── Keyboard: Space = toggle visibility of highlighted calendar ───────────
   wrapper.addEventListener('keydown', (e) => {
     if (!navList) return;
@@ -107,6 +115,12 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     searchInput?.focus();
     const items = listWrapper?.querySelectorAll('.calendar-item');
     if (items?.length > 0) navList?.setFocusedIndex(0);
+  });
+
+  bus.on('calendar:blur', () => {
+    navList?.clearFocus();
+    searchInput?.blur();
+    bus.emit('calendar:blurred');
   });
 
   function render() {
@@ -232,10 +246,12 @@ export function createCalendarPanel(container, onCalendarsChanged) {
           title: 'Change color',
           onClick: (e) => { e.stopPropagation(); handleChangeColor(cal, e.target); },
         }),
-        nameSpan,
-        el('div', { class: 'calendar-item-hints' }, [
-          el('span', { textContent: '\u21b5 edit' }),
-          el('span', { textContent: 'Space toggle' }),
+        el('div', { class: 'calendar-item-info' }, [
+          nameSpan,
+          el('div', { class: 'calendar-item-hints' }, [
+            el('span', { textContent: '\u21b5 edit' }),
+            el('span', { textContent: '\u2423 toggle' }),
+          ]),
         ]),
         el('button', {
           class: 'calendar-edit-btn',

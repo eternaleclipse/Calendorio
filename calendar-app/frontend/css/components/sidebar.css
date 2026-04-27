@@ -32,18 +32,6 @@
   background: var(--color-surface-hover);
 }
 
-/* Keyboard hints — only shown on focused row */
-.calendar-item-hints {
-  display: none;
-}
-
-.calendar-item.calendar-item-focused .calendar-item-hints {
-  display: flex;
-  gap: 6px;
-  font-size: 10px;
-  color: var(--color-text-muted);
-}
-
 .calendar-item.depth-1 { padding-left: 32px; }
 .calendar-item.depth-2 { padding-left: 48px; }
 .calendar-item.depth-3 { padding-left: 64px; }
@@ -55,12 +43,30 @@
   flex-shrink: 0;
 }
 
-.calendar-name {
+.calendar-item-info {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.calendar-name {
   font-size: var(--font-size-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Keyboard hints — only shown on focused row */
+.calendar-item-hints {
+  display: none;
+}
+
+.calendar-item.calendar-item-focused .calendar-item-hints {
+  display: flex;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--color-text-muted);
 }
 
 .calendar-edit-btn {

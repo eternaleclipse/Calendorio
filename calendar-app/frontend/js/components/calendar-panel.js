@@ -67,6 +67,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
 
   let searchQuery = '';
   let navList = null;
+  let focusedCalId = null;
 
   function render() {
     navList?.destroy();
@@ -121,7 +122,10 @@ export function createCalendarPanel(container, onCalendarsChanged) {
           const item = items[idx];
           if (!item) return;
           const calId = item.dataset.calendarId;
-          if (calId) handleToggleVisibility(calendars.find(c => c.id === calId));
+          if (calId) {
+            focusedCalId = calId;
+            handleToggleVisibility(calendars.find(c => c.id === calId));
+          }
         },
       });
     }
@@ -150,6 +154,11 @@ export function createCalendarPanel(container, onCalendarsChanged) {
         const items = listWrapper.querySelectorAll('.calendar-item');
         items.forEach((item, i) => item.addEventListener('mouseenter', () => navList.setFocusedIndex(i)));
         navList.setItems(items);
+        if (focusedCalId) {
+          const targetIdx = [...items].findIndex(it => it.dataset.calendarId === focusedCalId);
+          if (targetIdx >= 0) navList.setFocusedIndex(targetIdx);
+          focusedCalId = null;
+        }
       }
     }
 

@@ -66,7 +66,7 @@ function shiftAnchor(calendar, direction) {
 
 export function activate(calendar) {
   calendar.registerAction('nav.today', {
-    name: 'Go to today', category: 'Navigation',
+    name: 'Goto today', category: 'Navigation',
     defaults: ['t'],
     handler: () => navigate(calendar, new Date()),
   });

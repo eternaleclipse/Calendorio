@@ -160,8 +160,8 @@ A persistent "parking lot" for events — a day-column on the right side of the 
 
 | Action ID | Name | Default | Category |
 |-----------|------|---------|----------|
-| `storage.move-to` | Move event to storage | (none) | Storage |
-| `storage.move-from` | Move event from storage to current day | (none) | Storage |
+| `storage.move-to` | Move selected event to storage | (none) | Storage |
+| `storage.move-from` | Move selected event from storage | (none) | Storage |
 | `storage.focus` | Move focus to storage panel | (none) | Storage |
 | `storage.focus-back` | Move focus back to main view | (none) | Storage |
 | `storage.clear` | Clear all storage events | (none) | Storage |

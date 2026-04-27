@@ -142,13 +142,13 @@ export function activate(calendar) {
     handler: () => quickEdit(calendar, 'shrink-end', getStep(calendar)),
   });
   calendar.registerAction('event.extend-start', {
-    name: 'Extend start earlier', category: 'Quick Edit',
+    name: 'Extend start time', category: 'Quick Edit',
     description: 'Extend by configurable step',
     defaults: ['Ctrl+Shift+ArrowUp'],
     handler: () => quickEdit(calendar, 'extend-start', getStep(calendar)),
   });
   calendar.registerAction('event.shrink-start', {
-    name: 'Shrink start later', category: 'Quick Edit',
+    name: 'Shrink start time', category: 'Quick Edit',
     description: 'Shrink by configurable step',
     defaults: ['Ctrl+Shift+ArrowDown'],
     handler: () => quickEdit(calendar, 'shrink-start', getStep(calendar)),
@@ -198,12 +198,12 @@ export function activate(calendar) {
     handler: qe('shrink-end', 5),
   });
   calendar.registerAction('event.extend-start-5', {
-    name: 'Extend start earlier (5 min)', category: 'Quick Edit (Fine)',
+    name: 'Extend start time (5 min)', category: 'Quick Edit (Fine)',
     defaults: [],
     handler: qe('extend-start', 5),
   });
   calendar.registerAction('event.shrink-start-5', {
-    name: 'Shrink start later (5 min)', category: 'Quick Edit (Fine)',
+    name: 'Shrink start time (5 min)', category: 'Quick Edit (Fine)',
     defaults: [],
     handler: qe('shrink-start', 5),
   });

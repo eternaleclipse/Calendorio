@@ -283,7 +283,7 @@ Switch between views and move through time.
 | `w` | Week view |
 | `m` | Month view |
 | `Ctrl+Alt+P` | Open view switcher (fuzzy-search views) |
-| `t` | Go to today |
+| `t` | Goto today |
 | `Ctrl+J` | Scroll view down |
 | `Ctrl+K` | Scroll view up |
 
@@ -312,7 +312,7 @@ Select, create, and modify events without the dialog.
 | `Esc` | Deselect event |
 | `e` / `Enter` | Edit selected event |
 | `Ctrl+D` | Duplicate event |
-| `Ctrl+Shift+D` | Copy event to another date (opens date picker, then edit dialog) |
+| `Ctrl+Shift+D` | Copy selected event to another date (opens date picker, then edit dialog) |
 | `Delete` / `Backspace` | Delete event (moves to trash; auto-selects per `after_delete_select` setting) |
 | `c` / `n` / `Space` | Create event on the selected day |
 | `Shift+c` / `Shift+n` / `Shift+Space` | Create event today |

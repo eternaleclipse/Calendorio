@@ -329,7 +329,7 @@ export function activate(calendar) {
   }
 
   calendar.registerAction('event.create', {
-    name: 'Create event on current day', category: 'Event Actions',
+    name: 'Create event on selected day', category: 'Event Actions',
     description: 'Open create dialog on the current navigated day',
     defaults: ['Space', 'c', 'n'],
     handler: () => createEventOnDay(calendar.getState('currentDate')),
@@ -465,7 +465,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('event.copy-to-date', {
-    name: 'Copy event to another date', category: 'Event Actions',
+    name: 'Copy selected event to another date', category: 'Event Actions',
     description: 'Copy the selected event to a different date and open the edit dialog',
     defaults: ['Ctrl+Shift+d'],
     handler: () => {
@@ -476,7 +476,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('event.move-to-date', {
-    name: 'Move event to another date', category: 'Event Actions',
+    name: 'Move selected event to another date', category: 'Event Actions',
     description: 'Move the selected event to a different date',
     defaults: [],
     handler: () => {

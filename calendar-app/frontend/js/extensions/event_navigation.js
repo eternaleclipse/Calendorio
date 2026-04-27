@@ -25,7 +25,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('event.next-in-day', {
-    name: 'Next event (same day)', category: 'Event Navigation',
+    name: 'Select next event (same day)', category: 'Event Navigation',
     defaults: ['Tab'],
     handler: () => {
       const currentId = calendar.getState('selectedEventId');
@@ -56,7 +56,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('event.prev-in-day', {
-    name: 'Previous event (same day)', category: 'Event Navigation',
+    name: 'Select previous event (same day)', category: 'Event Navigation',
     defaults: ['Shift+Tab'],
     handler: () => {
       const currentId = calendar.getState('selectedEventId');

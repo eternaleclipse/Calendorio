@@ -29,7 +29,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('ui.shortcuts', {
-    name: 'Keyboard shortcuts', category: 'UI',
+    name: 'Open keyboard shortcuts', category: 'UI',
     description: 'Open the shortcut customization dialog',
     defaults: ['Shift+?', 'Ctrl+/'],
     handler: () => {
@@ -40,7 +40,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('ui.settings', {
-    name: 'Settings', category: 'UI',
+    name: 'Open settings', category: 'UI',
     defaults: ['Ctrl+,'],
     handler: () => showSettingsDialog(() => calendar.reloadData()),
   });

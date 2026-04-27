@@ -19,7 +19,7 @@ export function activate(calendar) {
 
   // Keyboard shortcut: open context menu for the selected event (Menu key)
   calendar.registerAction('event.context-menu', {
-    name: 'Open context menu for selected event', category: 'Event Actions',
+    name: 'Open event context menu', category: 'Event Actions',
     description: 'Open the right-click menu for the focused event',
     defaults: ['ContextMenu'],
     handler: () => {

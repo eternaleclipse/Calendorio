@@ -82,13 +82,13 @@ describe('fuzzyFilter', () => {
   it('works with custom getStr accessor', () => {
     const items = [
       { name: 'Search' },
-      { name: 'Settings' },
+      { name: 'Open settings' },
       { name: 'Quit' },
     ];
     const result = fuzzyFilter(items, 'se', item => item.name);
     expect(result.length).toBe(2);
     expect(result.map(r => r.name)).toContain('Search');
-    expect(result.map(r => r.name)).toContain('Settings');
+    expect(result.map(r => r.name)).toContain('Open settings');
   });
 });
 

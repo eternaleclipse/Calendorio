@@ -19,7 +19,7 @@ import { getSettings } from '../state.js';
 
 export function activate(calendar) {
   calendar.registerAction('palette.open', {
-    name: 'Command palette', category: 'UI',
+    name: 'Open command palette', category: 'UI',
     description: 'Open the command palette to search and run any action',
     defaults: ['Ctrl+Shift+p'],
     handler: () => openPalette({ mode: 'actions' }),

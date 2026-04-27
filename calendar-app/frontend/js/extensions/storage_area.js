@@ -329,7 +329,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('storage.smart-move', {
-    name: 'Move event to/from storage',
+    name: 'Move selected event to/from storage',
     category: 'Storage',
     defaults: ['Ctrl+Shift+s'],
     handler: async () => {
@@ -350,7 +350,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('storage.move-to', {
-    name: 'Move event to storage',
+    name: 'Move selected event to storage',
     category: 'Storage',
     defaults: [],
     handler: async () => {
@@ -364,7 +364,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('storage.move-from', {
-    name: 'Move event from storage to stored date',
+    name: 'Move selected event from storage',
     category: 'Storage',
     defaults: [],
     handler: async () => {

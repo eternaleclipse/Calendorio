@@ -55,13 +55,13 @@ export function activate(calendar) {
   // Work on selected events (no dialog) AND inside the event edit dialog.
 
   const toggleDefs = [
-    { id: 'event.toggle-uncertain',  name: 'Toggle uncertain',   defaults: ['Alt+u'], field: 'uncertain', checkboxId: 'evt-uncertain' },
-    { id: 'event.toggle-background', name: 'Toggle background',  defaults: ['Alt+t'], field: 'background', checkboxId: 'evt-background' },
+    { id: 'event.toggle-uncertain',  name: 'Toggle uncertain event',  defaults: ['Alt+u'], field: 'uncertain', checkboxId: 'evt-uncertain' },
+    { id: 'event.toggle-background', name: 'Toggle background event', defaults: ['Alt+t'], field: 'background', checkboxId: 'evt-background' },
   ];
 
   for (const { id, name, defaults, field } of toggleDefs) {
     calendar.registerAction(id, {
-      name, category: 'Event Modifiers', defaults,
+      name, category: 'Event Toggles', defaults,
       handler: async () => {
         const primary = calendar.getSelectedEvent();
         if (!primary) return;

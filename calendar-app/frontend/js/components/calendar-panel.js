@@ -71,14 +71,6 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   let searchInput = null;
   let listWrapper = null;
 
-  // ── Track when focus leaves the panel ──────────────────────────────────────
-  wrapper.addEventListener('focusout', (e) => {
-    // Only emit if focus actually left the wrapper (not moving between children)
-    if (!e.relatedTarget || !wrapper.contains(e.relatedTarget)) {
-      bus.emit('calendar:blurred');
-    }
-  });
-
   // ── Keyboard: Space = toggle visibility of highlighted calendar ───────────
   wrapper.addEventListener('keydown', (e) => {
     if (!navList) return;
@@ -117,10 +109,15 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     if (items?.length > 0) navList?.setFocusedIndex(0);
   });
 
-  bus.on('calendar:blur', () => {
-    navList?.clearFocus();
-    searchInput?.blur();
-    bus.emit('calendar:blurred');
+  bus.on('calendar:toggle-focus', () => {
+    if (navList?.getFocusedIndex() >= 0) {
+      navList.clearFocus();
+      searchInput?.blur();
+    } else {
+      searchInput?.focus();
+      const items = listWrapper?.querySelectorAll('.calendar-item');
+      if (items?.length > 0) navList?.setFocusedIndex(0);
+    }
   });
 
   function render() {

@@ -20,6 +20,7 @@ import { createDayColumn } from '../components/day-column.js';
 import { makeDialog, promptDate, promptConflict, stripMeta } from '../util/copy-helpers.js';
 
 export const dependencies = ['undo'];
+export const optionalDependencies = ['search_panel'];
 
 export function activate(calendar) {
 

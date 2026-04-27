@@ -14,7 +14,8 @@ import { generateICS } from './ical_generator.js';
 import { toDateISO, toLocalISO } from '../util/date.js';
 import { DEFINED_BY } from '../shared/consts.js';
 
-export const dependencies = ['context_menu', 'undo', 'search_panel'];
+export const dependencies = ['context_menu', 'undo'];
+export const optionalDependencies = ['search_panel'];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

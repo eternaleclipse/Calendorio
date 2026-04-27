@@ -43,8 +43,10 @@ export function showContextMenu(x, y, items, opts = {}) {
   let closeTimer = null;
 
   const navList = createNavigableList({
-    // No scope — context menus are focus-less; activeElement stays on the
-    // element that triggered the menu (e.g. search input), not inside the menu.
+    // Context menus are focus-less — activeElement stays on the triggering
+    // element (e.g. search input), never inside the menu. We use document.body
+    // as scope so every caller follows the same API (scope is always truthy).
+    scope: document.body,
     focusClass: 'focused',
     wrap: getSettings('menu_wrap_navigation', false),
     onSelect(idx) {

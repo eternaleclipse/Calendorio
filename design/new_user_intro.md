@@ -351,6 +351,7 @@ A persistent "parking lot" — a day-column on the right side that is not bound 
 | `Shift+S` | Toggle focus between storage and main view |
 | `Ctrl+Shift+S` | Move selected event to/from storage |
 | `Ctrl+←` / `Ctrl+→` | Switch storage tabs (when storage is focused) |
+| `Shift+←` / `Shift+→` | Move selected event between tabs (when storage is focused) |
 
 - Events keep their time-of-day in storage. Shift+↑/↓ and Ctrl+↑/↓ work normally.
 - Drag events between the calendar and storage panel.

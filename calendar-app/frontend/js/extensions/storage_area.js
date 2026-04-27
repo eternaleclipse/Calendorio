@@ -29,6 +29,8 @@ export function activate(calendar) {
     { key: 'panel_width', label: 'Panel width (px)', type: 'number', min: 120, max: 600, default: 280, suffix: 'px' },
     { key: 'remember_open', label: 'Remember open/closed across restarts', type: 'checkbox', default: true },
     { key: 'remember_active_tab', label: 'Remember active tab across restarts', type: 'checkbox', default: true },
+    { key: 'confirm_delete_tab', label: 'Confirm before deleting tab', type: 'checkbox', default: true },
+    { key: 'confirm_clear_tab', label: 'Confirm before clearing tab', type: 'checkbox', default: true },
   ]);
 
   function applyWidth() {
@@ -161,7 +163,9 @@ export function activate(calendar) {
       return;
     }
     const tabName = getActiveTab().name;
-    if (!confirm(`Delete all ${storageEvents.length} event(s) in "${tabName}"?`)) return;
+    if (calendar.getExtensionSetting('confirm_clear_tab', true)) {
+      if (!confirm(`Delete all ${storageEvents.length} event(s) in "${tabName}"?`)) return;
+    }
 
     calendar.beginUndoGroup(`Clear storage tab "${tabName}" (${storageEvents.length} events)`);
     for (const event of storageEvents) {
@@ -372,6 +376,12 @@ export function activate(calendar) {
         dataset: { tabId: String(tab.id) },
       });
       tabBtn.addEventListener('click', () => switchTab(tab.id));
+      tabBtn.addEventListener('auxclick', (e) => {
+        if (e.button === 1 && tabs.length > 1) {
+          e.preventDefault();
+          handleDeleteTab(tab.id);
+        }
+      });
       tabBtn.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -397,7 +407,7 @@ export function activate(calendar) {
     if (tabs.length > 1) {
       const evtCount = getStorageEvents(tabId).length;
       items.push({
-        label: evtCount > 0 ? `Delete (${evtCount} events)` : 'Delete',
+        label: evtCount > 0 ? `Delete tab (${evtCount} events)` : 'Delete tab',
         danger: true,
         action: () => handleDeleteTab(tabId),
       });
@@ -419,19 +429,21 @@ export function activate(calendar) {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const tomorrow = addDays(today, 1);
 
-    items.push({ label: `Copy "${name}" to Today`, action: () => copyStorageToDate(tabId, today) });
-    items.push({ label: `Copy "${name}" to Tomorrow`, action: () => copyStorageToDate(tabId, tomorrow) });
-    items.push({ label: `Copy "${name}" to Another Date\u2026`, action: async () => {
-      const target = await promptDate(`Copy "${name}" to date`, today);
-      if (target) await copyStorageToDate(tabId, target);
-    }});
-    items.push('separator');
-    items.push({ label: `Move "${name}" to Today`, action: () => moveStorageToDate(tabId, today) });
-    items.push({ label: `Move "${name}" to Tomorrow`, action: () => moveStorageToDate(tabId, tomorrow) });
-    items.push({ label: `Move "${name}" to Another Date\u2026`, action: async () => {
-      const target = await promptDate(`Move "${name}" to date`, today);
-      if (target) await moveStorageToDate(tabId, target);
-    }});
+    items.push({ label: `Copy / Move "${name}"\u2026`, children: [
+      { label: 'Copy to Today', action: () => copyStorageToDate(tabId, today) },
+      { label: 'Copy to Tomorrow', action: () => copyStorageToDate(tabId, tomorrow) },
+      { label: 'Copy to Another Date\u2026', action: async () => {
+        const target = await promptDate(`Copy "${name}" to date`, today);
+        if (target) await copyStorageToDate(tabId, target);
+      }},
+      'separator',
+      { label: 'Move to Today', action: () => moveStorageToDate(tabId, today) },
+      { label: 'Move to Tomorrow', action: () => moveStorageToDate(tabId, tomorrow) },
+      { label: 'Move to Another Date\u2026', action: async () => {
+        const target = await promptDate(`Move "${name}" to date`, today);
+        if (target) await moveStorageToDate(tabId, target);
+      }},
+    ]});
   }
 
   // ── Tab management ──────────────────────────────────────────────────────
@@ -534,7 +546,7 @@ export function activate(calendar) {
     if (!tab) return;
 
     const evtCount = getStorageEvents(tabId).length;
-    if (evtCount > 0) {
+    if (evtCount > 0 && calendar.getExtensionSetting('confirm_delete_tab', true)) {
       if (!confirm(`Delete tab "${tab.name}" and its ${evtCount} event(s)?`)) return;
       calendar.beginUndoGroup(`Delete storage tab "${tab.name}" (${evtCount} events)`);
       for (const ev of getStorageEvents(tabId)) {
@@ -565,6 +577,9 @@ export function activate(calendar) {
     renderTabBar();
     updateCountBadge();
     persistActiveTab();
+    // Auto-select first event on new tab so arrow keys stay in storage
+    const first = getStorageEvents(tabId)[0];
+    if (first) calendar.selectEvent(first.id);
   }
 
   // ── Day column ──────────────────────────────────────────────────────────
@@ -662,6 +677,22 @@ export function activate(calendar) {
       payload.handled = true;
       const targetDay = new Date(payload.targetColumn.dataset.date);
       moveFromStorageToDay(payload.eventId, targetDay, payload.snappedDelta);
+    }
+  });
+
+  // ── Dialog hooks: propagate storage context to new events ───────────────
+
+  calendar.on('eventDialog:opened', ({ event, modal, formData, isNew }) => {
+    if (!isNew || formData.extra_data?.storage) return;
+    const sel = calendar.getSelectedEvent();
+    if (sel?.extra_data?.storage) {
+      formData._storageContext = { storage: true, storage_day: activeTabId };
+    }
+  });
+
+  calendar.on('eventDialog:saving', ({ changes, formData }) => {
+    if (formData._storageContext) {
+      changes.extra_data = { ...(changes.extra_data || {}), ...formData._storageContext };
     }
   });
 
@@ -794,10 +825,8 @@ export function activate(calendar) {
   calendar.registerAction('storage.prev-tab', {
     name: 'Previous storage tab',
     category: 'Storage',
-    defaults: ['Ctrl+ArrowLeft', 'Ctrl+h'],
+    defaults: [],
     handler: () => {
-      const sel = calendar.getSelectedEvent();
-      if (!sel?.extra_data?.storage) return;
       const idx = tabs.findIndex(t => t.id === activeTabId);
       if (idx > 0) switchTab(tabs[idx - 1].id);
     },
@@ -806,12 +835,46 @@ export function activate(calendar) {
   calendar.registerAction('storage.next-tab', {
     name: 'Next storage tab',
     category: 'Storage',
-    defaults: ['Ctrl+ArrowRight', 'Ctrl+l'],
+    defaults: [],
     handler: () => {
-      const sel = calendar.getSelectedEvent();
-      if (!sel?.extra_data?.storage) return;
       const idx = tabs.findIndex(t => t.id === activeTabId);
       if (idx < tabs.length - 1) switchTab(tabs[idx + 1].id);
+    },
+  });
+
+  calendar.registerAction('storage.move-to-next-tab', {
+    name: 'Move selected event to next storage tab',
+    category: 'Storage',
+    defaults: [],
+    handler: async () => {
+      const idx = tabs.findIndex(t => t.id === activeTabId);
+      if (idx >= tabs.length - 1) return;
+      const targetTabId = tabs[idx + 1].id;
+      await calendar.forEachSelected(async (event) => {
+        if (!event.extra_data?.storage) return;
+        const existing = event.extra_data ?? {};
+        await calendar.updateEvent(event.id, {
+          extra_data: { ...existing, storage_day: targetTabId },
+        });
+      }, 'Move to next storage tab');
+    },
+  });
+
+  calendar.registerAction('storage.move-to-prev-tab', {
+    name: 'Move selected event to previous storage tab',
+    category: 'Storage',
+    defaults: [],
+    handler: async () => {
+      const idx = tabs.findIndex(t => t.id === activeTabId);
+      if (idx <= 0) return;
+      const targetTabId = tabs[idx - 1].id;
+      await calendar.forEachSelected(async (event) => {
+        if (!event.extra_data?.storage) return;
+        const existing = event.extra_data ?? {};
+        await calendar.updateEvent(event.id, {
+          extra_data: { ...existing, storage_day: targetTabId },
+        });
+      }, 'Move to previous storage tab');
     },
   });
 
@@ -834,6 +897,18 @@ export function activate(calendar) {
     category: 'Storage',
     defaults: [],
     handler: () => handleDeleteTab(activeTabId),
+  });
+
+  calendar.registerAction('storage.tab-menu', {
+    name: 'Open selected storage tab menu',
+    category: 'Storage',
+    defaults: [],
+    handler: () => {
+      const tabBtn = tabBar.querySelector(`.storage-tab[data-tab-id="${activeTabId}"]`);
+      if (!tabBtn) return;
+      const rect = tabBtn.getBoundingClientRect();
+      showTabContextMenu(rect.left, rect.bottom, activeTabId);
+    },
   });
 
   calendar.registerAction('search.scope-storage', {

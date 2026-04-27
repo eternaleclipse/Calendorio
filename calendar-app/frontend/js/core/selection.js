@@ -304,9 +304,9 @@ export function selectNextEvent(opts = {}) {
     const next = sorted[idx + 1];
     selectEvent(next.id, { ...opts, recurrenceDate: next._recurrenceDate || null });
   } else if (idx === -1) {
-    // Still not found — select the first event in view as fallback
-    const first = sorted[0];
-    selectEvent(first.id, { ...opts, recurrenceDate: first._recurrenceDate || null });
+    // Selected event not in current visible set (e.g. storage, hidden calendar)
+    // — don't override an explicit selection with a fallback
+    return;
   } else if (!(opts.preserveMulti || opts.forceAdd)) {
     const mode = getSettings('event_nav_boundary_mode', 'jump');
     if (mode === 'jump') {
@@ -347,9 +347,9 @@ export function selectPrevEvent(opts = {}) {
     const prev = sorted[idx - 1];
     selectEvent(prev.id, { ...opts, recurrenceDate: prev._recurrenceDate || null });
   } else if (idx === -1) {
-    // Still not found — select the last event in view as fallback
-    const last = sorted[sorted.length - 1];
-    selectEvent(last.id, { ...opts, recurrenceDate: last._recurrenceDate || null });
+    // Selected event not in current visible set (e.g. storage, hidden calendar)
+    // — don't override an explicit selection with a fallback
+    return;
   } else if (!(opts.preserveMulti || opts.forceAdd)) {
     const mode = getSettings('event_nav_boundary_mode', 'jump');
     if (mode === 'jump') {

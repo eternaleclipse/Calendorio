@@ -76,11 +76,11 @@ export function activate(calendar) {
     description: 'Go back by one unit in the current view',
     defaults: ['Ctrl+ArrowLeft', 'Ctrl+h'],
     handler: () => {
-      // Skip when storage panel has focus — storage tab navigation takes over
-      // note for future: once we add optional extension dependencies, then
-      //  - add "storage" as an optional dependency
-      //  - change this line to be "if ('storage' is loaded) and (...)"
-      if (calendar.getSelectedEvent()?.extra_data?.storage) return;
+      // Delegate to storage tab navigation when storage panel has focus
+      if (calendar.getSelectedEvent()?.extra_data?.storage) {
+        calendar.fireAction('storage.prev-tab');
+        return;
+      }
       const view = calendar.getState('currentView');
       const current = calendar.getState('currentDate');
       let day;
@@ -100,11 +100,11 @@ export function activate(calendar) {
     description: 'Go forward by one unit in the current view',
     defaults: ['Ctrl+ArrowRight', 'Ctrl+l'],
     handler: () => {
-      // Skip when storage panel has focus — storage tab navigation takes over
-      // note for future: once we add optional extension dependencies, then
-      //  - add "storage" as an optional dependency
-      //  - change this line to be "if ('storage' is loaded) and (...)"
-      if (calendar.getSelectedEvent()?.extra_data?.storage) return;
+      // Delegate to storage tab navigation when storage panel has focus
+      if (calendar.getSelectedEvent()?.extra_data?.storage) {
+        calendar.fireAction('storage.next-tab');
+        return;
+      }
       const view = calendar.getState('currentView');
       const current = calendar.getState('currentDate');
       let day;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   evaluateCondition,
   evaluateConditions,
@@ -259,7 +259,7 @@ describe('isValidRegex', () => {
 describe('NavList listener cleanup', () => {
   // This test verifies that creating a NavList and destroying it
   // properly removes its document-level keydown listener.
-  it('destroy() removes the capture-phase keydown listener', () => {
+  it('destroy() removes the capture-phase keydown listener', async () => {
     const { createNavigableList } = await import('../../frontend/js/components/navigable-list.js');
     const items = [document.createElement('div'), document.createElement('div')];
     const onSelect = vi.fn();

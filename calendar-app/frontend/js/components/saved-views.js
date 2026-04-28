@@ -105,7 +105,7 @@ export function createSavedViewsDropdown(onApply) {
     // Save current view
     panel.appendChild(el('div', {
       class: 'saved-views-item saved-views-save',
-      onClick: () => promptSaveView(),
+      onClick: (e) => { e.stopPropagation(); promptSaveView(); },
     }, [
       el('span', { textContent: '+ Save current view' }),
     ]));

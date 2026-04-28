@@ -16,7 +16,7 @@ export const SEL = {
   eventBlockTime:    '.event-block-time',
 
   // Time grid views (day / week / n-day)
-  dayColumn:         '.day-column',
+  dayColumn:         '#calendar-container .day-column',
   dayHeader:         '.day-header',
   dayHeaderDate:     '.day-header-date',
   dayHeaderToday:    '.day-header.today',

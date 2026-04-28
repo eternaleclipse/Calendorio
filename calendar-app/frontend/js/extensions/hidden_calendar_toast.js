@@ -12,6 +12,10 @@
  */
 
 export function activate(calendar) {
+  calendar.registerSettings('Hidden Calendar Toast', [
+    { key: 'enabled', label: 'Show toast when adding events to hidden calendars', type: 'checkbox', default: true },
+  ]);
+
   let hiddenCount = 0;
   let inGroup = false;
   let flushScheduled = false;
@@ -27,6 +31,7 @@ export function activate(calendar) {
     if (hiddenCount === 0) return;
     const n = hiddenCount;
     hiddenCount = 0;
+    if (!calendar.getExtensionSetting('enabled', true)) return;
     calendar.showToast(`Added ${n} event(s) to hidden calendars`, { type: 'info' });
   }
 

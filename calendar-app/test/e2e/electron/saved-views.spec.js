@@ -66,14 +66,17 @@ test.describe('Saved Views', () => {
     const dayColumns = await page.locator(SEL.dayColumn).count();
     expect(dayColumns).toBe(1);
 
-    // Apply saved view
-    await page.click(SEL.savedViewsTrigger);
-    await page.waitForSelector('.saved-views-panel.open', { timeout: 3000 });
+    // Apply saved view — panel is still open after save, so re-open if needed
+    const panelOpen = await page.locator('.saved-views-panel.open').count();
+    if (!panelOpen) {
+      await page.click(SEL.savedViewsTrigger);
+      await page.waitForSelector('.saved-views-panel.open', { timeout: 3000 });
+    }
     await page.click('.saved-views-item-name');
     await page.waitForTimeout(500);
 
     // Should be back to week view (7 columns)
-    const weekColumns = await page.locator('.day-column').count();
+    const weekColumns = await page.locator(SEL.dayColumn).count();
     expect(weekColumns).toBe(7);
   });
 });

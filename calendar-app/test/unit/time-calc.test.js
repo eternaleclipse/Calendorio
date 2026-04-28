@@ -5,6 +5,7 @@ import {
   applyMove,
   applyResizeStart,
   applyResizeEnd,
+  computeBreakSegments,
 } from '../../frontend/js/util/time-calc.js';
 import { DEFINED_BY } from '../../frontend/js/consts.js';
 
@@ -222,5 +223,105 @@ describe('applyResizeEnd', () => {
     };
     const resized = applyResizeEnd(resolved, new Date('2026-04-12T09:00:00'));
     expect(resized.duration_minutes).toBe(0);
+  });
+});
+
+describe('computeBreakSegments', () => {
+  const h = (h, m = 0) => new Date(`2026-04-12T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`);
+  const brk = (startH, startM, endH, endM) => ({ start: h(startH, startM), end: h(endH, endM) });
+  const ms = (minutes) => minutes * 60000;
+
+  describe('forward (start+duration)', () => {
+    it('one break in middle — two segments, end pushed later', () => {
+      // 9:00 start, 4h duration, break 11:00-11:30
+      // Expected: [9:00-11:00, 11:30-13:30]
+      const segs = computeBreakSegments(h(9), ms(240), [brk(11, 0, 11, 30)]);
+      expect(segs).toHaveLength(2);
+      expect(segs[0].segStart).toEqual(h(9));
+      expect(segs[0].segEnd).toEqual(h(11));
+      expect(segs[1].segStart).toEqual(h(11, 30));
+      expect(segs[1].segEnd).toEqual(h(13, 30));
+    });
+
+    it('multiple breaks', () => {
+      // 9:00 start, 4h, breaks 10:00-10:15 and 12:00-12:30
+      // Seg1: 9:00-10:00 (60m), Seg2: 10:15-12:00 (105m), Seg3: 12:30-13:45 (75m)
+      const segs = computeBreakSegments(h(9), ms(240), [brk(12, 0, 12, 30), brk(10, 0, 10, 15)]);
+      expect(segs).toHaveLength(3);
+      expect(segs[0].segEnd).toEqual(h(10));
+      expect(segs[1].segStart).toEqual(h(10, 15));
+      expect(segs[1].segEnd).toEqual(h(12));
+      expect(segs[2].segStart).toEqual(h(12, 30));
+      expect(segs[2].segEnd).toEqual(h(13, 45));
+    });
+
+    it('break at start pushes everything later', () => {
+      // 9:00 start, 2h, break 9:00-9:30
+      // Expected: single segment 9:30-11:30
+      const segs = computeBreakSegments(h(9), ms(120), [brk(9, 0, 9, 30)]);
+      expect(segs).toHaveLength(1);
+      expect(segs[0].segStart).toEqual(h(9, 30));
+      expect(segs[0].segEnd).toEqual(h(11, 30));
+    });
+
+    it('no overlapping breaks — single segment', () => {
+      const segs = computeBreakSegments(h(9), ms(120), [brk(14, 0, 14, 30)]);
+      expect(segs).toHaveLength(1);
+      expect(segs[0].segStart).toEqual(h(9));
+      expect(segs[0].segEnd).toEqual(h(11));
+    });
+
+    it('empty breaks array — single segment', () => {
+      const segs = computeBreakSegments(h(9), ms(60), []);
+      expect(segs).toHaveLength(1);
+      expect(segs[0].segStart).toEqual(h(9));
+      expect(segs[0].segEnd).toEqual(h(10));
+    });
+  });
+
+  describe('backward (end+duration)', () => {
+    it('one break in middle — two segments, start pushed earlier', () => {
+      // end 17:00, 4h duration, break 14:00-14:30
+      // Expected: [12:30-14:00, 14:30-17:00]
+      const segs = computeBreakSegments(h(17), ms(240), [brk(14, 0, 14, 30)], 'backward');
+      expect(segs).toHaveLength(2);
+      expect(segs[0].segStart).toEqual(h(12, 30));
+      expect(segs[0].segEnd).toEqual(h(14));
+      expect(segs[1].segStart).toEqual(h(14, 30));
+      expect(segs[1].segEnd).toEqual(h(17));
+    });
+
+    it('multiple breaks', () => {
+      // end 17:00, 4h, breaks 14:00-14:15 and 15:30-16:00
+      // From end backward: 16:00-17:00 (60m), 14:15-15:30 (75m), 12:55-14:00 (65m+40m=105m remaining... let me compute)
+      // Remaining = 240m. Cursor = 17:00.
+      // Break 15:30-16:00: gap 16:00-17:00 = 60m → seg. remaining=180. cursor=15:30
+      // Break 14:00-14:15: gap 14:15-15:30 = 75m → seg. remaining=105. cursor=14:00
+      // After breaks: 14:00 - 105m = 12:15 → seg [12:15-14:00]
+      const segs = computeBreakSegments(h(17), ms(240), [brk(14, 0, 14, 15), brk(15, 30, 16, 0)], 'backward');
+      expect(segs).toHaveLength(3);
+      expect(segs[0].segStart).toEqual(h(12, 15));
+      expect(segs[0].segEnd).toEqual(h(14));
+      expect(segs[1].segStart).toEqual(h(14, 15));
+      expect(segs[1].segEnd).toEqual(h(15, 30));
+      expect(segs[2].segStart).toEqual(h(16));
+      expect(segs[2].segEnd).toEqual(h(17));
+    });
+
+    it('break at end pushes start earlier', () => {
+      // end 17:00, 2h, break 16:30-17:00
+      // Expected: single segment 14:30-16:30
+      const segs = computeBreakSegments(h(17), ms(120), [brk(16, 30, 17, 0)], 'backward');
+      expect(segs).toHaveLength(1);
+      expect(segs[0].segStart).toEqual(h(14, 30));
+      expect(segs[0].segEnd).toEqual(h(16, 30));
+    });
+
+    it('no overlapping breaks — single segment', () => {
+      const segs = computeBreakSegments(h(17), ms(120), [brk(8, 0, 8, 30)], 'backward');
+      expect(segs).toHaveLength(1);
+      expect(segs[0].segStart).toEqual(h(15));
+      expect(segs[0].segEnd).toEqual(h(17));
+    });
   });
 });

@@ -91,3 +91,72 @@ export function applyResizeEnd(resolved, newEnd) {
     duration_minutes: Math.max(duration_minutes, 0),
   };
 }
+
+/**
+ * Distribute active duration around break gaps, either forward from a start
+ * anchor or backward from an end anchor.
+ *
+ * @param {Date} anchor - the fixed time boundary (start for forward, end for backward)
+ * @param {number} durationMs - total active time in milliseconds
+ * @param {Array<{start: Date, end: Date}>} breaks - break intervals, need not be sorted
+ * @param {'forward'|'backward'} [direction='forward']
+ * @returns {Array<{segStart: Date, segEnd: Date}>|null} chronological segments, or null if no splits
+ */
+export function computeBreakSegments(anchor, durationMs, breaks, direction = 'forward') {
+  if (direction === 'backward') return _computeBackward(anchor, durationMs, breaks);
+  return _computeForward(anchor, durationMs, breaks);
+}
+
+function _computeForward(start, durationMs, breaks) {
+  const sorted = [...breaks].sort((a, b) => a.start.getTime() - b.start.getTime());
+  let remaining = durationMs;
+  let cursor = start.getTime();
+  const segs = [];
+
+  for (const brk of sorted) {
+    const bs = brk.start.getTime();
+    const be = brk.end.getTime();
+    if (be <= cursor) continue;           // break entirely before cursor
+    if (remaining <= 0) break;
+
+    if (cursor < bs) {
+      const ms = Math.min(bs - cursor, remaining);
+      segs.push({ segStart: new Date(cursor), segEnd: new Date(cursor + ms) });
+      remaining -= ms;
+    }
+    cursor = Math.max(cursor, be);
+  }
+
+  if (remaining > 0) {
+    segs.push({ segStart: new Date(cursor), segEnd: new Date(cursor + remaining) });
+  }
+  return segs.length > 0 ? segs : null;
+}
+
+function _computeBackward(end, durationMs, breaks) {
+  const sorted = [...breaks].sort((a, b) => b.end.getTime() - a.end.getTime()); // reverse
+  let remaining = durationMs;
+  let cursor = end.getTime();
+  const segs = [];
+
+  for (const brk of sorted) {
+    const bs = brk.start.getTime();
+    const be = brk.end.getTime();
+    if (bs >= cursor) continue;           // break entirely after cursor
+    if (remaining <= 0) break;
+
+    if (cursor > be) {
+      const ms = Math.min(cursor - be, remaining);
+      segs.push({ segStart: new Date(cursor - ms), segEnd: new Date(cursor) });
+      remaining -= ms;
+    }
+    cursor = Math.min(cursor, bs);
+  }
+
+  if (remaining > 0) {
+    segs.push({ segStart: new Date(cursor - remaining), segEnd: new Date(cursor) });
+  }
+  if (segs.length === 0) return null;
+  segs.reverse(); // return in chronological order
+  return segs;
+}

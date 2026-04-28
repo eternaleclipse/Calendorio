@@ -7,7 +7,7 @@
 
 import { el } from '../util/dom.js';
 import { getDateFormat, formatDateByFormat, parseDateByFormat, toLocalISO, addDays } from '../util/date.js';
-import { resolveTime, snapToGrid } from '../util/time-calc.js';
+import { resolveTime, snapToGrid, computeBreakSegments } from '../util/time-calc.js';
 import { LOCAL_CALENDAR_ID } from '../consts.js';
 import { resolveCalendarDuration } from '../util/calendar-resolvers.js';
 import { pickAfterDelete } from '../util/after-delete.js';
@@ -328,6 +328,28 @@ export function activate(calendar) {
     calendar.showEventDialog(null, { start }, () => calendar.reloadData());
   }
 
+  function getResolvedBreaks() {
+    return calendar.getVisibleEventsSorted()
+      .filter(e => e.is_break && !e.all_day)
+      .map(e => { const r = resolveTime(e); return { start: r.start, end: r.end }; });
+  }
+
+  function getVisualEnd(event) {
+    const resolved = resolveTime(event);
+    if (!event.defined_by.includes('duration') || event.defined_by.includes('end')) return resolved.end;
+    const breaks = getResolvedBreaks();
+    const segs = computeBreakSegments(resolved.start, resolved.duration_minutes * 60000, breaks);
+    return segs ? segs[segs.length - 1].segEnd : resolved.end;
+  }
+
+  function getVisualStart(event) {
+    const resolved = resolveTime(event);
+    if (!event.defined_by.includes('duration') || event.defined_by.includes('start')) return resolved.start;
+    const breaks = getResolvedBreaks();
+    const segs = computeBreakSegments(resolved.end, resolved.duration_minutes * 60000, breaks, 'backward');
+    return segs ? segs[0].segStart : resolved.start;
+  }
+
   calendar.registerAction('event.create', {
     name: 'Create event on selected day', category: 'Event Actions',
     description: 'Open create dialog on the current navigated day',
@@ -356,7 +378,7 @@ export function activate(calendar) {
     handler: () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      const { end } = resolveTime(event);
+      const end = getVisualEnd(event);
       calendar.showEventDialog(null, { start: end }, () => calendar.reloadData());
     },
   });
@@ -368,7 +390,7 @@ export function activate(calendar) {
     handler: () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      const { start } = resolveTime(event);
+      const start = getVisualStart(event);
       const duration = resolveCalendarDuration(LOCAL_CALENDAR_ID);
       const newStart = new Date(start.getTime() - duration * 60000);
       calendar.showEventDialog(null, { start: newStart, end: start }, () => calendar.reloadData());
@@ -382,7 +404,7 @@ export function activate(calendar) {
     handler: () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      const { end } = resolveTime(event);
+      const end = getVisualEnd(event);
       const snap = calendar.getSettings('event_creation_snap_minutes', 15);
       const now = snapToGrid(new Date(), snap);
       if (now <= end) {
@@ -401,7 +423,7 @@ export function activate(calendar) {
     handler: () => {
       const event = calendar.getSelectedEvent();
       if (!event) return;
-      const { start } = resolveTime(event);
+      const start = getVisualStart(event);
       const snap = calendar.getSettings('event_creation_snap_minutes', 15);
       const now = snapToGrid(new Date(), snap);
       if (now >= start) {

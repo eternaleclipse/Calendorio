@@ -35,7 +35,8 @@ Both "start + duration" and "end + duration" allow for adding **break events**.
 - "Deadline at 5pm; work takes 2 hours"
 - "Study from 09:00 for 4 hours"
 
-In both cases, adding a "break" event (say, for half an hour, somewhere in the middle), will automatically "split" the event, keeping its duration, only adding a "hole" in the middle (for the break). Thus, preservign the requested duration.
+In both cases, adding a "break" event (say, for half an hour, somewhere in the middle), will automatically "split" the event, keeping its duration, only adding a "hole" in the middle (for the break). Thus, preserving the requested duration.
+The anchor point stays fixed: for start+duration the start stays put and the visual end extends later; for end+duration the end stays put and the visual start extends earlier.
 
 ## Events
 
@@ -77,6 +78,7 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
 
 - Main concept: "I wish to study for 4 hours, but spread some breaks around".
 - This example can be implemented as a main event with "start time: something ; duration: 4 hours", and a few break-events in between. Those break events will *split* the main event, but will *keep it's total duration*.
+- The anchor point (the stored time) stays fixed. Breaks push the *computed* boundary: visual end extends later for start+duration; visual start extends earlier for end+duration.
 - note: break events only work with duration-defined events (start+duration or end+duration). Fixed-boundary events (start+end) are not affected by break events.
 
 **Uncertain events**
@@ -325,9 +327,9 @@ Select, create, and modify events without the dialog.
 | `Delete` / `Backspace` | Delete event (moves to trash; auto-selects per `after_delete_select` setting) |
 | `c` / `n` / `Space` | Create event on the selected day |
 | `Shift+c` / `Shift+n` / `Shift+Space` | Create event today |
-| `p` | Create event right after the selected event |
-| `Shift+p` | Create event right before the selected event |
-| `Ctrl+P` | Create event from selected event's end to now (error if now is earlier) |
+| `p` | Create event right after the selected event (break-aware: uses visual end) |
+| `Shift+p` | Create event right before the selected event (break-aware: uses visual start) |
+| `Ctrl+P` | Create event from selected event's end to now (break-aware; error if now is earlier) |
 | `Shift+↑` | Move event *step_size* earlier |
 | `Shift+↓` | Move event *step_size* later |
 | `Ctrl+↑` | Shrink event by *step_size* (shrinks end time) |

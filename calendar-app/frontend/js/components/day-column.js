@@ -1,7 +1,7 @@
 import { el, clearChildren } from '../util/dom.js';
 import { DEFINED_BY } from '../consts.js';
 import { isSameDay, minutesSinceMidnight, toLocalISO } from '../util/date.js';
-import { resolveTime } from '../util/time-calc.js';
+import { resolveTime, computeBreakSegments } from '../util/time-calc.js';
 import { layoutOverlapping } from '../util/overlap.js';
 import { renderHourLines, renderNowLine, minutesToPx } from './time-grid.js';
 import { renderEventBlock, renderAllDayBlock } from './event-block.js';
@@ -21,36 +21,12 @@ function splitEventByBreaks(event, breakEvents) {
   const db = event.defined_by;
   if (!db.includes('duration')) return null;
 
-  const eStart = event.start.getTime();
-  const eEnd = event.end.getTime();
-  const overlapping = breakEvents.filter(b =>
-    b.start.getTime() < eEnd && b.end.getTime() > eStart
-  ).sort((a, b) => a.start.getTime() - b.start.getTime());
+  const backward = db.includes('end');
+  const anchor = backward ? event.end : event.start;
+  const durationMs = (event.duration_minutes || ((event.end - event.start) / 60000)) * 60000;
 
-  if (overlapping.length === 0) return null;
-
-  const totalDurationMs = (event.duration_minutes || ((eEnd - eStart) / 60000)) * 60000;
-  let activeRemainingMs = totalDurationMs;
-  let cursor = eStart;
-  const rawSegments = [];
-
-  for (const brk of overlapping) {
-    const brkStart = brk.start.getTime();
-    const brkEnd = brk.end.getTime();
-
-    if (cursor < brkStart && activeRemainingMs > 0) {
-      const segMs = Math.min(brkStart - cursor, activeRemainingMs);
-      rawSegments.push({ segStart: new Date(cursor), segEnd: new Date(cursor + segMs) });
-      activeRemainingMs -= segMs;
-    }
-    cursor = Math.max(cursor, brkEnd);
-  }
-
-  if (activeRemainingMs > 0) {
-    rawSegments.push({ segStart: new Date(cursor), segEnd: new Date(cursor + activeRemainingMs) });
-  }
-
-  if (rawSegments.length <= 1) return null; // No actual split occurred
+  const rawSegments = computeBreakSegments(anchor, durationMs, breakEvents, backward ? 'backward' : 'forward');
+  if (!rawSegments || rawSegments.length <= 1) return null;
 
   return rawSegments.map((seg, i) => ({
     ...event,

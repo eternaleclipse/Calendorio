@@ -130,8 +130,9 @@ The `defined_by` field records which two are authoritative.
 This enables features like "study for 4 hours with a break in the middle" where the break splits the visual representation but the event's duration is unchanged.
 
 13. **Break events and simultaneous events.** An event can be flagged as a "break event" (`is_break: true`).
-When a break overlaps a **duration-defined** event (i.e. defined by start+duration or end+duration, but NOT start+end), the main event visually splits around the break, and its total active time (duration) stays the same -- the rendered end time is pushed later to accommodate the break gap.
-Deleting the break causes the main event to "shrink" (end time moves earlier).
+When a break overlaps a **duration-defined** event (i.e. defined by start+duration or end+duration, but NOT start+end), the main event visually splits around the break, and its total active time (duration) stays the same -- the non-anchor boundary is pushed to accommodate the break gap.
+The anchor point (the stored value) is sacred: for start+duration the start is fixed and the visual end is pushed later; for end+duration the end is fixed and the visual start is pushed earlier.
+Deleting the break causes the non-anchor boundary to move back toward the anchor.
 A start+end event is unaffected by breaks -- it has fixed boundaries.
 Meanwhile, two non-break events at the same time are simply displayed side by side (overlap layout).
 This distinction -- break vs. simultaneous, and duration-defined vs. boundary-defined -- is a core design choice.

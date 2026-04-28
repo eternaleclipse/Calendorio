@@ -133,8 +133,8 @@ export function showEventDialog(event, defaults = {}, onDone) {
     timeRow,                       // 2. Start / End / Duration (+ timezone if setting on)
     radioGroup,                    // 3. Defined-by selector
     descGroup,                     // 4. Description (extensions insert after this)
-    togglesGroup,                  // 5. Toggle fields
-    calendarGroup,                 // 6. Calendar
+    calendarGroup,                 // 5. Calendar (reminders insert after this)
+    togglesGroup,                  // 6. Toggle fields
     colorFormGroup,                // 7. Color
     recurrenceGroup,               // 8. Recurrence
   ];

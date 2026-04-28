@@ -275,11 +275,12 @@ export function activate(calendar) {
     // For new events, formData.reminders is already set to null (inherit) by buildFormData.
     if (event) formData.reminders = event.reminders ?? null;
 
-    // Find the description group to insert after
-    const descGroup = modal?.querySelector('#evt-desc')?.closest('.form-group');
-    if (descGroup) {
+    // Find the calendar group to insert after (fall back to description if no calendars)
+    const anchor = modal?.querySelector('#evt-calendar')?.closest('.form-group')
+      || modal?.querySelector('#evt-desc')?.closest('.form-group');
+    if (anchor) {
       const reminderUI = buildReminderUI(formData, isNew);
-      descGroup.insertAdjacentElement('afterend', reminderUI);
+      anchor.insertAdjacentElement('afterend', reminderUI);
     }
   });
 

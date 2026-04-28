@@ -14,6 +14,7 @@ import { getLoadedExtensions, getRegisteredExtensionSettings } from '../core/ext
 import { setLevel } from '../util/logger.js';
 import { SETTINGS_SCHEMA } from './settings-schema.js';
 import { getDefault } from '../settings-registry.js';
+import { showErrorToast } from '../util/toast.js';
 
 // ── Generic renderer ────────────────────────────────────────────────────────
 
@@ -252,7 +253,7 @@ export function showSettingsDialog(onDone) {
       close();
       onDone?.();
     } catch (err) {
-      console.error('Failed to save settings:', err);
+      showErrorToast('Failed to save settings', err);
     }
   }
 }

@@ -11,6 +11,7 @@ import { createColorPicker } from './color-picker.js';
 import { get } from '../state.js';
 import { resolveCalendarDuration } from '../util/calendar-resolvers.js';
 import { updateCalendar, deleteCalendar } from '../storage.js';
+import { showErrorToast } from '../util/toast.js';
 
 /**
  * Show the calendar edit dialog.
@@ -96,7 +97,7 @@ export function showCalendarDialog(calendar, onDone) {
       close();
       onDone?.();
     } catch (err) {
-      console.error('Failed to update calendar:', err);
+      showErrorToast('Failed to update calendar', err);
     }
   }
 
@@ -106,7 +107,7 @@ export function showCalendarDialog(calendar, onDone) {
       close();
       onDone?.();
     } catch (err) {
-      console.error('Failed to delete calendar:', err);
+      showErrorToast('Failed to delete calendar', err);
     }
   }
 }

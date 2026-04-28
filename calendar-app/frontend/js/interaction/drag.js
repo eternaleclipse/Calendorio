@@ -2,6 +2,7 @@ import { snapToGrid, resolveTime, applyMove, applyResizeStart, applyResizeEnd } 
 import { minutesSinceMidnight, addDays, toLocalISO } from '../util/date.js';
 import { minutesToPx, pxToMinutes } from '../components/time-grid.js';
 import { get as stateGet, getSettings } from '../state.js';
+import { showErrorToast } from '../util/toast.js';
 import { updateEvent } from '../storage.js';
 import { setExclusiveKeyHandler } from '../keyboard.js';
 
@@ -275,7 +276,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
 
       onEventUpdated?.();
     } catch (err) {
-      console.error('Failed to update event after drag:', err);
+      showErrorToast('Failed to move event', err);
       onEventUpdated?.(); // refresh to revert visual
     }
 

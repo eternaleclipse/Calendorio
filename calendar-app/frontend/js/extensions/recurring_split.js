@@ -49,7 +49,7 @@ export function activate(calendar) {
           };
           await calendar.updateEvent(event.id, { recurrence: newRec });
         } catch (err) {
-          console.error('Failed to delete occurrence:', err);
+          calendar.showErrorToast('Failed to delete occurrence', err);
         }
         calendar.endUndoGroup();
       },
@@ -89,7 +89,7 @@ export function activate(calendar) {
             recurrence: null,
           });
         } catch (err) {
-          console.error('Failed to split occurrence:', err);
+          calendar.showErrorToast('Failed to split event', err);
         }
         calendar.endUndoGroup();
       },
@@ -161,7 +161,7 @@ export function activate(calendar) {
             recurrence: newRec,
           });
         } catch (err) {
-          console.error('Failed to split forward:', err);
+          calendar.showErrorToast('Failed to split event', err);
         }
         calendar.endUndoGroup();
       },

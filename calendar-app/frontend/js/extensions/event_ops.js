@@ -527,7 +527,7 @@ export function activate(calendar) {
         await calendar.reloadData();
       } catch (err) {
         calendar.endUndoGroup();
-        console.error('Group failed:', err);
+        calendar.showErrorToast('Failed to group events', err);
       }
     },
   });
@@ -551,7 +551,7 @@ export function activate(calendar) {
         await calendar.reloadData();
       } catch (err) {
         calendar.endUndoGroup();
-        console.error('Ungroup failed:', err);
+        calendar.showErrorToast('Failed to ungroup events', err);
       }
     },
   });

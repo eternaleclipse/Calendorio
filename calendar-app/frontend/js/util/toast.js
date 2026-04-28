@@ -58,3 +58,12 @@ export function showToast(message, { duration, type = 'info' } = {}) {
   toast.addEventListener('click', dismiss);
   return dismiss;
 }
+
+/**
+ * Log an error and show an error toast to the user.
+ * Use this in catch blocks for user-initiated actions (save, delete, etc.).
+ */
+export function showErrorToast(message, err) {
+  console.error(message + ':', err);
+  showToast(message, { type: 'error' });
+}

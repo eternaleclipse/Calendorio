@@ -5,6 +5,7 @@ import { showCalendarDialog } from './calendar-dialog.js';
 import { get, set, getSettings, subscribe } from '../state.js';
 import { addCalendar, updateCalendar, toggleCalendarVisibility, load } from '../storage.js';
 import { bus } from '../util/event-bus.js';
+import { showErrorToast } from '../util/toast.js';
 
 // ── Pure tree helpers (no closure state needed) ──────────────────────────────
 
@@ -297,7 +298,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
         await addCalendar({ name });
         await refresh();
       } catch (err) {
-        console.error('Failed to add calendar:', err);
+        showErrorToast('Failed to add calendar', err);
       }
     }
 
@@ -338,7 +339,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
         await updateCalendar(cal.id, { default_color: picker.value });
         await refresh();
       } catch (err) {
-        console.error('Failed to change calendar color:', err);
+        showErrorToast('Failed to update calendar', err);
       }
       picker.remove();
     });
@@ -353,7 +354,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
       await toggleCalendarVisibility(cal.id, !cal.visible);
       await refresh();
     } catch (err) {
-      console.error('Failed to toggle visibility:', err);
+      showErrorToast('Failed to toggle visibility', err);
     }
   }
 

@@ -326,7 +326,7 @@ function initDragInteraction(calendarContainer, calendar) {
       if (mode === 'move' && (calendar.getMultiSelectedIds().size > 1 || event.group_event_id)) {
         calendar.endUndoGroup();
       }
-      console.error('Failed to update event after drag:', err);
+      calendar.showErrorToast('Failed to move event', err);
       calendar.reloadData();
     }
 

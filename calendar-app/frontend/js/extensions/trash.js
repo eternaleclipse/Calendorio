@@ -214,21 +214,21 @@ function showTrashDialog(calendar) {
     try {
       await restoreEvent(id);
       await refresh();
-    } catch (err) { console.error('Failed to restore event:', err); }
+    } catch (err) { calendar.showErrorToast('Failed to restore event', err); }
   }
 
   async function handlePermanentDeleteEvent(id) {
     try {
       await permanentlyDeleteEvent(id);
       await refresh();
-    } catch (err) { console.error('Failed to permanently delete event:', err); }
+    } catch (err) { calendar.showErrorToast('Failed to delete event', err); }
   }
 
   async function handleRestoreCalendar(id) {
     try {
       await restoreCalendar(id);
       await refresh();
-    } catch (err) { console.error('Failed to restore calendar:', err); }
+    } catch (err) { calendar.showErrorToast('Failed to restore calendar', err); }
   }
 
   async function handlePermanentDeleteCalendar(id) {
@@ -237,7 +237,7 @@ function showTrashDialog(calendar) {
       set('deletedCalendars', filtered);
       await saveDeletedCalendars(filtered);
       await refresh();
-    } catch (err) { console.error('Failed to permanently delete calendar:', err); }
+    } catch (err) { calendar.showErrorToast('Failed to delete calendar', err); }
   }
 
   async function handleEmptyTrash() {
@@ -246,7 +246,7 @@ function showTrashDialog(calendar) {
       await saveDeletedEvents([]);
       await saveDeletedCalendars([]);
       await refresh();
-    } catch (err) { console.error('Failed to empty trash:', err); }
+    } catch (err) { calendar.showErrorToast('Failed to empty trash', err); }
   }
 
   async function refresh() {

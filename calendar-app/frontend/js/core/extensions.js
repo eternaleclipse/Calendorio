@@ -82,7 +82,7 @@ import { bus } from '../util/event-bus.js';
 import { get as stateGet, set as stateSet, getSettings as stateGetSettings, getExpandedEvents as stateGetExpandedEvents, subscribe as stateSubscribe } from '../state.js';
 import { registerAction, getActionsByCategory, fireAction, getShortcuts, getCollisions, setExclusiveKeyHandler, pushKeyInterceptor, eventToCombo, startCapture } from '../keyboard.js';
 import { addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, applyCalendarVisibilitySnapshot, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
-import { showToast } from '../util/toast.js';
+import { showToast, showErrorToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
 import { addEventBlockDecorator } from '../components/event-block.js';
 import { selectEvent, selectEvents, getSelectedEvent, getVisibleEventsSorted, selectNextEvent, selectPrevEvent, getMultiSelectedIds, getInitialEvent } from './selection.js';
@@ -225,6 +225,7 @@ export function createExtensionAPI(extensionName = '') {
 
     // ── Notifications ──
     showToast: (message, opts) => showToast(message, opts),
+    showErrorToast: (message, err) => showErrorToast(message, err),
 
     // ── Header widgets ──
     addHeaderWidget: (opts) => {

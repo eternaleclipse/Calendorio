@@ -13,6 +13,7 @@ import { deleteEvent, addEvent, updateEvent } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { selectEvent } from '../core/selection.js';
 import { getShortcuts, formatCombo } from '../keyboard.js';
+import { showErrorToast } from '../util/toast.js';
 
 /**
  * Show the event create/edit dialog.
@@ -451,7 +452,7 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
           await deleteEvent(event.id);
           close();
           onDone?.();
-        } catch (err) { console.error('Failed to delete event:', err); }
+        } catch (err) { showErrorToast('Failed to delete event', err); }
       },
     }));
   }
@@ -485,7 +486,7 @@ function buildActions(isNew, event, modal, formData, close, onDone) {
           close();
           onDone?.();
         }
-      } catch (err) { console.error('Failed to save event:', err); }
+      } catch (err) { showErrorToast('Failed to save event', err); }
     },
   }));
 
@@ -505,7 +506,7 @@ function buildHamburgerItems(event, modal, formData, close, onDone) {
           await addEvent(copyData);
           close();
           onDone?.();
-        } catch (err) { console.error('Failed to copy event:', err); }
+        } catch (err) { showErrorToast('Failed to copy event', err); }
       },
     },
     {
@@ -516,7 +517,7 @@ function buildHamburgerItems(event, modal, formData, close, onDone) {
           await addEvent({ ...rest, title: event.title + suffix });
           close();
           onDone?.();
-        } catch (err) { console.error('Duplicate failed:', err); }
+        } catch (err) { showErrorToast('Failed to duplicate event', err); }
       },
     },
   ];

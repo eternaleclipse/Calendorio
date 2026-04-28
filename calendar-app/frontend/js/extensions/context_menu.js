@@ -107,7 +107,7 @@ export function activate(calendar) {
           const dup = await calendar.addEvent({ ...rest, title: event.title + suffix });
           await calendar.reloadData();
           calendar.selectEvent(dup.id);
-        } catch (err) { console.error('Duplicate failed:', err); }
+        } catch (err) { calendar.showErrorToast('Failed to duplicate event', err); }
       }});
       appendGroupingItems(menuItems, event, multiSelectedIds);
     }
@@ -125,7 +125,7 @@ export function activate(calendar) {
           await calendar.reloadData();
           const pick = pickAfterDelete(sorted, idSet, event, mode);
           calendar.selectEvent(pick?.id || null, { recurrenceDate: pick?._recurrenceDate || null });
-        } catch (err) { console.error('Delete failed:', err); }
+        } catch (err) { calendar.showErrorToast('Failed to delete event', err); }
       }});
     }
 
@@ -179,7 +179,7 @@ export function activate(calendar) {
             await calendar.updateEvent(id, { group_event_id: groupEventId });
           }
           await calendar.reloadData();
-        } catch (err) { console.error('Group failed:', err); }
+        } catch (err) { calendar.showErrorToast('Failed to group events', err); }
       }});
     }
     if (event.group_event_id) {
@@ -195,7 +195,7 @@ export function activate(calendar) {
             }
           }
           await calendar.reloadData();
-        } catch (err) { console.error('Ungroup failed:', err); }
+        } catch (err) { calendar.showErrorToast('Failed to ungroup events', err); }
       }});
     }
   }

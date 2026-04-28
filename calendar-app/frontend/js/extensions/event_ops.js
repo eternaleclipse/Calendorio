@@ -336,6 +336,7 @@ export function activate(calendar) {
 
   function getVisualEnd(event) {
     const resolved = resolveTime(event);
+    if (event.is_break) return resolved.end;
     if (!event.defined_by.includes('duration') || event.defined_by.includes('end')) return resolved.end;
     const breaks = getResolvedBreaks();
     const segs = computeBreakSegments(resolved.start, resolved.duration_minutes * 60000, breaks);
@@ -344,6 +345,7 @@ export function activate(calendar) {
 
   function getVisualStart(event) {
     const resolved = resolveTime(event);
+    if (event.is_break) return resolved.start;
     if (!event.defined_by.includes('duration') || event.defined_by.includes('start')) return resolved.start;
     const breaks = getResolvedBreaks();
     const segs = computeBreakSegments(resolved.end, resolved.duration_minutes * 60000, breaks, 'backward');

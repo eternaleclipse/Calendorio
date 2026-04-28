@@ -63,7 +63,7 @@ test.describe('Saved Views', () => {
 
     // Switch to day view
     await switchView(page, 'day');
-    const dayColumns = await page.locator('.day-column').count();
+    const dayColumns = await page.locator(SEL.dayColumn).count();
     expect(dayColumns).toBe(1);
 
     // Apply saved view
@@ -173,7 +173,7 @@ test.describe('View Switcher', () => {
     await page.waitForTimeout(500);
 
     // Should be in day view (1 column)
-    const cols = await page.locator('.day-column').count();
+    const cols = await page.locator(SEL.dayColumn).count();
     expect(cols).toBe(1);
   });
 

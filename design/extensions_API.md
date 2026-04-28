@@ -558,6 +558,7 @@ Good examples to learn from — here's what each demonstrates:
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
 | **clipboard** | Internal clipboard; capture-phase DOM listeners; `undo:pause`/`undo:resume`; `contextMenu:opening` for trash/slot/day; Shift-held source highlight via `keydown`/`keyup` + `view:rendered`; green inset `box-shadow` class |
 | **rules** | `eventDialog:saving` with `cancelled` flag; `event:created` for non-dialog events; `readDataFile`/`writeDataFile`; `registerSettings`; dynamic `import()` for lazy UI loading; re-click save button pattern |
+| **hidden_calendar_toast** | `event:created` + undo group batching; `getState('calendars')` for visibility check; `queueMicrotask` for single-event flush |
 | **storage_area** | `registerRightPanel`; `createDayColumn` with swappable `eventsProvider`; `drag:drop` interception; `search:registerScope`; `extra_data.storage` flag pattern; dynamic tabs via `readDataFile`/`writeDataFile`; `showContextMenu` for tab/header right-click; copy/move to date with `promptConflict` from `util/copy-helpers.js`; undo groups for batch operations |
 | **ical** | File I/O via `FileReader`/`Blob` (no `readDataFile`); `contextMenu:opening` for day export; `eventDialog:hamburger`; drag-and-drop file import; `MutationObserver` for DOM reactivity; `fireAction` to chain actions; `beginUndoGroup`/`endUndoGroup` for batched import |
 

@@ -86,6 +86,7 @@ Configure how the app looks and behaves:
 - **Display**:
   - Hour height / zoom in px (default 72) — adjustable via `+`/`-` (numpad), `Ctrl+Scroll`, or Settings
   - Toast notification duration in ms (default 3,000)
+  - When events are created on hidden calendars (dialog, copy, paste, import, rules), a toast shows the count
   - Search max results shown (default 50)
   - Search date range default in ± days (default 7)
   - Search date range: recurring events — each occurrence / base event only (default: each)

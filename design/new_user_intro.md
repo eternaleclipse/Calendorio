@@ -234,6 +234,7 @@ Currently supported views:
 - Calendars behave in a folder-like structure.
   - For example, you can have a parent calendar "Health", and child calendars "Health/Sport", "Health/Cooking", etc.
   - Toggling the visibility of the parent calendar "Health" will toggle the visibility of all its child calendars.
+  - If you create or copy events into a hidden calendar, a toast notification shows how many events were added to hidden calendars.
   - default values are inherited accordingly.
     - for example, an event under "Health/Sport" will try to use the event's color, unless that one's set to "inherit" (which is the default), thus inheriting the default color of "Health/Sport", which in turn will try to inherit from "Health", and finally fall back to the app default color if "Health" also has its color set to "inherit".
 

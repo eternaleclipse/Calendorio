@@ -28,6 +28,7 @@ export const dependencies = [
   'refresh_watcher',
   'trash',
   'rules',
+  'hidden_calendar_toast',
   'storage_area',
   'ical',
   'detail_tooltip',

@@ -250,6 +250,7 @@ E.g. having a "Health" calendar, "Health/Sport", "Health/Cooking", and "Kids".
 
 Each calendar can be toggled shown/hidden.
 Using the example above, being able to toggle the "Health" calendar to `hidden` would hide all the events under "Health", "Health/Sport", and "Health/Cooking".
+When events are added to hidden calendars — via user choice, automation rules, or bulk copy — a toast shows how many events went to hidden calendars (e.g. "Added 3 event(s) to hidden calendars").
 
 25. **Inheritance via null.**
 - `event.color = null` means "inherit from the calendar's default_color".

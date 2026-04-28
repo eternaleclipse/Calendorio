@@ -28,10 +28,11 @@
  *   view:rendered    { viewType, container }
  *
  * Event dialog hooks:
- *   eventDialog:opened    { event, modal, formData, isNew }
- *   eventDialog:saving    { event, changes, modal, formData, isNew }
- *   eventDialog:hamburger { event, items }       — push items to add menu entries
- *   eventDialog:calendarChanged { modal, formData }  — when user changes the calendar
+ *   eventDialog:buildFields    { event, formData, isNew, fields }  — push { id, after, element } to add fields
+ *   eventDialog:opened         { event, modal, formData, isNew }
+ *   eventDialog:saving         { event, changes, modal, formData, isNew, cancelled }  — set cancelled=true to abort
+ *   eventDialog:hamburger      { event, items, closeDialog }      — push items to add menu entries
+ *   eventDialog:calendarChanged { modal, formData, calendarId }   — when user changes the calendar
  *
  * Context menu:
  *   contextMenu:opening  { context, items, ... }
@@ -39,10 +40,16 @@
  *     context='slot':  { slotInfo, items }
  *     context='day':   { day, items }
  *     context='week':  { weekStart, items }
+ *     context='trash': { event, items }
  *
  * Commands (emit these to trigger app actions):
- *   data:reload      — request a data reload (triggers reloadAndRefresh)
- *   navigate         { date, view? }  — navigate the calendar to a date, optionally switching view
+ *   data:reload        — request a data reload (triggers reloadAndRefresh)
+ *   navigate           { date, view? }         — navigate to a date, optionally switching view
+ *   navigate:refresh   — re-render the current view without reloading data
+ *   viewChange         { view, ndayCount? }    — switch to a different view type
+ *   settings:update    { ...settings }         — persist changed settings
+ *   drag:drop          { event, ... }          — notify that an event was drag-dropped
+ *   search:registerScope { ... }               — register an additional search scope
  *
  * App lifecycle (fired by the app):
  *   data:reloaded    — fired after reloadAndRefresh completes

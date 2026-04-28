@@ -709,10 +709,16 @@ export function showRuleConfirmation(calendar, matchingRules, currentChanges) {
       overlay.remove();
       document.removeEventListener('keydown', onKey, true);
       const approved = matchingRules.filter(r => checked.has(r.id));
-      resolve(approved.length > 0 ? approved : null);
+      resolve(approved);
     }
 
     function skip() {
+      overlay.remove();
+      document.removeEventListener('keydown', onKey, true);
+      resolve([]);
+    }
+
+    function cancel() {
       overlay.remove();
       document.removeEventListener('keydown', onKey, true);
       resolve(null);
@@ -749,9 +755,20 @@ export function showRuleConfirmation(calendar, matchingRules, currentChanges) {
     document.body.appendChild(overlay);
 
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); skip(); }
+      if (e.key === 'Escape') { e.preventDefault(); cancel(); }
       if (e.key === 'Enter') { e.preventDefault(); apply(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const btns = [...dialog.querySelectorAll('.prompt-actions .btn')];
+        const i = btns.indexOf(document.activeElement);
+        if (i < 0) return;
+        e.preventDefault();
+        const next = e.key === 'ArrowRight'
+          ? (i + 1) % btns.length
+          : (i - 1 + btns.length) % btns.length;
+        btns[next].focus();
+      }
     };
     document.addEventListener('keydown', onKey, true);
+    dialog.querySelector('.btn-primary').focus();
   });
 }

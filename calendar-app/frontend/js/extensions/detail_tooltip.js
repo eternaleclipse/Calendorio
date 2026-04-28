@@ -103,10 +103,11 @@ export function activate(calendar) {
     const selector = recDate
       ? `.event-block[data-event-id="${id}"][data-recurrence-date="${recDate}"]`
       : `.event-block[data-event-id="${id}"]`;
-    const block = document.querySelector(selector);
+    const blocks = document.querySelectorAll(selector);
+    const anchor = [...blocks].find(b => b.classList.contains('event-time-hidden'));
 
-    if (block && block.classList.contains('event-time-hidden')) {
-      show(block);
+    if (anchor) {
+      show(anchor);
     } else {
       hide();
     }

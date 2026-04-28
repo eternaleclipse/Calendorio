@@ -67,7 +67,8 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `popup:created` | `{ element, title }` | After any modal/popup is created |
 | `popup:closed` | `{ element, title }` | After any modal/popup is closed |
 | `contextMenu:opening` | `{ context, items, ...contextData }` | Right before a context menu is shown — mutate `items` |
-| `eventDialog:opened` | `{ event, modal, formData, isNew }` | After the event edit dialog is built, before snapshot |
+| `eventDialog:buildFields` | `{ event, formData, isNew, fields }` | Before dialog renders — push `{ id, after, element }` into `fields` to contribute form fields |
+| `eventDialog:opened` | `{ event, modal, formData, isNew }` | After the event edit dialog is built, before snapshot. Use for post-render hooks (keyboard handlers, etc.) |
 | `eventDialog:saving` | `{ event, changes, modal, formData, isNew, cancelled }` | When Save is clicked, after core fields collected. Set `cancelled = true` to abort the save (dialog stays open). |
 | `eventDialog:hamburger` | `{ event, items, closeDialog }` | When the event dialog hamburger menu opens |
 | `eventDialog:calendarChanged` | `{ modal, formData }` | When the user changes the calendar in the dialog |
@@ -381,21 +382,25 @@ calendar.addEventBlockDecorator((element, event, { color }) => {
 
 ### 11. Extend the event dialog
 
-Two bus events let you inject fields into the event edit dialog:
+Two bus events let you add fields to the event edit dialog:
 
-- **`eventDialog:opened`** — dialog is built and visible. Inject DOM elements and initialize fields in `formData`.
+- **`eventDialog:buildFields`** — fires before the dialog renders. Push `{ id, after, element }` into the `fields` array to contribute a form field. The `after` value is the id of the field your element should appear after (core ids: `title`, `time`, `defined-by`, `description`, `calendar`, `toggles`, `color`, `recurrence`).
 - **`eventDialog:saving`** — user clicked Save. Write values from `formData` into `changes`.
 
 ```js
-calendar.on('eventDialog:opened', ({ event, modal, formData, isNew }) => {
+calendar.on('eventDialog:buildFields', ({ event, formData, isNew, fields }) => {
   formData.my_field = event?.my_field ?? '';
 
   const input = document.createElement('input');
   input.value = formData.my_field;
   input.addEventListener('input', () => { formData.my_field = input.value; });
 
-  const descGroup = modal.querySelector('#evt-desc')?.closest('.form-group');
-  descGroup?.insertAdjacentElement('afterend', input);
+  const group = document.createElement('div');
+  group.className = 'form-group';
+  group.innerHTML = '<label>My Field</label>';
+  group.appendChild(input);
+
+  fields.push({ id: 'my-field', after: 'description', element: group });
 });
 
 calendar.on('eventDialog:saving', ({ changes, formData }) => {
@@ -403,7 +408,7 @@ calendar.on('eventDialog:saving', ({ changes, formData }) => {
 });
 ```
 
-Whatever you put in `changes` will be saved to the event.
+Whatever you put in `changes` will be saved to the event. Use `eventDialog:opened` for post-render hooks like keyboard handlers (it still fires after all fields are rendered).
 
 ---
 
@@ -551,9 +556,9 @@ Good examples to learn from — here's what each demonstrates:
 | **search_panel** | `registerSidebarPanel`; `registerAction` for search/scope shortcuts; `startCapture` for chord prefix; `selectEvent`; `showEventDialog` |
 | **command_palette** | Reading all actions (`getActions`); emitting `navigate`; settings-aware date parsing |
 | **event_modifiers** | Event block decorators; `extra_data` pattern; injecting SVG into `<body>`; capture-phase dialog keydown |
-| **reminders** | Event dialog hooks (`eventDialog:opened` / `eventDialog:saving`); periodic scheduler; platform notifications |
+| **reminders** | Event dialog field contribution (`eventDialog:buildFields` / `eventDialog:saving`); periodic scheduler; platform notifications |
 | **templates** | Context menu (`contextMenu:opening`); `showEventDialog`; file storage (`readDataFile`/`writeDataFile`); undo groups |
-| **location_link** | Minimal dialog extension — two fields added via `eventDialog:opened`/`saving` |
+| **location_link** | Minimal dialog extension — two fields added via `eventDialog:buildFields`/`saving` |
 | **recurring_split** | Context menu with recurrence-specific payload (`recurrenceDate`, `recurrenceIndex`); undo groups |
 | **refresh_watcher** | External change callbacks; `reloadData`; injecting DOM outside the sidebar |
 | **clipboard** | Internal clipboard; capture-phase DOM listeners; `undo:pause`/`undo:resume`; `contextMenu:opening` for trash/slot/day; Shift-held source highlight via `keydown`/`keyup` + `view:rendered`; green inset `box-shadow` class |

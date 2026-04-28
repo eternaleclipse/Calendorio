@@ -8,20 +8,11 @@
 import { el } from '../util/dom.js';
 
 export function activate(calendar) {
-  // Listen for dialog opened
-  calendar.on('eventDialog:opened', ({ event, modal, formData, isNew }) => {
-    // Initialize formData with current values (always set, even if dialog doesn't render fields)
+  // Contribute fields to the event dialog
+  calendar.on('eventDialog:buildFields', ({ event, formData, isNew, fields }) => {
     formData.location = event?.location || '';
     formData.web_link = event?.web_link || '';
 
-    // Find the description group to insert after it
-    const descGroup = modal.querySelector('#evt-desc')?.closest('.form-group');
-    if (!descGroup) {
-      // Even if we can't insert UI, formData is still initialized above
-      return;
-    }
-
-    // Create location field
     const locationInput = el('input', {
       type: 'text',
       id: 'evt-location',
@@ -34,7 +25,6 @@ export function activate(calendar) {
       locationInput,
     ]);
 
-    // Create web_link field
     const webLinkInput = el('input', {
       type: 'url',
       id: 'evt-web-link',
@@ -47,9 +37,8 @@ export function activate(calendar) {
       webLinkInput,
     ]);
 
-    // Insert after description
-    descGroup.insertAdjacentElement('afterend', webLinkGroup);
-    webLinkGroup.insertAdjacentElement('afterend', locationGroup);
+    fields.push({ id: 'web-link', after: 'description', element: webLinkGroup });
+    fields.push({ id: 'location', after: 'web-link', element: locationGroup });
   });
 
   // Listen for saving

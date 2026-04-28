@@ -269,19 +269,14 @@ function resolveEventReminders(event, calendars) {
 // ── Extension activation ──
 
 export function activate(calendar) {
-  // Dialog UI
-  calendar.on('eventDialog:opened', ({ event, modal, formData, isNew }) => {
+  // Contribute reminders field to the event dialog
+  calendar.on('eventDialog:buildFields', ({ event, formData, isNew, fields }) => {
     // For existing events, use the event's reminders.
     // For new events, formData.reminders is already set to null (inherit) by buildFormData.
     if (event) formData.reminders = event.reminders ?? null;
 
-    // Find the calendar group to insert after (fall back to description if no calendars)
-    const anchor = modal?.querySelector('#evt-calendar')?.closest('.form-group')
-      || modal?.querySelector('#evt-desc')?.closest('.form-group');
-    if (anchor) {
-      const reminderUI = buildReminderUI(formData, isNew);
-      anchor.insertAdjacentElement('afterend', reminderUI);
-    }
+    const reminderUI = buildReminderUI(formData, isNew);
+    fields.push({ id: 'reminders', after: 'calendar', element: reminderUI });
   });
 
   // When the calendar changes and reminders aren't touched, reset the UI to "inherit"

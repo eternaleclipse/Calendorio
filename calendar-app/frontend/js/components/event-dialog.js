@@ -83,13 +83,10 @@ export function showEventDialog(event, defaults = {}, onDone) {
     el('textarea', { id: 'evt-desc', placeholder: 'Notes...', textContent: formData.description, dir: 'auto' }),
   ]);
 
-  // 5. Extension-injected fields (location, web link, reminders) insert after
-  //    #evt-desc via eventDialog:opened — no code needed here.
-
-  // 6. Toggle fields with shortcut hints
+  // 5. Toggle fields
   const { group: togglesGroup, inAlldayRowCheck, breakCheck } = buildTogglesSection(formData);
 
-  // 7. Calendar selector
+  // 6. Calendar selector
   let calendarGroup = null;
   if (calendars.length > 0) {
     calendarGroup = el('div', { class: 'form-group' }, [
@@ -101,7 +98,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
     calendarGroup.querySelector('select').value = formData.calendar_id || LOCAL_CALENDAR_ID;
   }
 
-  // 8. Color picker
+  // 7. Color picker
   let currentCalendar = calendars.find(c => c.id === formData.calendar_id);
   const colorFormGroup = el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Color' }),
@@ -121,24 +118,28 @@ export function showEventDialog(event, defaults = {}, onDone) {
   }
   rebuildColorPicker();
 
-  // 9. Recurrence
+  // 8. Recurrence
   const recurrenceGroup = buildRecurrenceUI(formData);
 
   // ── Append fields in order ──
   // To reorder the dialog, rearrange entries in this array.
-  // Note: extensions insert after #evt-desc, so fields after descGroup get
-  // pushed down by extension-injected content (location, web link, reminders).
-  const fieldOrder = [
-    titleGroup,                    // 1. Title
-    timeRow,                       // 2. Start / End / Duration (+ timezone if setting on)
-    radioGroup,                    // 3. Defined-by selector
-    descGroup,                     // 4. Description (extensions insert after this)
-    calendarGroup,                 // 5. Calendar (reminders insert after this)
-    togglesGroup,                  // 6. Toggle fields
-    colorFormGroup,                // 7. Color
-    recurrenceGroup,               // 8. Recurrence
+  // Extensions contribute fields via eventDialog:buildFields (see below).
+  const coreFields = [
+    { id: 'title',       element: titleGroup },
+    { id: 'time',        element: timeRow },
+    { id: 'defined-by',  element: radioGroup },
+    { id: 'description', element: descGroup },
+    { id: 'calendar',    element: calendarGroup },
+    { id: 'toggles',     element: togglesGroup },
+    { id: 'color',       element: colorFormGroup },
+    { id: 'recurrence',  element: recurrenceGroup },
   ];
-  for (const field of fieldOrder) if (field) body.appendChild(field);
+
+  // Let extensions contribute fields: { id, after, element }
+  const extFields = [];
+  bus.emit('eventDialog:buildFields', { event, formData, isNew, fields: extFields });
+  const allFields = insertExtensionFields(coreFields, extFields);
+  for (const { element } of allFields) if (element) body.appendChild(element);
 
   // ── Wire event handlers ──
 
@@ -690,6 +691,18 @@ function snapshotForm(modal, formData) {
     start_tz: formData.start_tz,
     end_tz: formData.end_tz,
   });
+}
+
+function insertExtensionFields(coreFields, extFields) {
+  const result = [...coreFields];
+  for (const ext of extFields) {
+    let idx = result.findIndex(f => f.id === ext.after);
+    if (idx === -1) { result.push(ext); continue; }
+    idx++;
+    while (idx < result.length && result[idx].after === ext.after) idx++;
+    result.splice(idx, 0, ext);
+  }
+  return result;
 }
 
 function makeRadio(name, value, label, checked) {

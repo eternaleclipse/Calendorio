@@ -30,7 +30,7 @@ function ensureContainer() {
  * @returns {Function} dismiss - call to remove the toast early
  */
 export function showToast(message, { duration, type = 'info' } = {}) {
-  if (duration === undefined) duration = getSettings('toast_duration_ms', 3000);
+  if (duration === undefined) duration = getSettings('toast_duration_ms');
   const ct = ensureContainer();
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;

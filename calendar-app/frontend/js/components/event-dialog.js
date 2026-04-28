@@ -238,7 +238,7 @@ function buildFormData(event, defaults, calendars) {
       startDate = defaults.start ? new Date(defaults.start) : new Date();
       // Resolve duration from explicit default → calendar default → 60
       durationMinutes = defaults.duration_minutes || resolveCalendarDuration(calendarId);
-      const settingsDefinedBy = DEFINED_BY[getSettings('default_defined_by', 'START_DURATION')];
+      const settingsDefinedBy = DEFINED_BY[getSettings('default_defined_by')];
       definedBy = defaults.defined_by || settingsDefinedBy;
       endDate = defaults.end ? new Date(defaults.end) : new Date(startDate.getTime() + durationMinutes * 60000);
     }
@@ -369,7 +369,7 @@ function buildTimezoneSelect(id, currentValue) {
 
 function buildTimeFields(container, db, formData, touched) {
   clearChildren(container);
-  const showTz = getSettings('show_timezone_selector', false);
+  const showTz = getSettings('show_timezone_selector');
   if (db.includes('start')) {
     const startPicker = createTimePicker({
       value: formData.start,
@@ -727,5 +727,5 @@ function showValidationError(modal, message) {
   // Insert before the actions bar
   const actions = modal.querySelector('.modal-actions');
   modal.insertBefore(errorEl, actions);
-  setTimeout(() => errorEl.remove(), getSettings('validation_error_timeout_ms', 4000));
+  setTimeout(() => errorEl.remove(), getSettings('validation_error_timeout_ms'));
 }

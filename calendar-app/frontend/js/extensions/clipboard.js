@@ -122,7 +122,7 @@ export function activate(calendar) {
       start.setHours(orig.getHours(), orig.getMinutes(), orig.getSeconds(), 0);
     } else {
       const now = new Date();
-      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
+      const snap = calendar.getSettings('event_creation_snap_minutes');
       start.setHours(now.getHours(), Math.round(now.getMinutes() / snap) * snap, 0, 0);
     }
     return start;
@@ -148,7 +148,7 @@ export function activate(calendar) {
       return;
     }
     const pasted = buildPastedEvent(eventClipboard, pasteStart);
-    const trackUndo = calendar.getSettings('clipboard_in_undo_stack', false);
+    const trackUndo = calendar.getSettings('clipboard_in_undo_stack');
     if (!trackUndo) calendar.emit('undo:pause');
     try {
       const newEvent = await calendar.addEvent(pasted);
@@ -184,7 +184,7 @@ export function activate(calendar) {
       setEventClipboard(stripMeta(event));
       const ids = [...calendar.getMultiSelectedIds()];
       const count = ids.length;
-      const mode = calendar.getSettings('after_delete_select', 'previous');
+      const mode = calendar.getSettings('after_delete_select');
       const sorted = calendar.getVisibleEventsSorted();
       const idSet = new Set(ids);
       await calendar.forEachSelected(async (ev) => {

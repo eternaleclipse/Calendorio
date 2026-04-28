@@ -8,7 +8,7 @@ import { addDays, minutesSinceMidnight } from '../util/date.js';
 import { set } from '../state.js';
 
 function selectFirstEventOnDay(calendar, day) {
-  if (calendar.getSettings('auto_select_event_on_nav', true) === false) return;
+  if (calendar.getSettings('auto_select_event_on_nav') === false) return;
 
   const dayStr = day.toDateString();
   const sorted = calendar.getVisibleEventsSorted();
@@ -35,7 +35,7 @@ function selectFirstEventOnDay(calendar, day) {
 }
 
 function selectFirstEventInView(calendar) {
-  if (calendar.getSettings('auto_select_event_on_nav', true) === false) return;
+  if (calendar.getSettings('auto_select_event_on_nav') === false) return;
   const first = calendar.getInitialEvent('next');
   calendar.selectEvent(first ? first.id : null, { recurrenceDate: first?._recurrenceDate || null });
 }
@@ -52,7 +52,7 @@ function navigate(calendar, day, { viewLevel = false } = {}) {
 function shiftAnchor(calendar, direction) {
   const view = calendar.getState('currentView');
   if (view === 'nday') {
-    const mode = calendar.getSettings('nday_navigation', 'scroll');
+    const mode = calendar.getSettings('nday_navigation');
     if (mode === 'fixed') {
       const shift = calendar.getState('ndayAnchorShift') || 0;
       set('ndayAnchorShift', shift + direction);

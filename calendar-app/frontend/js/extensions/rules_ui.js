@@ -137,7 +137,7 @@ export function openRulesDialog(calendar) {
     focusClass: 'rule-row-focused',
     scrollIntoView: true,
     boundaryExit: true,
-    wrap: calendar.getSettings('menu_wrap_navigation', false),
+    wrap: calendar.getSettings('menu_wrap_navigation'),
     onSelect(idx) {
       const row = listContainer.querySelectorAll('.rule-row')[idx];
       const ruleId = row?.dataset.ruleId;
@@ -279,8 +279,8 @@ export function openRulesDialog(calendar) {
     if (!rule) return;
     const copy = JSON.parse(JSON.stringify(rule));
     copy.id = crypto.randomUUID();
-    const addSuffix = calendar.getSettings('duplicate_suffix_copy', true);
-    const suffixText = calendar.getSettings('duplicate_suffix_text', '(copy)');
+    const addSuffix = calendar.getSettings('duplicate_suffix_copy');
+    const suffixText = calendar.getSettings('duplicate_suffix_text');
     if (addSuffix !== false) copy.name = (copy.name || 'Unnamed') + ` ${suffixText}`;
     const idx = rules.indexOf(rule);
     rules.splice(idx + 1, 0, copy);

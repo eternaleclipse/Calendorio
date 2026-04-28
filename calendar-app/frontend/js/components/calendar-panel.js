@@ -164,7 +164,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
       capture: true,
       scrollIntoView: true,
       boundaryExit: true,
-      wrap: getSettings('menu_wrap_navigation', false),
+      wrap: getSettings('menu_wrap_navigation'),
       onSelect(idx) {
         const items = listWrapper.querySelectorAll('.calendar-item');
         const item = items[idx];

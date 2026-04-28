@@ -127,7 +127,7 @@ function buildWeekItems(calendar, items, wkStart) {
       action: async () => {
         const target = await promptDate('Copy week starting on\u2026', wkStart);
         if (!target) return;
-        const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day', 0)));
+        const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day')));
         if (delta === 0) return;
         const allEvents = calendar.getState('events');
         const src = eventsForWeek(allEvents, wkStart);
@@ -159,7 +159,7 @@ function buildWeekItems(calendar, items, wkStart) {
       action: async () => {
         const target = await promptDate('Move week starting on\u2026', wkStart);
         if (!target) return;
-        const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day', 0)));
+        const delta = daysBetween(wkStart, startOfWeek(target, calendar.getSettings('week_start_day')));
         if (delta === 0) return;
         const allEvents = calendar.getState('events');
         const src = eventsForWeek(allEvents, wkStart);
@@ -466,7 +466,7 @@ export function activate(calendar) {
     // Week actions — only in week and month views (guideline 15)
     const view = calendar.getState('currentView');
     if (view === 'week' || view === 'month') {
-      const wkStart = startOfWeek(day, calendar.getSettings('week_start_day', 0));
+      const wkStart = startOfWeek(day, calendar.getSettings('week_start_day'));
       items.push('separator');
       buildWeekItems(calendar, items, wkStart);
     }

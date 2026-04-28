@@ -34,7 +34,7 @@ export function createSearchPanel(container, callbacks = {}) {
 
   // Date range filter
   let dateRangeEnabled = false;
-  let dateRangeDays = getSettings('search_date_range_days', 7);
+  let dateRangeDays = getSettings('search_date_range_days');
 
   // Checkbox element references for programmatic toggling (Ctrl+K chord)
   const scopeCheckboxes = {};
@@ -207,7 +207,7 @@ export function createSearchPanel(container, callbacks = {}) {
     keyTarget: input,
     capture: true,
     scrollIntoView: true,
-    wrap: getSettings('menu_wrap_navigation', false),
+    wrap: getSettings('menu_wrap_navigation'),
     onSelect(idx) {
       const event = results[idx];
       if (event) callbacks.onEventClick?.(event);
@@ -298,8 +298,8 @@ export function createSearchPanel(container, callbacks = {}) {
     }
 
     const matchingIds = new Set();
-    const includeHidden = getSettings('search_include_hidden_calendars', true);
-    const recurrenceMode = getSettings('search_date_range_recurrence', 'each');
+    const includeHidden = getSettings('search_include_hidden_calendars');
+    const recurrenceMode = getSettings('search_date_range_recurrence');
 
     // Date range filter bounds (inclusive)
     let rangeMin = -Infinity, rangeMax = Infinity;
@@ -374,7 +374,7 @@ export function createSearchPanel(container, callbacks = {}) {
       results = [...past, ...future];
     }
 
-    const maxResults = getSettings('search_max_results', 50);
+    const maxResults = getSettings('search_max_results');
     const shown = results.slice(0, maxResults);
     shown.forEach((event, i) => {
       const color = resolveEventColor(event);

@@ -202,8 +202,8 @@ export function minutesSinceMidnight(date) {
  * Reads date_format_order and date_format_sep via getSettings().
  */
 export function getDateFormat() {
-  const order = getSettings('date_format_order', 'YYYY/MM/DD');
-  const sep = getSettings('date_format_sep', '/');
+  const order = getSettings('date_format_order');
+  const sep = getSettings('date_format_sep');
   return order.replace(/\//g, sep);
 }
 

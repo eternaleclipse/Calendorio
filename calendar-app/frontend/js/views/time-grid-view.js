@@ -62,7 +62,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
         class: ['day-header', isToday(day) ? 'today' : '', isCurrent ? 'current-day' : ''].filter(Boolean).join(' '),
         dataset: { date: day.toISOString() },
       }, [
-        el('div', { class: 'day-header-weekday', textContent: formatWeekday(day, getSettings('day_format', 'short')) }),
+        el('div', { class: 'day-header-weekday', textContent: formatWeekday(day, getSettings('day_format')) }),
         el('div', { class: 'day-header-date', textContent: String(day.getDate()) }),
       ]);
       headersGrid.appendChild(header);
@@ -87,10 +87,10 @@ export function createTimeGridView(container, config, callbacks = {}) {
     const gridWrapper = el('div', { class: 'time-grid' });
     gridWrapper.style.gridTemplateColumns = `var(--time-gutter-width) repeat(${numDays}, 1fr)`;
 
-    const freeScroll = getSettings('free_scroll', false);
-    const totalHours = freeScroll ? getSettings('free_scroll_hours', 30) : 24;
+    const freeScroll = getSettings('free_scroll');
+    const totalHours = freeScroll ? getSettings('free_scroll_hours') : 24;
 
-    const gutter = renderTimeGutter(getSettings('time_format', '24h'), totalHours);
+    const gutter = renderTimeGutter(getSettings('time_format'), totalHours);
     gridWrapper.appendChild(gutter);
 
     const columnsContainer = el('div', {
@@ -116,7 +116,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
   function setupScroll() {
     const pxPerMin = parseFloat(getComputedStyle(document.documentElement)
       .getPropertyValue('--px-per-minute'));
-    const dayStartPx = getSettings('day_start_hour', 7) * 60 * pxPerMin;
+    const dayStartPx = getSettings('day_start_hour') * 60 * pxPerMin;
     requestAnimationFrame(() => {
       if (container._freeScrollTarget != null) {
         container.scrollTop = container._freeScrollTarget;
@@ -181,7 +181,7 @@ export function createTimeGridView(container, config, callbacks = {}) {
 
     const anchorDate = get('currentDate');
     days = config.getDays(anchorDate, getSettings());
-    const rtl = getSettings('rtl_day_order', false);
+    const rtl = getSettings('rtl_day_order');
     const displayDays = rtl ? [...days].reverse() : days;
     const numDays = days.length;
 

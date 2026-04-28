@@ -64,7 +64,7 @@ export function activate(calendar) {
       scope: palette,
       focusClass: 'palette-item-selected',
       scrollIntoView: true,
-      wrap: getSettings('menu_wrap_navigation', false),
+      wrap: getSettings('menu_wrap_navigation'),
       onSelect(idx) {
         const item = currentItems[idx];
         if (!item) return;

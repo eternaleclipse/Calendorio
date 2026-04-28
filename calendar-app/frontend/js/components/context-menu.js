@@ -48,7 +48,7 @@ export function showContextMenu(x, y, items, opts = {}) {
     // as scope so every caller follows the same API (scope is always truthy).
     scope: document.body,
     focusClass: 'focused',
-    wrap: getSettings('menu_wrap_navigation', false),
+    wrap: getSettings('menu_wrap_navigation'),
     onSelect(idx) {
       if (inSubMenu) {
         const item = subMenuItems[idx];

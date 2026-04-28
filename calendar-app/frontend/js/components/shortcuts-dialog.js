@@ -67,7 +67,7 @@ export function showShortcutsDialog(onClose) {
     focusClass: 'shortcut-row-focused',
     scrollIntoView: true,
     boundaryExit: true,
-    wrap: getSettings('menu_wrap_navigation', false),
+    wrap: getSettings('menu_wrap_navigation'),
     onSelect(idx) {
       // Enter on a shortcut row starts "add shortcut" capture
       const rows = listContainer.querySelectorAll('.shortcut-row');

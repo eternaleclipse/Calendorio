@@ -128,7 +128,7 @@ export function createSegmentedPicker({
     if (digitBuffer.length >= maxLen) {
       applyDigitBuffer(idx);
     } else {
-      digitTimeout = setTimeout(() => applyDigitBuffer(idx), getSettings('time_picker_digit_timeout_ms', 800));
+      digitTimeout = setTimeout(() => applyDigitBuffer(idx), getSettings('time_picker_digit_timeout_ms'));
       segEls[idx].textContent = digitBuffer.padStart(maxLen, '_');
     }
   }

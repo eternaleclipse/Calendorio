@@ -10,7 +10,7 @@ import { createTimeGridView, formatShiftLabel } from './time-grid-view.js';
  */
 export function createNDayView(container, numDays, callbacks = {}) {
   function getNdayStart(anchorDate) {
-    const mode = getSettings('nday_navigation', 'scroll');
+    const mode = getSettings('nday_navigation');
     const shift = mode === 'fixed' ? (get('ndayAnchorShift') || 0) : 0;
     const start = mode === 'fixed'
       ? ndayWindowStart(anchorDate, numDays, shift)

@@ -69,7 +69,7 @@ export function activate(calendar) {
 
   function applyZoom(next) {
     const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next));
-    const current = calendar.getSettings('zoom_hour_height_px', ZOOM_DEFAULT);
+    const current = calendar.getSettings('zoom_hour_height_px');
     if (clamped === current) return;
     const container = document.getElementById('calendar-container');
     if (!container) return;
@@ -91,7 +91,7 @@ export function activate(calendar) {
     name: 'Zoom in (increase hour height)', category: 'Views',
     defaults: ['+'],
     handler: () => {
-      const current = calendar.getSettings('zoom_hour_height_px', ZOOM_DEFAULT);
+      const current = calendar.getSettings('zoom_hour_height_px');
       applyZoom(current + ZOOM_STEP);
     },
   });
@@ -100,7 +100,7 @@ export function activate(calendar) {
     name: 'Zoom out (decrease hour height)', category: 'Views',
     defaults: ['-'],
     handler: () => {
-      const current = calendar.getSettings('zoom_hour_height_px', ZOOM_DEFAULT);
+      const current = calendar.getSettings('zoom_hour_height_px');
       applyZoom(current - ZOOM_STEP);
     },
   });
@@ -117,7 +117,7 @@ export function activate(calendar) {
     container.addEventListener('wheel', (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      const current = calendar.getSettings('zoom_hour_height_px', ZOOM_DEFAULT);
+      const current = calendar.getSettings('zoom_hour_height_px');
       applyZoom(current + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
     }, { passive: false });
   }

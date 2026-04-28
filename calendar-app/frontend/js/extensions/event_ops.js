@@ -209,7 +209,7 @@ function openMassEditDialog(calendar) {
   async function handleDeleteAll() {
     if (!confirm(`Permanently delete ${count} events?`)) return;
     close();
-    const mode = calendar.getSettings('after_delete_select', 'previous');
+    const mode = calendar.getSettings('after_delete_select');
     const sorted = calendar.getVisibleEventsSorted();
     const primary = calendar.getSelectedEvent();
     const ids = new Set([...calendar.getMultiSelectedIds()]);
@@ -260,7 +260,7 @@ function copyEventToDate(calendar, event) {
     const newStart = new Date(resolved.start.getTime() + dayOffsetMs);
     const newEnd = new Date(resolved.end.getTime() + dayOffsetMs);
 
-    const suffix = calendar.getSettings('duplicate_suffix_copy', true) !== false ? ` ${calendar.getSettings('duplicate_suffix_text', '(copy)')}` : '';
+    const suffix = calendar.getSettings('duplicate_suffix_copy') !== false ? ` ${calendar.getSettings('duplicate_suffix_text')}` : '';
     const { id, created_at, updated_at, deleted_at, group_event_id, ...rest } = event;
     const defaults = {
       ...rest,
@@ -323,7 +323,7 @@ export function activate(calendar) {
   function createEventOnDay(day) {
     const now = new Date();
     const start = new Date(day);
-    const snap = calendar.getSettings('event_creation_snap_minutes', 15);
+    const snap = calendar.getSettings('event_creation_snap_minutes');
     start.setHours(now.getHours(), Math.round(now.getMinutes() / snap) * snap, 0, 0);
     calendar.showEventDialog(null, { start }, () => calendar.reloadData());
   }
@@ -407,7 +407,7 @@ export function activate(calendar) {
       const event = calendar.getSelectedEvent();
       if (!event) return;
       const end = getVisualEnd(event);
-      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
+      const snap = calendar.getSettings('event_creation_snap_minutes');
       const now = snapToGrid(new Date(), snap);
       if (now <= end) {
         calendar.showToast('Cannot create: current time is before the selected event ends', { type: 'error' });
@@ -426,7 +426,7 @@ export function activate(calendar) {
       const event = calendar.getSelectedEvent();
       if (!event) return;
       const start = getVisualStart(event);
-      const snap = calendar.getSettings('event_creation_snap_minutes', 15);
+      const snap = calendar.getSettings('event_creation_snap_minutes');
       const now = snapToGrid(new Date(), snap);
       if (now >= start) {
         calendar.showToast('Cannot create: current time is after the selected event starts', { type: 'error' });
@@ -452,13 +452,13 @@ export function activate(calendar) {
     handler: async () => {
       const ids = [...calendar.getMultiSelectedIds()];
       if (ids.length === 0) return;
-      if (calendar.getSettings('confirm_delete', false)) {
+      if (calendar.getSettings('confirm_delete')) {
         const msg = ids.length === 1
           ? `Delete "${calendar.getSelectedEvent()?.title || '(no title)'}"?`
           : `Delete ${ids.length} events?`;
         if (!confirm(msg)) return;
       }
-      const mode = calendar.getSettings('after_delete_select', 'previous');
+      const mode = calendar.getSettings('after_delete_select');
       const sorted = calendar.getVisibleEventsSorted();
       const primary = calendar.getSelectedEvent();
       const idSet = new Set(ids);
@@ -477,7 +477,7 @@ export function activate(calendar) {
     handler: async () => {
       const ids = [...calendar.getMultiSelectedIds()];
       if (ids.length === 0) return;
-      const suffix = calendar.getSettings('duplicate_suffix_copy', true) !== false ? ` ${calendar.getSettings('duplicate_suffix_text', '(copy)')}` : '';
+      const suffix = calendar.getSettings('duplicate_suffix_copy') !== false ? ` ${calendar.getSettings('duplicate_suffix_text')}` : '';
       let lastDup = null;
       await calendar.forEachSelected(async (event) => {
         const { id, created_at, updated_at, deleted_at, ...rest } = event;

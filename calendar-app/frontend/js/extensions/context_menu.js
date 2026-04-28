@@ -118,7 +118,7 @@ export function activate(calendar) {
       menuItems.push('separator');
       menuItems.push({ label: 'Delete', danger: true, action: async () => {
         try {
-          const mode = calendar.getSettings('after_delete_select', 'previous');
+          const mode = calendar.getSettings('after_delete_select');
           const sorted = calendar.getVisibleEventsSorted();
           const idSet = new Set([event.id]);
           await calendar.deleteEvent(event.id);
@@ -152,10 +152,10 @@ export function activate(calendar) {
     }});
 
     menuItems.push({ label: `Delete All (${count})`, danger: true, action: async () => {
-      if (calendar.getSettings('confirm_delete', false)) {
+      if (calendar.getSettings('confirm_delete')) {
         if (!confirm(`Delete ${count} events?`)) return;
       }
-      const mode = calendar.getSettings('after_delete_select', 'previous');
+      const mode = calendar.getSettings('after_delete_select');
       const sorted = calendar.getVisibleEventsSorted();
       const primary = calendar.getSelectedEvent();
       const ids = new Set([...multiSelectedIds]);

@@ -22,8 +22,8 @@ function daysInMonth(d) {
  * @returns {{ segments: Array, dayIndex: number }}
  */
 export function buildDateSegments(getDate, { yearMin = 2000, yearMax = 2099 } = {}) {
-  const fmtOrder = getSettings('date_format_order', 'YYYY/MM/DD');
-  const fmtSep = getSettings('date_format_sep', '/');
+  const fmtOrder = getSettings('date_format_order');
+  const fmtSep = getSettings('date_format_sep');
 
   const segDefs = {
     YYYY: {

@@ -167,7 +167,7 @@ export function updateSelectionVisuals() {
 function getCurrentViewRange() {
   const currentDate = get('currentDate') || new Date();
   const currentView = get('currentView') || 'week';
-  const weekStart = getSettings('week_start_day', 0);
+  const weekStart = getSettings('week_start_day');
 
   let rangeStart, rangeEnd;
   switch (currentView) {
@@ -187,7 +187,7 @@ function getCurrentViewRange() {
     }
     case 'nday': {
       const numDays = get('ndayCount');
-      const mode = getSettings('nday_navigation', 'scroll');
+      const mode = getSettings('nday_navigation');
       if (mode === 'fixed') {
         const ndayShift = get('ndayAnchorShift') || 0;
         rangeStart = ndayWindowStart(currentDate, numDays, ndayShift);
@@ -308,7 +308,7 @@ export function selectNextEvent(opts = {}) {
     // — don't override an explicit selection with a fallback
     return;
   } else if (!(opts.preserveMulti || opts.forceAdd)) {
-    const mode = getSettings('event_nav_boundary_mode', 'jump');
+    const mode = getSettings('event_nav_boundary_mode');
     if (mode === 'jump') {
       jumpToAdjacentEvent('next');
     } else if (mode === 'wrap') {
@@ -351,7 +351,7 @@ export function selectPrevEvent(opts = {}) {
     // — don't override an explicit selection with a fallback
     return;
   } else if (!(opts.preserveMulti || opts.forceAdd)) {
-    const mode = getSettings('event_nav_boundary_mode', 'jump');
+    const mode = getSettings('event_nav_boundary_mode');
     if (mode === 'jump') {
       jumpToAdjacentEvent('prev');
     } else if (mode === 'wrap') {

@@ -5,7 +5,7 @@ import { get as stateGet, getSettings } from '../state.js';
 import { updateEvent } from '../storage.js';
 import { setExclusiveKeyHandler } from '../keyboard.js';
 
-function getMoveThreshold() { return getSettings('drag_threshold_px', 4); }
+function getMoveThreshold() { return getSettings('drag_threshold_px'); }
 
 /** Eat the next click on an element so drag-then-return doesn't open edit dialog */
 function suppressNextClick(el) {
@@ -111,7 +111,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     if (!dragState.hasMoved) return;
 
     const deltaMinutes = pxToMinutes(dy);
-    const snap = getSettings('event_creation_snap_minutes', 15);
+    const snap = getSettings('event_creation_snap_minutes');
     const snappedDelta = Math.round(deltaMinutes / snap) * snap;
 
     const { mode, resolved, block, allColumns } = dragState;
@@ -147,12 +147,12 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
       const endMin = minutesSinceMidnight(resolved.end);
       const clampedStart = Math.max(0, Math.min(newStartMin, endMin));
       block.style.top = `${minutesToPx(clampedStart)}px`;
-      block.style.height = `${Math.max(minutesToPx(endMin - clampedStart), getSettings('event_block_min_height_px', 18))}px`;
+      block.style.height = `${Math.max(minutesToPx(endMin - clampedStart), getSettings('event_block_min_height_px'))}px`;
     } else if (mode === 'resize-end') {
       const startMin = minutesSinceMidnight(resolved.start);
       const newEndMin = startMin + resolved.duration_minutes + snappedDelta;
       const clampedEnd = Math.max(startMin, Math.min(newEndMin, 24 * 60));
-      block.style.height = `${Math.max(minutesToPx(clampedEnd - startMin), getSettings('event_block_min_height_px', 18))}px`;
+      block.style.height = `${Math.max(minutesToPx(clampedEnd - startMin), getSettings('event_block_min_height_px'))}px`;
     }
   }
 
@@ -190,7 +190,7 @@ export function initDragInteraction(calendarContainer, onEventUpdated) {
     const { eventId, event, mode, resolved, hasMoved, originColumnIndex, targetColumnIndex } = dragState;
     const dy = e.clientY - dragState.startY;
     const deltaMinutes = pxToMinutes(dy);
-    const snap = getSettings('event_creation_snap_minutes', 15);
+    const snap = getSettings('event_creation_snap_minutes');
     const snappedDelta = Math.round(deltaMinutes / snap) * snap;
     const dayDelta = targetColumnIndex - originColumnIndex;
 

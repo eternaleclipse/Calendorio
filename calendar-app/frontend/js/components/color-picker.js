@@ -38,8 +38,8 @@ export function createColorPicker({ currentColor, allowInherit = false, groupCol
   }
 
   // Saved + default palette
-  const savedColors = getSettings('saved_colors', []);
-  const recentColors = getSettings('recent_colors', []);
+  const savedColors = getSettings('saved_colors');
+  const recentColors = getSettings('recent_colors');
 
   if (savedColors.length > 0) {
     container.appendChild(el('label', { textContent: 'Saved', style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' } }));

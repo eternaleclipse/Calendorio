@@ -21,8 +21,8 @@ export function createTimePicker({ value, id, onChange }) {
   let date = parseValue(value);
   const pad = (n, w) => String(n).padStart(w, '0');
 
-  const yearMin = getSettings('time_picker_year_min', 2000);
-  const yearMax = getSettings('time_picker_year_max', 2099);
+  const yearMin = getSettings('time_picker_year_min');
+  const yearMax = getSettings('time_picker_year_max');
 
   const { segments: dateSegments } = buildDateSegments(() => date, { yearMin, yearMax });
 

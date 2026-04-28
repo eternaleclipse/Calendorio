@@ -58,7 +58,7 @@ export function createMonthView(container, callbacks = {}) {
       const dayIdx = (weekStartDay + i) % 7;
       headerRow.appendChild(el('div', {
         class: 'month-weekday-header',
-        textContent: weekdayName(dayIdx, getSettings('day_format', 'short')),
+        textContent: weekdayName(dayIdx, getSettings('day_format')),
       }));
     }
     grid.appendChild(headerRow);
@@ -119,7 +119,7 @@ export function createMonthView(container, callbacks = {}) {
 
     const anchorDate = get('currentDate');
     currentMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
-    const weekStartDay = getSettings('week_start_day', 0);
+    const weekStartDay = getSettings('week_start_day');
 
     container.appendChild(buildModeBar());
     container.appendChild(buildGrid(anchorDate, weekStartDay));
@@ -180,7 +180,7 @@ export function createMonthView(container, callbacks = {}) {
         });
         const label = el('span', {
           class: 'month-event-label',
-          textContent: formatTime(eventStart, getSettings('time_format', '24h')) + ' ' + (event.title || ''),
+          textContent: formatTime(eventStart, getSettings('time_format')) + ' ' + (event.title || ''),
           dir: getTextDir(event.title),
         });
         indicator.appendChild(dot);

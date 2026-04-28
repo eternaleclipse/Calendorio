@@ -168,7 +168,7 @@ function initKeyboard() {
   const savedShortcuts = loadKeyboardShortcuts();
   const shortcuts = Object.keys(savedShortcuts).length > 0
     ? savedShortcuts
-    : (getSettings('keyboard_shortcuts', {}));
+    : (getSettings('keyboard_shortcuts'));
   keyboard.init(shortcuts);
 }
 

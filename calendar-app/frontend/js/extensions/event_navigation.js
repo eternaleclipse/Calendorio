@@ -43,7 +43,7 @@ export function activate(calendar) {
 
       const idx = sameDayEvents.findIndex(e => e.id === currentId);
       const nextIdx = idx + 1;
-      const wraps = calendar.getSettings('tab_wraps_in_day', true) !== false;
+      const wraps = calendar.getSettings('tab_wraps_in_day') !== false;
       if (nextIdx >= sameDayEvents.length) {
         if (!wraps) return;
         const e = sameDayEvents[0];
@@ -73,7 +73,7 @@ export function activate(calendar) {
       if (sameDayEvents.length <= 1) return;
 
       const idx = sameDayEvents.findIndex(e => e.id === currentId);
-      const wraps = calendar.getSettings('tab_wraps_in_day', true) !== false;
+      const wraps = calendar.getSettings('tab_wraps_in_day') !== false;
       if (idx <= 0) {
         if (!wraps) return;
         const e = sameDayEvents[sameDayEvents.length - 1];

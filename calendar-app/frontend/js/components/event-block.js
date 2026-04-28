@@ -55,7 +55,7 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   const color = resolveEventColor(event);
 
   const isBreak = event._isBreak || event.is_break;
-  const minHeight = isBreak ? 4 : getSettings('event_block_min_height_px', 18);
+  const minHeight = isBreak ? 4 : getSettings('event_block_min_height_px');
   const { top, height, leftPercent, widthCalc, durationMinutes } =
     calcBlockPosition(resolved, column, totalColumns, dayDate, minHeight);
 
@@ -151,7 +151,7 @@ function buildBlockContent(block, event, resolved, durationMinutes, dayDate, hei
   const handleSize = durationMinutes <= 30 ? 5 : 12;
   const showTopHandle = !event._isSegment || event._segmentIndex === 0;
   const showBottomHandle = !event._isSegment || event._segmentIndex === event._totalSegments - 1;
-  const breakDisplay = getSettings('break_display', 'title');
+  const breakDisplay = getSettings('break_display');
   const hideTime = height < HIDE_TIME_THRESHOLD;
 
   if (showTopHandle) {

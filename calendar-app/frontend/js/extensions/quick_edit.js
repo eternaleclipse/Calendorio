@@ -69,7 +69,7 @@ function computeChanges(event, mode, minutes, calendar) {
     case 'move-next-period':
     case 'move-prev-period': {
       const dir = mode === 'move-next-period' ? 1 : -1;
-      const setting = calendar?.getSettings('quick_edit_shift_move', 'week');
+      const setting = calendar?.getSettings('quick_edit_shift_move');
       const view = calendar?.getState('currentView') ?? 'week';
       if (setting === 'view' && view === 'month') {
         const newStart = addMonths(resolved.start, dir);

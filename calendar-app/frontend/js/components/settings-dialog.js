@@ -3,7 +3,7 @@
  *
  * Settings are defined declaratively in SETTINGS_SCHEMA. The generic renderer
  * builds the DOM, and save auto-collects values with constraint clamping.
- * Adding a new setting = add to INITIAL_DATA.settings() + add to the schema.
+ * Adding a new setting = add one entry to settings-registry.js.
  */
 
 import { el } from '../util/dom.js';
@@ -13,9 +13,7 @@ import { saveSettings } from '../storage.js';
 import { getLoadedExtensions, getRegisteredExtensionSettings } from '../core/extensions.js';
 import { setLevel } from '../util/logger.js';
 import { SETTINGS_SCHEMA } from './settings-schema.js';
-import { INITIAL_DATA } from '../consts.js';
-
-const SETTING_DEFAULTS = INITIAL_DATA.settings();
+import { getDefault } from '../settings-registry.js';
 
 // ── Generic renderer ────────────────────────────────────────────────────────
 
@@ -54,7 +52,7 @@ function renderField(field, value) {
       inputEl = el('input', numAttrs);
       getValue = () => {
         const raw = parseInt(inputEl.value);
-        const def = value ?? SETTING_DEFAULTS[field.key] ?? field.default ?? 0;
+        const def = value ?? getDefault(field.key) ?? field.default ?? 0;
         const v = isNaN(raw) ? def : raw;
         const lo = field.min ?? -Infinity;
         const hi = field.max ?? Infinity;

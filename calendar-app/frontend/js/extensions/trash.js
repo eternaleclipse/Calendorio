@@ -76,7 +76,7 @@ function showTrashDialog(calendar) {
     focusClass: 'trash-item-focused',
     scrollIntoView: true,
     boundaryExit: true,
-    wrap: calendar.getSettings('menu_wrap_navigation', false),
+    wrap: calendar.getSettings('menu_wrap_navigation'),
     onSelect(idx) {
       const rows = contentEl.querySelectorAll('.trash-item');
       rows[idx]?._onRestore?.();

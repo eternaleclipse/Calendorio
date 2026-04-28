@@ -60,7 +60,7 @@ export function activate(calendar) {
       scope: dialog,
       focusClass: 'palette-item-selected',
       scrollIntoView: true,
-      wrap: calendar.getSettings('menu_wrap_navigation', false),
+      wrap: calendar.getSettings('menu_wrap_navigation'),
       onSelect(idx) {
         const item = currentItems[idx];
         if (!item) return;
@@ -81,7 +81,7 @@ export function activate(calendar) {
       currentItems = [];
 
       const ndayCount = calendar.getState('ndayCount');
-      const savedViews = calendar.getSettings('saved_views', []);
+      const savedViews = calendar.getSettings('saved_views');
 
       // Build candidate items
       const candidates = [];
@@ -187,7 +187,7 @@ export function activate(calendar) {
         return;
       }
 
-      if (calendar.getSettings('confirm_delete_custom_view', true)) {
+      if (calendar.getSettings('confirm_delete_custom_view')) {
         if (!confirm(`Delete custom view "${item.savedViewName}"?`)) return;
       }
 

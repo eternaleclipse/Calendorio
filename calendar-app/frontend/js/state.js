@@ -7,6 +7,7 @@
 
 import { expandRecurrence } from './util/recurrence.js';
 import { resolveTime } from './util/time-calc.js';
+import { getDefault } from './settings-registry.js';
 
 const data = {
   events: [],
@@ -39,12 +40,13 @@ export function get(key) {
 
 /**
  * Access settings. No args = full object. With key = single value with fallback.
+ * Defaults come from the settings registry — no need to pass a second argument.
  * @param {string} [key] - setting key
- * @param {*} [defaultValue] - fallback if key is missing/undefined
+ * @param {*} [defaultValue] - explicit override (prefer registry default)
  */
 export function getSettings(key, defaultValue) {
   if (key === undefined) return data.settings;
-  return data.settings?.[key] ?? defaultValue;
+  return data.settings?.[key] ?? defaultValue ?? getDefault(key);
 }
 
 export function set(key, value) {
@@ -118,8 +120,8 @@ export function getExpandedEvents(rangeStart, rangeEnd, { includeHidden = true, 
 
     if (event.recurrence && event.recurrence.type) {
       const instances = expandRecurrence(event, rangeStart, rangeEnd, {
-        maxInstances: getSettings('recurrence_max_instances', 500),
-        weekStartDay: getSettings('week_start_day', 0),
+        maxInstances: getSettings('recurrence_max_instances'),
+        weekStartDay: getSettings('week_start_day'),
       });
       result.push(...instances);
     } else {

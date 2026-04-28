@@ -600,26 +600,23 @@ export function activate(calendar) {
       calendar.showEventDialog(baseEvent, {}, () => calendar.reloadData());
     },
     onSlotClick: (_day, minutes) => {
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      now.setMinutes(minutes);
-      const dur = calendar.getSettings('quick_edit_step_minutes', 15) * 4;
-      const end = new Date(now.getTime() + dur * 60000);
-      calendar.addEvent({
-        start: toLocalISO(now),
-        end: toLocalISO(end),
-        duration_minutes: dur,
+      const start = new Date(referenceDate);
+      start.setHours(0, 0, 0, 0);
+      start.setMinutes(minutes);
+      calendar.selectEvent(null);
+      calendar.showEventDialog(null, {
+        start,
         extra_data: { storage: true, storage_day: activeTabId },
-      });
-      calendar.reloadData();
+      }, () => calendar.reloadData());
     },
     onAllDayClick: () => {
-      calendar.addEvent({
-        all_day: true,
-        start: toLocalISO(new Date()),
+      const start = new Date(referenceDate);
+      start.setHours(0, 0, 0, 0);
+      calendar.selectEvent(null);
+      calendar.showEventDialog(null, {
+        start, all_day: true,
         extra_data: { storage: true, storage_day: activeTabId },
-      });
-      calendar.reloadData();
+      }, () => calendar.reloadData());
     },
   }, {
     eventsProvider: () => currentProvider(),

@@ -6,7 +6,8 @@
  */
 
 import { el } from '../util/dom.js';
-import { getDateFormat, formatDateByFormat, parseDateByFormat, toLocalISO, addDays } from '../util/date.js';
+import { formatDateByFormat, parseDateByFormat, toLocalISO, addDays } from '../util/date.js';
+import { getDateFormat } from '../util/date-format.js';
 import { resolveTime, snapToGrid, computeBreakSegments } from '../util/time-calc.js';
 import { LOCAL_CALENDAR_ID } from '../consts.js';
 import { resolveCalendarDuration } from '../util/calendar-resolvers.js';

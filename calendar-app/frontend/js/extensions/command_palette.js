@@ -12,7 +12,8 @@
  */
 
 import { el, clearChildren } from '../util/dom.js';
-import { getDateFormat, parseDateByFormat } from '../util/date.js';
+import { parseDateByFormat } from '../util/date.js';
+import { getDateFormat } from '../util/date-format.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { createNavigableList } from '../components/navigable-list.js';
 import { getSettings } from '../state.js';

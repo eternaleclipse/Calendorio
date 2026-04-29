@@ -1,5 +1,3 @@
-import { getSettings } from '../state.js';
-
 export const WEEKDAY_FULL   = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const WEEKDAY_SHORT  = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const WEEKDAY_NARROW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -195,16 +193,6 @@ export function toDateISO(date) {
  */
 export function minutesSinceMidnight(date) {
   return date.getHours() * 60 + date.getMinutes();
-}
-
-/**
- * Build the full date format string from settings (e.g. "DD-MM-YYYY").
- * Reads date_format_order and date_format_sep via getSettings().
- */
-export function getDateFormat() {
-  const order = getSettings('date_format_order');
-  const sep = getSettings('date_format_sep');
-  return order.replace(/\//g, sep);
 }
 
 /**

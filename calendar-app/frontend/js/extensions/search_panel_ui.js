@@ -1,7 +1,8 @@
 import { el, clearChildren } from '../util/dom.js';
 import { get, getSettings, getExpandedEvents, isCalendarVisible } from '../state.js';
 import { resolveEventColor } from '../util/calendar-resolvers.js';
-import { formatTime, toDateISO, isToday, getDateFormat, formatDateByFormat } from '../util/date.js';
+import { formatTime, toDateISO, isToday, formatDateByFormat } from '../util/date.js';
+import { getDateFormat } from '../util/date-format.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { getTextDir } from '../util/rtl.js';
 import { createNavigableList } from '../components/navigable-list.js';

@@ -50,7 +50,7 @@ describe('Browser mode core interactions', () => {
     await body.sendKeys('d');
     await driver.sleep(1000);
 
-    const cols = await driver.findElements(By.css('.day-column'));
+    const cols = await driver.findElements(By.css('#calendar-container .day-column'));
     assert.equal(cols.length, 1);
   });
 
@@ -59,7 +59,7 @@ describe('Browser mode core interactions', () => {
     await body.sendKeys('w');
     await driver.sleep(500);
 
-    const cols = await driver.findElements(By.css('.day-column'));
+    const cols = await driver.findElements(By.css('#calendar-container .day-column'));
     assert.equal(cols.length, 7);
   });
 

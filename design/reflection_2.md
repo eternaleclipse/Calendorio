@@ -1,3 +1,6 @@
+Date: 2026.04.28
+Version: 0.3.0
+
 ● Here's my honest assessment.                                                                                                                                                                                                                                                
                                                                                           
   ---

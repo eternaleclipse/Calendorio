@@ -1,3 +1,6 @@
+Date: 2026.04.20
+Version: 0.1.5
+
 # Code & Design Assessment — Post-Refactor Review
 
 This is a reflective assessment, not an implementation plan.

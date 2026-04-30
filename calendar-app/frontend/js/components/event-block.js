@@ -194,8 +194,7 @@ function applyGroupHoverBehavior(block, event) {
  */
 function multiDaySuffix(event, dayDate, settingKey) {
   if (!dayDate || !event.start || !event.end) return '';
-  const settings = getSettings();
-  if (!(settings?.[settingKey] ?? false)) return '';
+  if (!getSettings(settingKey)) return '';
 
   const eventStart = new Date(event.start);
   const eventEnd = new Date(event.end);

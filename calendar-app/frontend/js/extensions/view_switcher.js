@@ -195,9 +195,8 @@ export function activate(calendar) {
     }
 
     function deleteSavedView(id) {
-      const settings = { ...calendar.getSettings() };
-      settings.saved_views = (settings.saved_views ?? []).filter(v => v.id !== id);
-      calendar.emit('settings:update', { saved_views: settings.saved_views });
+      const savedViews = (calendar.getSettings('saved_views') || []).filter(v => v.id !== id);
+      calendar.emit('settings:update', { saved_views: savedViews });
       // Re-render the list to reflect deletion
       render(input.value.trim());
     }
@@ -267,10 +266,8 @@ export function activate(calendar) {
         calendar.getState('calendars') ?? [],
       );
 
-      const settings = { ...calendar.getSettings() };
-      if (!settings.saved_views) settings.saved_views = [];
-      settings.saved_views.push(newView);
-      calendar.emit('settings:update', { saved_views: settings.saved_views });
+      const savedViews = [...(calendar.getSettings('saved_views') || []), newView];
+      calendar.emit('settings:update', { saved_views: savedViews });
       close();
     }
 

@@ -66,8 +66,7 @@ export function createSavedViewsDropdown(onApply) {
 
   function renderPanel() {
     clearChildren(panel);
-    const settings = getSettings();
-    const views = settings.saved_views ?? [];
+    const views = getSettings('saved_views') || [];
 
     if (views.length === 0) {
       panel.appendChild(el('div', {
@@ -128,7 +127,7 @@ export function createSavedViewsDropdown(onApply) {
 
   async function deleteView(id) {
     const settings = getSettings();
-    settings.saved_views = (settings.saved_views ?? []).filter(v => v.id !== id);
+    settings.saved_views = (getSettings('saved_views') || []).filter(v => v.id !== id);
     set('settings', settings);
     await saveSettings(settings);
     renderPanel();
@@ -199,8 +198,7 @@ export function createSavedViewsDropdown(onApply) {
 
   // Update trigger star: filled if current view matches a saved view
   function updateTrigger() {
-    const settings = getSettings();
-    const views = settings.saved_views ?? [];
+    const views = getSettings('saved_views') || [];
     const currentView = get('currentView');
     const ndayCount = get('ndayCount');
     const calendars = get('calendars') ?? [];

@@ -89,7 +89,6 @@ export function activate(calendar) {
     }
     const multiSelectedIds = calendar.getMultiSelectedIds();
 
-    const settings = calendar.getSettings();
     const isMulti = multiSelectedIds.size >= 2;
     const menuItems = [];
 
@@ -101,7 +100,7 @@ export function activate(calendar) {
       // Single event: standard actions
       menuItems.push({ label: 'Edit', action: () => calendar.showEventDialog(event, {}, () => calendar.reloadData()) });
       menuItems.push({ label: 'Duplicate', action: async () => {
-        const suffix = settings.duplicate_suffix_copy !== false ? ` ${settings.duplicate_suffix_text ?? '(copy)'}` : '';
+        const suffix = calendar.getSettings('duplicate_suffix_copy') !== false ? ` ${calendar.getSettings('duplicate_suffix_text')}` : '';
         const { id, created_at, updated_at, deleted_at, ...rest } = event;
         try {
           const dup = await calendar.addEvent({ ...rest, title: event.title + suffix });
@@ -142,8 +141,7 @@ export function activate(calendar) {
     }});
 
     menuItems.push({ label: `Duplicate All (${count})`, action: async () => {
-      const settings = calendar.getSettings();
-      const suffix = settings.duplicate_suffix_copy !== false ? ` ${settings.duplicate_suffix_text ?? '(copy)'}` : '';
+      const suffix = calendar.getSettings('duplicate_suffix_copy') !== false ? ` ${calendar.getSettings('duplicate_suffix_text')}` : '';
       await calendar.forEachSelected(async (event) => {
         const { id, created_at, updated_at, deleted_at, ...rest } = event;
         await calendar.addEvent({ ...rest, title: (event.title || '') + suffix });

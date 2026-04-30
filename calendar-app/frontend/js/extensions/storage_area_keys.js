@@ -50,7 +50,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.smart-move', {
 		name: 'Move selected event to/from storage',
 		category: 'Storage',
-		defaults: ['Ctrl+Shift+s'],
+		defaults: [],
 		handler: async () => {
 			const sel = calendar.getSelectedEvent();
 			if (!sel) return;
@@ -58,6 +58,27 @@ export function registerStorageActions(calendar, ops, ui) {
 				await calendar.forEachSelected(async (event) => {
 					if (event.extra_data?.storage) await ops.restoreFromStorage(event.id);
 				}, 'Restore from storage');
+			} else {
+				ensureOpen();
+				await calendar.forEachSelected(async (event) => {
+					if (!event.extra_data?.storage) await ops.moveToStorage(event.id, ui.getActiveTabId());
+				}, 'Move to storage');
+			}
+		},
+	});
+
+	calendar.registerAction('storage.smart-move-to-day', {
+		name: 'Move selected event to/from storage (to selected day)',
+		category: 'Storage',
+		defaults: ['Ctrl+Shift+s'],
+		handler: async () => {
+			const sel = calendar.getSelectedEvent();
+			if (!sel) return;
+			if (sel.extra_data?.storage) {
+				const selectedDay = calendar.getState('currentDate');
+				await calendar.forEachSelected(async (event) => {
+					if (event.extra_data?.storage) await ops.moveFromStorageToDay(event.id, selectedDay, 0);
+				}, 'Restore from storage to selected day');
 			} else {
 				ensureOpen();
 				await calendar.forEachSelected(async (event) => {

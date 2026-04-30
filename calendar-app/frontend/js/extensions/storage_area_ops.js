@@ -11,11 +11,18 @@ import { resolveTime } from '../util/time-calc.js';
 import { minutesSinceMidnight, toLocalISO, toDateISO } from '../util/date.js';
 import { promptConflict, stripMeta } from '../util/copy-helpers.js';
 
+export const STORAGE_REFERENCE_DATE = new Date(2000, 0, 1);
+const STORAGE_REFERENCE_YMD = '2000-01-01';
+
 export function createStorageOps(calendar) {
 
 	function getStorageEvents(storageDay) {
 		return (calendar.getState('events') || [])
 			.filter(e => e.extra_data?.storage && (e.extra_data.storage_day ?? 0) === storageDay);
+	}
+
+	function hasReferenceDate(event) {
+		return event.start?.slice(0, 10) === STORAGE_REFERENCE_YMD;
 	}
 
 	function stripStorageFlags(extraData) {
@@ -62,6 +69,13 @@ export function createStorageOps(calendar) {
 	async function restoreFromStorage(eventId) {
 		const event = (calendar.getState('events') || []).find(e => e.id === eventId);
 		if (!event || !event.extra_data?.storage) return;
+		// Events created in storage have the dummy reference date (2000-01-01).
+		// Redirect them to today so they don't appear at an unusable date.
+		if (hasReferenceDate(event)) {
+			const today = new Date();
+			today.setHours(0, 0, 0, 0);
+			return moveFromStorageToDay(eventId, today, 0);
+		}
 		await calendar.updateEvent(eventId, {
 			extra_data: stripStorageFlags(event.extra_data),
 		});

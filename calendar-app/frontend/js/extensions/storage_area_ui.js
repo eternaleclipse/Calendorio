@@ -9,6 +9,7 @@ import { el, clearChildren } from '../util/dom.js';
 import { addDays, toDateISO } from '../util/date.js';
 import { createDayColumn } from '../components/day-column.js';
 import { makeDialog, promptDate } from '../util/copy-helpers.js';
+import { STORAGE_REFERENCE_DATE } from './storage_area_ops.js';
 
 export function createStorageUI(calendar, ops) {
 
@@ -42,7 +43,7 @@ export function createStorageUI(calendar, ops) {
 
 	// ── Reference date & provider ─────────────────────────────────────────
 
-	const referenceDate = new Date(2000, 0, 1);
+	const referenceDate = STORAGE_REFERENCE_DATE;
 	let currentProvider = ops.makeEventsProvider(activeTabId, referenceDate);
 
 	// ── Tab bar ───────────────────────────────────────────────────────────

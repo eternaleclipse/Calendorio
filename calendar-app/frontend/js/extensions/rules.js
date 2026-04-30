@@ -122,11 +122,10 @@ export function activate(calendar) {
 
       setTimeout(async () => {
         const approved = await showRuleConfirmation(calendar, needConfirm, payload.changes);
-        if (approved) {
-          confirmedChanges = computeChanges(approved, touched);
-          const saveBtn = payload.modal.querySelector('.btn-primary');
-          saveBtn?.click();
-        }
+        if (approved === null) return;  // Escape: return to editor
+        confirmedChanges = computeChanges(approved, touched);
+        const saveBtn = payload.modal.querySelector('.btn-primary');
+        saveBtn?.click();
       }, 0);
     }
   });

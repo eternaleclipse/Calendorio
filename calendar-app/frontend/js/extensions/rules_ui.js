@@ -467,17 +467,38 @@ export function showRuleConfirmation(calendar, matchingRules, currentChanges) {
     document.body.appendChild(overlay);
 
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); cancel(); }
-      if (e.key === 'Enter') { e.preventDefault(); apply(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cancel(); return; }
+      if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); apply(); return; }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         const btns = [...dialog.querySelectorAll('.prompt-actions .btn')];
         const i = btns.indexOf(document.activeElement);
         if (i < 0) return;
         e.preventDefault();
+        e.stopImmediatePropagation();
         const next = e.key === 'ArrowRight'
           ? (i + 1) % btns.length
           : (i - 1 + btns.length) % btns.length;
         btns[next].focus();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusable = dialog.querySelectorAll('input, button');
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !dialog.contains(document.activeElement)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last || !dialog.contains(document.activeElement)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            first.focus();
+          }
+        }
       }
     };
     document.addEventListener('keydown', onKey, true);

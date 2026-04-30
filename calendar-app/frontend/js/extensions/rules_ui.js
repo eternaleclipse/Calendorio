@@ -467,39 +467,42 @@ export function showRuleConfirmation(calendar, matchingRules, currentChanges) {
     document.body.appendChild(overlay);
 
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cancel(); return; }
-      if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); apply(); return; }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        const btns = [...dialog.querySelectorAll('.prompt-actions .btn')];
-        const i = btns.indexOf(document.activeElement);
-        if (i < 0) return;
+      // Block ALL keys from reaching the modal beneath
+      e.stopImmediatePropagation();
+
+      if (e.key === 'Escape') { e.preventDefault(); cancel(); return; }
+      if (e.key === 'Enter') {
+        // Enter on Skip button → native click fires skip(); everywhere else → apply
+        if (document.activeElement?.tagName === 'BUTTON'
+            && !document.activeElement.classList.contains('btn-primary')) return;
         e.preventDefault();
-        e.stopImmediatePropagation();
-        const next = e.key === 'ArrowRight'
-          ? (i + 1) % btns.length
-          : (i - 1 + btns.length) % btns.length;
-        btns[next].focus();
+        apply();
         return;
       }
-      if (e.key === 'Tab') {
-        const focusable = dialog.querySelectorAll('input, button');
+
+      // Arrow keys and Tab: cycle through all focusable elements
+      const focusable = [...dialog.querySelectorAll('input, button')];
+      const i = focusable.indexOf(document.activeElement);
+
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp'
+          || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey) {
-          if (document.activeElement === first || !dialog.contains(document.activeElement)) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            last.focus();
-          }
-        } else {
-          if (document.activeElement === last || !dialog.contains(document.activeElement)) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            first.focus();
-          }
-        }
+        e.preventDefault();
+        const dir = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1;
+        const next = i < 0 ? 0 : (i + dir + focusable.length) % focusable.length;
+        focusable[next].focus();
+        return;
       }
+
+      if (e.key === 'Tab') {
+        if (focusable.length === 0) return;
+        e.preventDefault();
+        const dir = e.shiftKey ? -1 : 1;
+        const next = i < 0 ? 0 : (i + dir + focusable.length) % focusable.length;
+        focusable[next].focus();
+        return;
+      }
+      // Space on checkboxes: native toggle (no preventDefault)
     };
     document.addEventListener('keydown', onKey, true);
     dialog.querySelector('.btn-primary').focus();

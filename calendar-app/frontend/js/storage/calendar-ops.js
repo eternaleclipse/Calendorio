@@ -8,6 +8,7 @@
  *   calendar:willDelete { calendar }
  *   calendar:deleted    { calendarId, calendar }
  *   calendar:restored   { calendar }
+ *   calendar:visibilityChanged { id, visible, descendants, before }
  */
 
 import { bus } from '../util/event-bus.js';
@@ -115,10 +116,15 @@ export async function restoreCalendar(id) {
 export async function toggleCalendarVisibility(id, visible) {
   const calendars = loadCalendars();
   const descendants = collectDescendants(id, calendars);
+  const before = {};
   for (const cal of calendars) {
-    if (descendants.has(cal.id)) cal.visible = visible;
+    if (descendants.has(cal.id)) {
+      before[cal.id] = cal.visible;
+      cal.visible = visible;
+    }
   }
   await saveCalendars(calendars);
+  bus.emit('calendar:visibilityChanged', { id, visible, descendants: [...descendants], before });
 }
 
 /**

@@ -20,6 +20,7 @@
  *   calendar:willDelete { calendar }
  *   calendar:deleted    { calendarId, calendar }
  *   calendar:restored   { calendar }
+ *   calendar:visibilityChanged { id, visible, descendants, before }
  *
  * UI events:
  *   popup:created    { element, title }          — from modal.js

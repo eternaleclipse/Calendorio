@@ -489,6 +489,8 @@ Break and all-day shortcuts live in core because they are structural properties 
 
 52. **Ctrl+Z auto-focuses restored events.** When undoing a delete, the restored event is selected and the view navigates to its date. Implemented via `selectAfterUndo` field on delete undo entries.
 
+52.1 **Calendar operations are undoable.** Deleting, editing, and toggling visibility of calendars are tracked in the undo stack. Deleting a calendar with sub-calendars creates a single undo entry that restores the entire hierarchy and re-associates orphaned events. Visibility undo uses `applyCalendarVisibilitySnapshot` to restore the exact previous state.
+
 ## Multi-day Events
 
 53. **Day index suffix.** Multi-day events can show "(day X/Y)" after the title. Two independent boolean settings control this:

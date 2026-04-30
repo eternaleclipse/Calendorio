@@ -59,6 +59,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `calendar:willDelete` | `{ calendar }` | Before a calendar is deleted |
 | `calendar:deleted` | `{ calendarId, calendar }` | After a calendar is deleted |
 | `calendar:restored` | `{ calendar }` | After a calendar is restored |
+| `calendar:visibilityChanged` | `{ id, visible, descendants, before }` | After calendar visibility is toggled (`before` maps calId → previous visible state) |
 
 **UI events**:
 

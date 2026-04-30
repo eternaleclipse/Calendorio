@@ -2,7 +2,8 @@
  * Undo / Redo extension.
  *
  * Hard undo (Ctrl+Z / Ctrl+Y):
- *   Tracks data-mutating operations (create/update/delete events).
+ *   Tracks data-mutating operations (create/update/delete events,
+ *   delete/edit/toggle-visibility calendars).
  *   Shows a toast describing what was undone and how many steps remain.
  *   If the action to undo is older than `undo_age_prompt_minutes` (default 2),
  *   prompts the user for confirmation before undoing.
@@ -146,6 +147,92 @@ export function activate(calendar) {
       timestamp: Date.now(),
       undo: async () => calendar.deleteEvent(event.id),
       redo: async () => calendar.restoreEvent(event.id),
+    });
+    redoStack.length = 0;
+  });
+
+  // ── Calendar mutation tracking ──
+
+  let pendingCalUpdate = null;
+  let pendingCalDelete = null;
+
+  calendar.on('calendar:willUpdate', ({ id, before }) => {
+    if (skipRecording) return;
+    pendingCalUpdate = { id, before };
+  });
+
+  calendar.on('calendar:updated', ({ calendar: cal, before }) => {
+    if (skipRecording) return;
+    const capturedBefore = pendingCalUpdate?.id === cal.id ? pendingCalUpdate.before : before;
+    pendingCalUpdate = null;
+    if (!capturedBefore) return;
+    pushUndo({
+      description: `Edit calendar "${capturedBefore.name}"`,
+      timestamp: Date.now(),
+      undo: async () => calendar.updateCalendar(cal.id, capturedBefore),
+      redo: async () => calendar.updateCalendar(cal.id, { ...cal }),
+    });
+    redoStack.length = 0;
+  });
+
+  calendar.on('calendar:willDelete', ({ calendar: cal }) => {
+    if (skipRecording) return;
+    if (!pendingCalDelete) {
+      // First willDelete in this batch — snapshot event associations before orphaning
+      const events = calendar.getState('events') || [];
+      pendingCalDelete = {
+        calendars: [],
+        eventAssociations: events
+          .filter(e => e.calendar_id)
+          .map(e => ({ eventId: e.id, calendarId: e.calendar_id })),
+      };
+    }
+    pendingCalDelete.calendars.push({ ...cal });
+  });
+
+  calendar.on('calendar:deleted', () => {
+    if (skipRecording || !pendingCalDelete) return;
+    const batch = pendingCalDelete;
+    pendingCalDelete = null;
+    // Remaining calendar:deleted events in this batch see null and skip
+
+    const deletedIds = new Set(batch.calendars.map(c => c.id));
+    const orphanedEvents = batch.eventAssociations.filter(a => deletedIds.has(a.calendarId));
+    const root = batch.calendars[0];
+    const desc = batch.calendars.length > 1
+      ? `Delete calendar "${root.name}" (+${batch.calendars.length - 1} sub-calendars)`
+      : `Delete calendar "${root.name}"`;
+
+    pushUndo({
+      description: desc,
+      timestamp: Date.now(),
+      undo: async () => {
+        for (const cal of batch.calendars) await calendar.restoreCalendar(cal.id);
+        for (const { eventId, calendarId } of orphanedEvents) {
+          await calendar.updateEvent(eventId, { calendar_id: calendarId });
+        }
+      },
+      redo: async () => {
+        await calendar.deleteCalendar(root.id);
+      },
+    });
+    redoStack.length = 0;
+  });
+
+  calendar.on('calendar:visibilityChanged', ({ id, visible, descendants, before }) => {
+    if (skipRecording) return;
+    const cal = (calendar.getState('calendars') || []).find(c => c.id === id);
+    const calName = cal?.name || id;
+    const wasVisible = Object.entries(before).filter(([, v]) => v).map(([k]) => k);
+    const wasHidden = Object.entries(before).filter(([, v]) => !v).map(([k]) => k);
+    pushUndo({
+      description: `${visible ? 'Show' : 'Hide'} calendar "${calName}"`,
+      timestamp: Date.now(),
+      undo: async () => calendar.applyCalendarVisibilitySnapshot(wasVisible, wasHidden),
+      redo: async () => calendar.applyCalendarVisibilitySnapshot(
+        visible ? descendants : [],
+        visible ? [] : descendants,
+      ),
     });
     redoStack.length = 0;
   });

@@ -479,7 +479,7 @@ Uses the date format from Settings (date order + separator). Partial dates suppo
 | `Ctrl+U` | Soft undo (includes navigation & selection) |
 | `Ctrl+Shift+U` | Soft redo **!not implemented yet!** |
 
-*Hard undo*: only acts on creation, deletion, editing, moving, and resizing of events.
+*Hard undo*: acts on creation, deletion, editing, moving, and resizing of events, as well as calendar operations (delete, edit, visibility toggle).
 *Soft undo*: also includes navigation actions and event selection/deselection.
 
 - There are also buttons in the header for hard Undo (↩) and Redo (↪).

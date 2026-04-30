@@ -59,6 +59,7 @@ Configure how the app looks and behaves:
   - Quick-edit step size in minutes (default 15)
   - Ctrl+Shift+Arrow move distance: always one week / one view period (default: week)
   - Event creation snap grid in minutes (default 15) — also used for drag-to-create preview alignment
+  - Create-to-now snap grid in minutes (default 5) — separate snap for Ctrl+P and create-before-from-now
   - Default defined-by for new events: start+duration / start+end / end+duration (default start+duration)
   - (boolean): Confirm before delete (default OFF)
   - (select): After deleting an event, select: next / previous (default) / first in day / first in view / none

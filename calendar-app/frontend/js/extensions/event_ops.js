@@ -408,7 +408,7 @@ export function activate(calendar) {
       const event = calendar.getSelectedEvent();
       if (!event) return;
       const end = getVisualEnd(event);
-      const snap = calendar.getSettings('event_creation_snap_minutes');
+      const snap = calendar.getSettings('create_to_now_snap_minutes');
       const now = snapToGrid(new Date(), snap);
       if (now <= end) {
         calendar.showToast('Cannot create: current time is before the selected event ends', { type: 'error' });
@@ -427,7 +427,7 @@ export function activate(calendar) {
       const event = calendar.getSelectedEvent();
       if (!event) return;
       const start = getVisualStart(event);
-      const snap = calendar.getSettings('event_creation_snap_minutes');
+      const snap = calendar.getSettings('create_to_now_snap_minutes');
       const now = snapToGrid(new Date(), snap);
       if (now >= start) {
         calendar.showToast('Cannot create: current time is after the selected event starts', { type: 'error' });

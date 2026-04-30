@@ -77,6 +77,7 @@ export const SETTINGS = {
       options: [{ value: 'week', label: 'Always one week' }, { value: 'view', label: 'One view period' }],
     },
     event_creation_snap_minutes: { default: 15, label: 'Event creation snap grid', type: 'number', min: 1, max: 60, suffix: 'min' },
+    create_to_now_snap_minutes: { default: 5,  label: 'Create-to-now snap grid', type: 'number', min: 1, max: 60, suffix: 'min' },
     default_defined_by: {
       default: 'START_DURATION', label: 'Default defined-by for new events', type: 'select',
       options: [

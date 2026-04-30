@@ -330,7 +330,7 @@ Select, create, and modify events without the dialog.
 | `Shift+c` / `Shift+n` / `Shift+Space` | Create event today |
 | `p` | Create event right after the selected event (break-aware: uses visual end) |
 | `Shift+p` | Create event right before the selected event (break-aware: uses visual start) |
-| `Ctrl+P` | Create event from selected event's end to now (break-aware; error if now is earlier) |
+| `Ctrl+P` | Create event from selected event's end to now (break-aware; snapped to its own grid, default 5 min; error if now is earlier) |
 | `Shift+↑` | Move event *step_size* earlier |
 | `Shift+↓` | Move event *step_size* later |
 | `Ctrl+↑` | Shrink event by *step_size* (shrinks end time) |

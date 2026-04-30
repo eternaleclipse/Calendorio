@@ -31,7 +31,7 @@ export function activate(calendar) {
   calendar.on('undo:resume', () => { skipRecording = false; });
 
   function getMaxUndo() {
-    return calendar.getState('settings')?.max_undo_stack ?? 1000;
+    return calendar.getSettings('max_undo_stack');
   }
   /** @type {Array<UndoEntry>} */
   const undoStack = [];
@@ -267,8 +267,7 @@ export function activate(calendar) {
 
     const entry = undoStack[undoStack.length - 1];
     const ageMinutes = (Date.now() - entry.timestamp) / 60000;
-    const settings = calendar.getState('settings');
-    const promptAge = settings?.undo_age_prompt_minutes ?? 2;
+    const promptAge = calendar.getSettings('undo_age_prompt_minutes');
 
     if (ageMinutes > promptAge) {
       const timestamp = new Date(entry.timestamp).toLocaleString();

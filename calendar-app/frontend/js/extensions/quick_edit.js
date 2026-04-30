@@ -9,7 +9,7 @@ import { resolveTime } from '../util/time-calc.js';
 import { addDays, toLocalISO } from '../util/date.js';
 
 function getStep(calendar) {
-  return calendar.getState('settings')?.quick_edit_step_minutes ?? 15;
+  return calendar.getSettings('quick_edit_step_minutes');
 }
 
 const MOVE_MODES = new Set(['move-later', 'move-earlier', 'move-next-day', 'move-prev-day', 'move-next-period', 'move-prev-period']);

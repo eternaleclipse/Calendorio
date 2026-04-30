@@ -14,15 +14,15 @@ import { minutesSinceMidnight, addDays, toLocalISO } from '../util/date.js';
 import { minutesToPx, pxToMinutes } from '../components/time-grid.js';
 
 function getMoveThreshold(calendar) {
-  return calendar.getState('settings')?.drag_threshold_px ?? 4;
+  return calendar.getSettings('drag_threshold_px');
 }
 
 function getSnapMinutes(calendar) {
-  return calendar.getState('settings')?.event_creation_snap_minutes ?? 15;
+  return calendar.getSettings('event_creation_snap_minutes');
 }
 
 function getMinBlockHeight(calendar) {
-  return calendar.getState('settings')?.event_block_min_height_px ?? 18;
+  return calendar.getSettings('event_block_min_height_px');
 }
 
 /** Eat the next click on an element so drag-then-return doesn't open edit dialog */

@@ -89,7 +89,7 @@ export function activate(calendar) {
     }
     const multiSelectedIds = calendar.getMultiSelectedIds();
 
-    const settings = calendar.getState('settings') || {};
+    const settings = calendar.getSettings();
     const isMulti = multiSelectedIds.size >= 2;
     const menuItems = [];
 
@@ -142,7 +142,7 @@ export function activate(calendar) {
     }});
 
     menuItems.push({ label: `Duplicate All (${count})`, action: async () => {
-      const settings = calendar.getState('settings') || {};
+      const settings = calendar.getSettings();
       const suffix = settings.duplicate_suffix_copy !== false ? ` ${settings.duplicate_suffix_text ?? '(copy)'}` : '';
       await calendar.forEachSelected(async (event) => {
         const { id, created_at, updated_at, deleted_at, ...rest } = event;
@@ -229,7 +229,7 @@ export function activate(calendar) {
       const rect = column.getBoundingClientRect();
       const y = e.clientY - rect.top;
       const pxPerMin = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px-per-minute'));
-      const snap = calendar.getState('settings')?.event_creation_snap_minutes ?? 15;
+      const snap = calendar.getSettings('event_creation_snap_minutes');
       const minutes = Math.round(Math.floor(y / pxPerMin) / snap) * snap;
       const dayISO = column.dataset.date;
       const day = dayISO ? new Date(dayISO) : new Date();

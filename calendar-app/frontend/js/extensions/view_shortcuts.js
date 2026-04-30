@@ -50,7 +50,7 @@ export function activate(calendar) {
     defaults: ['Ctrl+j'],
     handler: () => {
       const container = document.getElementById('calendar-container');
-      const step = calendar.getState('settings')?.scroll_step_px ?? 200;
+      const step = calendar.getSettings('scroll_step_px');
       if (container) container.scrollBy({ top: step, behavior: 'smooth' });
     },
   });
@@ -60,7 +60,7 @@ export function activate(calendar) {
     defaults: ['Ctrl+k'],
     handler: () => {
       const container = document.getElementById('calendar-container');
-      const step = calendar.getState('settings')?.scroll_step_px ?? 200;
+      const step = calendar.getSettings('scroll_step_px');
       if (container) container.scrollBy({ top: -step, behavior: 'smooth' });
     },
   });

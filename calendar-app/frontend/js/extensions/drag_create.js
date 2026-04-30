@@ -17,11 +17,11 @@ import { minutesToPx, pxToMinutes } from '../components/time-grid.js';
 import { formatTime } from '../util/date.js';
 
 function getSnapMinutes(calendar) {
-  return calendar.getState('settings')?.event_creation_snap_minutes ?? 15;
+  return calendar.getSettings('event_creation_snap_minutes');
 }
 
 function getMoveThreshold(calendar) {
-  return calendar.getState('settings')?.drag_threshold_px ?? 4;
+  return calendar.getSettings('drag_threshold_px');
 }
 
 /**
@@ -138,7 +138,7 @@ function initDragCreate(calendarContainer, calendar) {
     dragState.currentEndMinutes = effectiveBottom;
 
     // Update time label
-    const fmt = calendar.getState('settings')?.time_format ?? '24h';
+    const fmt = calendar.getSettings('time_format');
     const startDate = new Date(dragState.day);
     startDate.setHours(0, 0, 0, 0);
     startDate.setMinutes(topMin);

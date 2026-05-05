@@ -1,3 +1,9 @@
+---
+name: dependency-direction
+description: |
+   Core never depends on extensions
+user-invocable: false
+---
 # Skill: Dependency Direction — Core Never Depends on Extensions
 
 ## The Rule

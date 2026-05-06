@@ -184,8 +184,12 @@ function handleKeyDown(e) {
     }
     // Bare keys in inputs → type normally, don't dispatch shortcuts
     if (!e.ctrlKey && !e.metaKey) return;
-    // Modifier combos (Ctrl+key) in inputs: dispatch as action if one is registered.
-    // If no action is bound, the event passes through to the browser (copy/paste/etc. work).
+    // Universal text editing shortcuts — these must reach the browser in text inputs:
+    //   A=select all, C=copy, V=paste, X=cut, Z=undo, Y=redo
+    // All other Ctrl combos (Ctrl+B, Ctrl+D, Ctrl+Enter, etc.) dispatch as app shortcuts.
+    // TODO(interaction-zones): Remove this list — zone system will handle it.
+    //   See design/plan_interaction_zones.md
+    if ('acvxzy'.includes(e.key.toLowerCase()) && !e.shiftKey && !e.altKey) return;
   }
 
   const combo = eventToCombo(e);

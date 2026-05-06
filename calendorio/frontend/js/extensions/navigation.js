@@ -4,6 +4,17 @@
  * Keyboard shortcuts for navigating between days, weeks, and months.
  */
 
+export const css_code = `
+.shift-indicator {
+  cursor: pointer;
+  text-transform: none;
+}
+.shift-indicator:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+`;
+
 import { addDays, minutesSinceMidnight } from '../util/date.js';
 import { set } from '../state.js';
 

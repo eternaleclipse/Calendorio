@@ -21,6 +21,10 @@ export const css_code = `
   pointer-events: none;
   z-index: var(--z-drag-ghost);
 }
+
+.day-column.drag-target {
+  background-color: rgba(74, 158, 255, 0.08);
+}
 `;
 
 import { snapToGrid, resolveTime, applyMove, applyResizeStart, applyResizeEnd } from '../util/time-calc.js';

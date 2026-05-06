@@ -115,7 +115,7 @@ export const SETTINGS = {
     duplicate_suffix_text: {
       default: '(copy)', label: 'Duplicate suffix text', type: 'text', placeholder: '(copy)', dependsOn: 'duplicate_suffix_copy',
     },
-    clipboard_in_undo_stack:    { default: false, label: 'Track clipboard paste in undo stack', type: 'checkbox' },
+    clipboard_in_undo_stack:    { default: true, label: 'Track clipboard paste in undo stack', type: 'checkbox' },
     break_display: {
       default: 'title', label: 'Break event display', type: 'select',
       options: [

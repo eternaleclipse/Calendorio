@@ -140,13 +140,16 @@ export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appD
       const reqPath = decodeURIComponent(route.slice('/user-ext/'.length));
       const userExtDir = resolveUserExtDir(dataDir);
       const resolved = safePath(userExtDir, reqPath);
-      if (!resolved || !resolved.endsWith('.js') || !fs.existsSync(resolved)) {
+      if (!resolved || (!resolved.endsWith('.js') && !resolved.endsWith('.css')) || !fs.existsSync(resolved)) {
         res.writeHead(403);
         res.end('Forbidden: path outside user extensions directory');
         return;
       }
       const content = fs.readFileSync(resolved, 'utf-8');
-      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+      const contentType = resolved.endsWith('.css')
+        ? 'text/css; charset=utf-8'
+        : 'text/javascript; charset=utf-8';
+      res.writeHead(200, { 'Content-Type': contentType });
       res.end(content);
       return;
     }

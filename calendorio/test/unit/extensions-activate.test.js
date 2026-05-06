@@ -42,5 +42,21 @@ describe('built-in extensions', () => {
         expect(extNames.has(dep), `dependency "${dep}" of "${name}" not found`).toBe(true);
       }
     });
+
+    it(`${name}: css_code and css_files exports are valid if present`, async () => {
+      const url = 'file://' + path.join(EXT_DIR, file);
+      const mod = await import(url);
+      if (mod.css_code !== undefined) {
+        expect(typeof mod.css_code, `css_code of "${name}" must be a string`).toBe('string');
+      }
+      if (mod.css_files !== undefined) {
+        expect(Array.isArray(mod.css_files), `css_files of "${name}" must be an array`).toBe(true);
+        for (const p of mod.css_files) {
+          expect(typeof p, `css_files entry in "${name}" must be a string`).toBe('string');
+          expect(p.startsWith('/') || p.startsWith('http://') || p.startsWith('https://') || p.startsWith('//'),
+            `css_files path "${p}" in "${name}" must be relative`).toBe(false);
+        }
+      }
+    });
   }
 });

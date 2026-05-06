@@ -8,7 +8,9 @@ import { el } from '../util/dom.js';
 import { DEFAULT_COLOR } from '../util/color.js';
 import { openModal } from './modal.js';
 import { createColorPicker } from './color-picker.js';
+import { insertExtensionFields } from './event-dialog-fields.js';
 import { get } from '../state.js';
+import { bus } from '../util/event-bus.js';
 import { resolveCalendarDuration } from '../util/calendar-resolvers.js';
 import { updateCalendar, deleteCalendar } from '../storage.js';
 import { showErrorToast } from '../util/toast.js';
@@ -25,16 +27,17 @@ export function showCalendarDialog(calendar, onDone) {
 
   const { modal, body, close } = openModal({ title: 'Edit Calendar' });
 
-  // Name
-  body.appendChild(el('div', { class: 'form-group' }, [
+  // ── Core fields ──
+
+  const nameField = el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Name' }),
     el('input', { type: 'text', id: 'cal-name', value: calendar.name }),
-  ]));
+  ]);
 
-  // Parent calendar
+  let parentField = null;
   const otherCalendars = calendars.filter(c => c.id !== calendar.id);
   if (otherCalendars.length > 0) {
-    const parentSelect = el('div', { class: 'form-group' }, [
+    parentField = el('div', { class: 'form-group' }, [
       el('label', { textContent: 'Parent calendar' }),
       el('select', { id: 'cal-parent' },
         [el('option', { value: '', textContent: '(none - top level)' })].concat(
@@ -42,11 +45,9 @@ export function showCalendarDialog(calendar, onDone) {
         ),
       ),
     ]);
-    parentSelect.querySelector('select').value = calendar.parent_id || '';
-    body.appendChild(parentSelect);
+    parentField.querySelector('select').value = calendar.parent_id || '';
   }
 
-  // Default color
   const colorFormGroup = el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Default color' }),
   ]);
@@ -56,13 +57,11 @@ export function showCalendarDialog(calendar, onDone) {
     groupColor: null,
     onChange: (c) => { selectedColor = c; },
   }));
-  body.appendChild(colorFormGroup);
 
-  // Default duration (resolve from parent hierarchy if not set on this calendar)
   const defDur = calendar.default_duration_minutes ?? resolveCalendarDuration(calendar.parent_id);
   const defH = Math.floor(defDur / 60);
   const defM = defDur % 60;
-  body.appendChild(el('div', { class: 'form-group' }, [
+  const durationField = el('div', { class: 'form-group' }, [
     el('label', { textContent: 'Default event duration' }),
     el('div', { class: 'duration-picker' }, [
       el('input', { type: 'number', id: 'cal-dur-h', value: String(defH), min: '0', style: { width: '60px' } }),
@@ -70,7 +69,21 @@ export function showCalendarDialog(calendar, onDone) {
       el('input', { type: 'number', id: 'cal-dur-m', value: String(defM), min: '0', max: '59', style: { width: '60px' } }),
       el('span', { textContent: 'm', style: { color: 'var(--color-text-muted)', marginLeft: '4px' } }),
     ]),
-  ]));
+  ]);
+
+  // ── Merge core + extension fields ──
+
+  const coreFields = [
+    { id: 'name',     element: nameField },
+    { id: 'parent',   element: parentField },
+    { id: 'color',    element: colorFormGroup },
+    { id: 'duration', element: durationField },
+  ];
+
+  const extFields = [];
+  bus.emit('calendarDialog:buildFields', { calendar, fields: extFields });
+  const allFields = insertExtensionFields(coreFields, extFields);
+  for (const { element } of allFields) if (element) body.appendChild(element);
 
   // Actions
   const actions = el('div', { class: 'modal-actions' });
@@ -92,6 +105,7 @@ export function showCalendarDialog(calendar, onDone) {
       parent_id: modal.querySelector('#cal-parent')?.value || null,
       default_duration_minutes: durH * 60 + durM,
     };
+    bus.emit('calendarDialog:saving', { calendar, changes });
     try {
       await updateCalendar(calendar.id, changes);
       close();

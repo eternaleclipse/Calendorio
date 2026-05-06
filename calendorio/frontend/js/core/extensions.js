@@ -35,6 +35,10 @@
  *   eventDialog:hamburger      { event, items, closeDialog }      — push items to add menu entries
  *   eventDialog:calendarChanged { modal, formData, calendarId }   — when user changes the calendar
  *
+ * Calendar dialog hooks:
+ *   calendarDialog:buildFields  { calendar, fields }             — push { id, after, element } to add fields
+ *   calendarDialog:saving       { calendar, changes }            — write extension values into changes
+ *
  * Context menu:
  *   contextMenu:opening  { context, items, ... }
  *     context='event': { event, recurrenceDate, recurrenceIndex, items }

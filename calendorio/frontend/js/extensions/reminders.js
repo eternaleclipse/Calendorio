@@ -294,6 +294,59 @@ export function activate(calendar) {
     changes.reminders = formData.reminders;
   });
 
+  // ── Calendar dialog: default reminders ──
+
+  let calDialogReminders = [];
+
+  calendar.on('calendarDialog:buildFields', ({ calendar: cal, fields }) => {
+    calDialogReminders = Array.isArray(cal.default_reminders) ? [...cal.default_reminders] : [];
+
+    const container = el('div', { class: 'form-group', style: { borderTop: '1px solid var(--color-border)', paddingTop: '12px', marginTop: '8px' } });
+    container.appendChild(el('label', { textContent: 'Default reminders', style: { marginBottom: '8px', display: 'block' } }));
+
+    const listContainer = el('div', { id: 'cal-reminders-list', style: { marginTop: '8px' } });
+    container.appendChild(listContainer);
+
+    function rebuildList() {
+      listContainer.innerHTML = '';
+      for (let i = 0; i < calDialogReminders.length; i++) {
+        const reminder = calDialogReminders[i];
+        const row = el('div', { style: { display: 'flex', gap: '4px', marginBottom: '4px', alignItems: 'center' } }, [
+          el('span', { style: { minWidth: '120px' }, textContent: formatReminderLabel(reminder) }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-sm',
+            textContent: '\u2715',
+            style: { padding: '2px 6px', fontSize: 'var(--font-size-sm)' },
+            onClick: () => {
+              calDialogReminders.splice(i, 1);
+              rebuildList();
+            },
+          }),
+        ]);
+        listContainer.appendChild(row);
+      }
+
+      listContainer.appendChild(el('button', {
+        type: 'button',
+        class: 'btn btn-sm',
+        textContent: '+ Add reminder',
+        style: { marginTop: '4px' },
+        onClick: () => {
+          calDialogReminders.push({ type: 'minutes_before', value: 15 });
+          showReminderPicker(calDialogReminders, calDialogReminders.length - 1, rebuildList);
+        },
+      }));
+    }
+
+    rebuildList();
+    fields.push({ id: 'default-reminders', after: 'duration', element: container });
+  });
+
+  calendar.on('calendarDialog:saving', ({ calendar: cal, changes }) => {
+    changes.default_reminders = calDialogReminders.length > 0 ? calDialogReminders : null;
+  });
+
   // Start scheduler
   setInterval(() => {
     try {

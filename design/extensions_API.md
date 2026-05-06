@@ -73,6 +73,8 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `eventDialog:saving` | `{ event, changes, modal, formData, isNew, cancelled }` | When Save is clicked, after core fields collected. Set `cancelled = true` to abort the save (dialog stays open). |
 | `eventDialog:hamburger` | `{ event, items, closeDialog }` | When the event dialog hamburger menu opens |
 | `eventDialog:calendarChanged` | `{ modal, formData }` | When the user changes the calendar in the dialog |
+| `calendarDialog:buildFields` | `{ calendar, fields }` | Before calendar dialog renders — push `{ id, after, element }` into `fields` to contribute form fields (core ids: `name`, `parent`, `color`, `duration`) |
+| `calendarDialog:saving` | `{ calendar, changes }` | When Save is clicked, after core fields collected — write extension values into `changes` |
 
 **App lifecycle**:
 

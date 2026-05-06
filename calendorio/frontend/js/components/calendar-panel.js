@@ -3,6 +3,7 @@ import { DEFAULT_COLOR } from '../util/color.js';
 import { createNavigableList } from './navigable-list.js';
 import { showCalendarDialog } from './calendar-dialog.js';
 import { get, set, getSettings, subscribe } from '../state.js';
+import { setActiveZone } from '../keyboard.js';
 import { addCalendar, updateCalendar, toggleCalendarVisibility, load, moveCalendar, sortCalendarsAlpha, reorderCalendarDrop } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { showErrorToast } from '../util/toast.js';
@@ -72,25 +73,6 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   let searchInput = null;
   let listWrapper = null;
 
-  // ── Keyboard: Shift+Arrow = reorder highlighted calendar ──────────────────
-  wrapper.addEventListener('keydown', (e) => {
-    if (!navList || searchQuery) return;
-    const idx = navList.getFocusedIndex();
-    if (idx < 0) return;
-    if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const items = listWrapper?.querySelectorAll('.calendar-item');
-      const item = items?.[idx];
-      if (!item) return;
-      const calId = item.dataset.calendarId;
-      if (calId) {
-        focusedCalId = calId;
-        handleMoveCalendar(calId, e.key === 'ArrowUp' ? -1 : 1);
-      }
-    }
-  }, true);
-
   // ── Keyboard: Space = toggle visibility of highlighted calendar ───────────
   wrapper.addEventListener('keydown', (e) => {
     if (!navList) return;
@@ -133,8 +115,10 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     if (navList?.getFocusedIndex() >= 0) {
       navList.clearFocus();
       searchInput?.blur();
+      setActiveZone('mainView');
     } else {
       searchInput?.focus();
+      setActiveZone('sidebar/calendarList');
       const items = listWrapper?.querySelectorAll('.calendar-item');
       if (items?.length > 0) navList?.setFocusedIndex(0);
     }

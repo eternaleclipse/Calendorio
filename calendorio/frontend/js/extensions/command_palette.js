@@ -24,6 +24,7 @@ export function activate(calendar) {
   calendar.registerAction('palette.open', {
     name: 'Open command palette', category: 'UI',
     description: 'Open the command palette to search and run any action',
+    zone: ['global'],
     defaults: ['Ctrl+Shift+p'],
     handler: () => openPalette({ mode: 'actions' }),
   });
@@ -31,6 +32,7 @@ export function activate(calendar) {
   calendar.registerAction('palette.gotoDate', {
     name: 'Goto date', category: 'Navigation',
     description: 'Jump to a specific date (uses date format from settings)',
+    zone: ['global'],
     defaults: ['Ctrl+g'],
     handler: () => openPalette({ mode: 'date' }),
   });

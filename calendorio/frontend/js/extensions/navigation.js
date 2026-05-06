@@ -78,6 +78,7 @@ function shiftAnchor(calendar, direction) {
 export function activate(calendar) {
   calendar.registerAction('nav.today', {
     name: 'Goto today', category: 'Navigation',
+    zone: ['mainView'],
     defaults: ['t'],
     handler: () => navigate(calendar, new Date()),
   });
@@ -85,6 +86,7 @@ export function activate(calendar) {
   calendar.registerAction('nav.prev', {
     name: 'Previous (view unit)', category: 'Navigation',
     description: 'Go back by one unit in the current view',
+    zone: ['mainView'],
     defaults: ['Ctrl+ArrowLeft', 'Ctrl+h'],
     handler: () => {
       const view = calendar.getState('currentView');
@@ -104,6 +106,7 @@ export function activate(calendar) {
   calendar.registerAction('nav.next', {
     name: 'Next (view unit)', category: 'Navigation',
     description: 'Go forward by one unit in the current view',
+    zone: ['mainView'],
     defaults: ['Ctrl+ArrowRight', 'Ctrl+l'],
     handler: () => {
       const view = calendar.getState('currentView');
@@ -122,12 +125,14 @@ export function activate(calendar) {
 
   calendar.registerAction('nav.prev-day', {
     name: 'Previous day', category: 'Navigation',
+    zone: ['mainView'],
     defaults: ['ArrowLeft', 'h'],
     handler: () => navigate(calendar, addDays(calendar.getState('currentDate'), -1)),
   });
 
   calendar.registerAction('nav.next-day', {
     name: 'Next day', category: 'Navigation',
+    zone: ['mainView'],
     defaults: ['ArrowRight', 'l'],
     handler: () => navigate(calendar, addDays(calendar.getState('currentDate'), 1)),
   });
@@ -135,6 +140,7 @@ export function activate(calendar) {
   calendar.registerAction('nav.reset-shift', {
     name: 'Reset view shift', category: 'Navigation',
     description: 'Reset the view anchor shift back to default alignment',
+    zone: ['mainView'],
     defaults: [],
     handler: () => {
       const view = calendar.getState('currentView');
@@ -151,12 +157,14 @@ export function activate(calendar) {
   calendar.registerAction('nav.shift-prev', {
     name: 'Shift view back 1 day', category: 'Navigation',
     description: 'Shift view anchor back by 1 day (N-day fixed mode: shifts block; week: shifts week start)',
+    zone: ['mainView'],
     defaults: ['Alt+Shift+ArrowLeft', 'Alt+Shift+h'],
     handler: () => shiftAnchor(calendar, -1),
   });
 
   calendar.registerAction('nav.shift-next', {
     name: 'Shift view forward 1 day', category: 'Navigation',
+    zone: ['mainView'],
     description: 'Shift view anchor forward by 1 day (N-day fixed mode: shifts block; week: shifts week start)',
     defaults: ['Alt+Shift+ArrowRight', 'Alt+Shift+l'],
     handler: () => shiftAnchor(calendar, 1),

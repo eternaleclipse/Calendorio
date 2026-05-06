@@ -319,6 +319,7 @@ export function activate(calendar) {
   calendar.registerAction('undo.undo', {
     name: 'Undo', category: 'Edit',
     description: 'Undo the last data-changing action',
+    zone: ['global'],
     defaults: ['Ctrl+z'],
     handler: () => performUndo(),
   });
@@ -326,6 +327,7 @@ export function activate(calendar) {
   calendar.registerAction('undo.redo', {
     name: 'Redo', category: 'Edit',
     description: 'Redo the last undone action',
+    zone: ['global'],
     defaults: ['Ctrl+y', 'Ctrl+Shift+z'],
     handler: () => performRedo(),
   });
@@ -333,6 +335,7 @@ export function activate(calendar) {
   calendar.registerAction('undo.soft', {
     name: 'Soft undo', category: 'Edit',
     description: 'Undo the last action including navigation',
+    zone: ['global'],
     defaults: ['Ctrl+u'],
     handler: () => performSoftUndo(),
   });

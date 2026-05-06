@@ -85,7 +85,7 @@
 
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, set as stateSet, getSettings as stateGetSettings, getExpandedEvents as stateGetExpandedEvents, subscribe as stateSubscribe } from '../state.js';
-import { registerAction, getActionsByCategory, fireAction, getShortcuts, getCollisions, setExclusiveKeyHandler, pushKeyInterceptor, eventToCombo, startCapture } from '../keyboard.js';
+import { registerAction, getActionsByCategory, fireAction, getShortcuts, getCollisions, setExclusiveKeyHandler, pushKeyInterceptor, eventToCombo, startCapture, registerZone, getZones, setActiveZone } from '../keyboard.js';
 import { addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, applyCalendarVisibilitySnapshot, applyCalendarSortOrder, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
 import { showToast, showErrorToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
@@ -180,7 +180,7 @@ export function createExtensionAPI(extensionName = '') {
     subscribe: (key, cb) => stateSubscribe(key, cb),
     getExpandedEvents: (rangeStart, rangeEnd, opts) => stateGetExpandedEvents(rangeStart, rangeEnd, opts),
 
-    // ── Keyboard ──
+    // ── Keyboard & Zones ──
     registerAction: (id, opts) => registerAction(id, opts),
     getActions: () => getActionsByCategory(),
     fireAction: (actionId) => fireAction(actionId),
@@ -189,6 +189,9 @@ export function createExtensionAPI(extensionName = '') {
     pushKeyInterceptor: (fn) => pushKeyInterceptor(fn),
     eventToCombo: (e) => eventToCombo(e),
     startCapture: (cb) => startCapture(cb),
+    registerZone: (name, getElement) => registerZone(name, getElement),
+    getZones: () => getZones(),
+    setActiveZone: (zone) => setActiveZone(zone),
 
     // ── Views ──
     registerView: (id, factory) => registerView(id, factory),

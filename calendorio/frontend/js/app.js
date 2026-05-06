@@ -169,6 +169,11 @@ function initKeyboard() {
   const shortcuts = Object.keys(savedShortcuts).length > 0
     ? savedShortcuts
     : (getSettings('keyboard_shortcuts'));
+  // Register core interaction zones before extensions load
+  keyboard.registerZone('mainView', () => document.querySelector('.day-view-wrapper') || document.getElementById('view-container'));
+  keyboard.registerZone('sidebar', () => document.getElementById('calendar-panel'));
+  keyboard.registerZone('sidebar/calendarList', () => document.querySelector('.calendar-list-wrapper'));
+  keyboard.registerZone('sidebar/searchPanel', () => document.querySelector('.search-panel-wrapper'));
   keyboard.init(shortcuts);
 }
 

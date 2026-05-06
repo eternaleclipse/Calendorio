@@ -21,6 +21,7 @@ const data = {
   selectedRecurrenceDate: null, // for recurring events: ISO date (YYYY-MM-DD) of focused occurrence, or null for "all"
   ndayAnchorShift: 0,            // session-only offset for fixed-mode N-day blocks
   weekAnchorShift: 0,            // session-only offset for week view start
+  activeZone: 'mainView',        // current interaction zone (see design/plan_interaction_zones.md)
 };
 
 const listeners = {};

@@ -19,6 +19,7 @@ const TOGGLE_DEFS = [
 export function activate(calendar) {
   calendar.registerAction('event.toggle-break', {
     name: 'Toggle break event', category: 'Event Toggles',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Alt+b'],
     handler: async () => {
       const primary = calendar.getSelectedEvent();
@@ -33,6 +34,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.toggle-allday', {
     name: 'Toggle all-day event', category: 'Event Toggles',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Alt+a'],
     handler: async () => {
       const primary = calendar.getSelectedEvent();

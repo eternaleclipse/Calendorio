@@ -23,6 +23,7 @@ export function activate(calendar) {
 
   calendar.registerAction('ui.toggle-sidebar', {
     name: 'Toggle sidebar', category: 'UI',
+    zone: ['global'],
     defaults: ['b'],
     handler: () => {
       const sidebar = document.getElementById('calendar-panel');
@@ -37,6 +38,7 @@ export function activate(calendar) {
   calendar.registerAction('ui.shortcuts', {
     name: 'Open keyboard shortcuts', category: 'UI',
     description: 'Open the shortcut customization dialog',
+    zone: ['global'],
     defaults: ['Shift+?', 'Ctrl+/'],
     handler: () => {
       if (shortcutsDialogOpen) return;
@@ -47,12 +49,14 @@ export function activate(calendar) {
 
   calendar.registerAction('ui.settings', {
     name: 'Open settings', category: 'UI',
+    zone: ['global'],
     defaults: ['Ctrl+,'],
     handler: () => showSettingsDialog(() => calendar.reloadData()),
   });
 
   calendar.registerAction('ui.refresh', {
     name: 'Refresh view', category: 'UI',
+    zone: ['global'],
     defaults: ['r'],
     handler: () => calendar.reloadData(),
   });
@@ -60,6 +64,7 @@ export function activate(calendar) {
   calendar.registerAction('ui.reset-popup-position', {
     name: 'Reset popup position', category: 'UI',
     description: 'Reset the currently open popup to its default centered position',
+    zone: ['global'],
     defaults: ['Ctrl+r'],
     handler: () => {
       const overlay = document.getElementById('modal-overlay');
@@ -72,36 +77,42 @@ export function activate(calendar) {
 
   calendar.registerAction('calendar.create', {
     name: 'Create calendar', category: 'Calendar',
+    zone: ['sidebar/calendarList'],
     defaults: [],
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:add'); },
   });
 
   calendar.registerAction('calendar.focus-filter', {
     name: 'Focus calendar filter', category: 'Calendar',
+    zone: ['sidebar'],
     defaults: [],
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:focus-filter'); },
   });
 
   calendar.registerAction('calendar.toggle-focus', {
     name: 'Toggle focus calendar list/main', category: 'Calendar',
+    zone: ['global'],
     defaults: [],
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:toggle-focus'); },
   });
 
   calendar.registerAction('calendar.move-up', {
     name: 'Move selected calendar up', category: 'Calendar',
+    zone: ['sidebar/calendarList'],
     defaults: [],
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:move', { direction: -1 }); },
   });
 
   calendar.registerAction('calendar.move-down', {
     name: 'Move selected calendar down', category: 'Calendar',
+    zone: ['sidebar/calendarList'],
     defaults: [],
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:move', { direction: 1 }); },
   });
 
   calendar.registerAction('calendar.sort-alpha', {
     name: 'Sort calendars alphabetically', category: 'Calendar',
+    zone: ['sidebar/calendarList'],
     defaults: [],
     handler: () => { bus.emit('calendar:sort-alpha'); },
   });

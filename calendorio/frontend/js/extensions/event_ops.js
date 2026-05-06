@@ -356,6 +356,7 @@ export function activate(calendar) {
   calendar.registerAction('event.create', {
     name: 'Create event on selected day', category: 'Event Actions',
     description: 'Open create dialog on the current navigated day',
+    zone: ['mainView'],
     defaults: ['Space', 'c', 'n'],
     handler: () => createEventOnDay(calendar.getState('currentDate')),
   });
@@ -363,6 +364,7 @@ export function activate(calendar) {
   calendar.registerAction('event.create-today', {
     name: 'Create event today', category: 'Event Actions',
     description: 'Open create dialog at today\'s date',
+    zone: ['mainView'],
     defaults: ['Shift+Space', 'Shift+c', 'Shift+n'],
     handler: () => createEventOnDay(new Date()),
   });
@@ -370,6 +372,7 @@ export function activate(calendar) {
   calendar.registerAction('event.create-tomorrow', {
     name: 'Create event tomorrow', category: 'Event Actions',
     description: 'Open create dialog at tomorrow\'s date',
+    zone: ['mainView'],
     defaults: [],
     handler: () => createEventOnDay(addDays(new Date(), 1)),
   });
@@ -377,6 +380,7 @@ export function activate(calendar) {
   calendar.registerAction('event.create-after', {
     name: 'Create event after selected', category: 'Event Actions',
     description: 'Create a new event starting at the end of the selected event',
+    zone: ['mainView'],
     defaults: ['p'],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -389,6 +393,7 @@ export function activate(calendar) {
   calendar.registerAction('event.create-before', {
     name: 'Create event before selected', category: 'Event Actions',
     description: 'Create a new event ending at the start of the selected event',
+    zone: ['mainView'],
     defaults: ['Shift+p'],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -403,6 +408,7 @@ export function activate(calendar) {
   calendar.registerAction('event.create-after-to-now', {
     name: 'Create event from selected end to now', category: 'Event Actions',
     description: 'Create a new event starting at the selected event\'s end, ending at current time',
+    zone: ['mainView'],
     defaults: ['Ctrl+p'],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -422,6 +428,7 @@ export function activate(calendar) {
   calendar.registerAction('event.create-before-from-now', {
     name: 'Create event from now to selected start', category: 'Event Actions',
     description: 'Create a new event starting at current time, ending at the selected event\'s start',
+    zone: ['mainView'],
     defaults: [],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -440,6 +447,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.edit', {
     name: 'Edit selected event', category: 'Event Actions',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Enter', 'e'],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -449,6 +457,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.delete', {
     name: 'Delete selected event', category: 'Event Actions',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Delete', 'Backspace'],
     handler: async () => {
       const ids = [...calendar.getMultiSelectedIds()];
@@ -474,6 +483,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.duplicate', {
     name: 'Duplicate selected event', category: 'Event Actions',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Ctrl+d'],
     handler: async () => {
       const ids = [...calendar.getMultiSelectedIds()];
@@ -492,6 +502,7 @@ export function activate(calendar) {
   calendar.registerAction('event.copy-to-date', {
     name: 'Copy selected event to another date', category: 'Event Actions',
     description: 'Copy the selected event to a different date and open the edit dialog',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Ctrl+Shift+d'],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -503,6 +514,7 @@ export function activate(calendar) {
   calendar.registerAction('event.move-to-date', {
     name: 'Move selected event to another date', category: 'Event Actions',
     description: 'Move the selected event to a different date',
+    zone: ['mainView', 'storageArea'],
     defaults: [],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -514,6 +526,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.group', {
     name: 'Group selected events', category: 'Event Actions',
+    zone: ['mainView'],
     defaults: ['g'],
     handler: async () => {
       const ids = [...calendar.getMultiSelectedIds()];
@@ -535,6 +548,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.ungroup', {
     name: 'Ungroup selected events', category: 'Event Actions',
+    zone: ['mainView'],
     defaults: ['Ctrl+Shift+g'],
     handler: async () => {
       const events = calendar.getState('events');
@@ -560,6 +574,7 @@ export function activate(calendar) {
   calendar.registerAction('event.mass-edit', {
     name: 'Mass edit selected events', category: 'Event Actions',
     description: 'Open bulk edit dialog for all multi-selected events',
+    zone: ['mainView', 'storageArea'],
     defaults: [],
     handler: () => {
       const ids = calendar.getMultiSelectedIds();

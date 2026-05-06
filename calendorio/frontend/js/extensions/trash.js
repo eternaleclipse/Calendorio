@@ -32,6 +32,7 @@ export const dependencies = ['undo'];
 export function activate(calendar) {
   calendar.registerAction('ui.trash', {
     name: 'Open trash', category: 'UI',
+    zone: ['global'],
     defaults: [],
     handler: () => showTrashDialog(calendar),
   });

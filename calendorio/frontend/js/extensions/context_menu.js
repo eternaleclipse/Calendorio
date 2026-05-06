@@ -23,6 +23,7 @@ export function activate(calendar) {
   calendar.registerAction('event.context-menu', {
     name: 'Open event context menu', category: 'Event Actions',
     description: 'Open the right-click menu for the focused event',
+    zone: ['mainView', 'storageArea'],
     defaults: ['ContextMenu'],
     handler: () => {
       const selectedId = calendar.getState('selectedEventId');

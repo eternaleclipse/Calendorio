@@ -58,6 +58,7 @@ export function activate(calendar) {
 	// ── Panel registration ────────────────────────────────────────────────
 
 	calendar.registerRightPanel(ui.wrapper);
+	calendar.registerZone('storageArea', () => document.getElementById('right-panel'));
 	calendar.subscribe('events', () => ui.refresh());
 
 	// ── Drag integration ──────────────────────────────────────────────────

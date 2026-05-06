@@ -469,6 +469,7 @@ export function activate(calendar) {
     name: 'Import .ics file',
     category: 'Import/Export',
     description: 'Open a file picker to import events from an .ics file',
+    zone: ['global'],
     defaults: [],
     handler: () => fileInput.click(),
   });
@@ -477,6 +478,7 @@ export function activate(calendar) {
     name: 'Export selected events to .ics',
     category: 'Import/Export',
     description: 'Export the currently selected event(s) to an .ics file',
+    zone: ['global'],
     defaults: [],
     handler: () => exportSelected(),
   });
@@ -485,6 +487,7 @@ export function activate(calendar) {
     name: 'Export all events to .ics',
     category: 'Import/Export',
     description: 'Export all calendar events to a single .ics file',
+    zone: ['global'],
     defaults: [],
     handler: () => exportAll(),
   });

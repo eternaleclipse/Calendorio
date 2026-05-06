@@ -14,28 +14,28 @@ const ZOOM_DEFAULT = 72;
 
 export function activate(calendar) {
   calendar.registerAction('view.day', {
-    name: 'Day view', category: 'Views',
+    name: 'Day view', category: 'Views', zone: ['mainView'],
     defaults: ['d'],
     handler: () => calendar.emit('viewChange', { view: 'day' }),
   });
   calendar.registerAction('view.nday', {
-    name: 'N-day view', category: 'Views',
+    name: 'N-day view', category: 'Views', zone: ['mainView'],
     defaults: ['3'],
     handler: () => calendar.emit('viewChange', { view: 'nday' }),
   });
   calendar.registerAction('view.week', {
-    name: 'Week view', category: 'Views',
+    name: 'Week view', category: 'Views', zone: ['mainView'],
     defaults: ['w'],
     handler: () => calendar.emit('viewChange', { view: 'week' }),
   });
   calendar.registerAction('view.month', {
-    name: 'Month view', category: 'Views',
+    name: 'Month view', category: 'Views', zone: ['mainView'],
     defaults: ['m'],
     handler: () => calendar.emit('viewChange', { view: 'month' }),
   });
 
   calendar.registerAction('view.month-toggle-mode', {
-    name: 'Toggle month view mode (All / All-day only)', category: 'Views',
+    name: 'Toggle month view mode (All / All-day only)', category: 'Views', zone: ['mainView'],
     defaults: [],
     handler: () => {
       if (calendar.getState('currentView') !== 'month') return;
@@ -46,7 +46,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('view.scroll-down', {
-    name: 'Scroll view down', category: 'Views',
+    name: 'Scroll view down', category: 'Views', zone: ['mainView'],
     defaults: ['Ctrl+j'],
     handler: () => {
       const container = document.getElementById('calendar-container');
@@ -56,7 +56,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('view.scroll-up', {
-    name: 'Scroll view up', category: 'Views',
+    name: 'Scroll view up', category: 'Views', zone: ['mainView'],
     defaults: ['Ctrl+k'],
     handler: () => {
       const container = document.getElementById('calendar-container');
@@ -88,7 +88,7 @@ export function activate(calendar) {
   }
 
   calendar.registerAction('view.zoom-in', {
-    name: 'Zoom in (increase hour height)', category: 'Views',
+    name: 'Zoom in (increase hour height)', category: 'Views', zone: ['mainView'],
     defaults: ['+'],
     handler: () => {
       const current = calendar.getSettings('zoom_hour_height_px');
@@ -97,7 +97,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('view.zoom-out', {
-    name: 'Zoom out (decrease hour height)', category: 'Views',
+    name: 'Zoom out (decrease hour height)', category: 'Views', zone: ['mainView'],
     defaults: ['-'],
     handler: () => {
       const current = calendar.getSettings('zoom_hour_height_px');
@@ -106,7 +106,7 @@ export function activate(calendar) {
   });
 
   calendar.registerAction('view.zoom-reset', {
-    name: 'Reset zoom', category: 'Views',
+    name: 'Reset zoom', category: 'Views', zone: ['mainView'],
     defaults: ['*'],
     handler: () => applyZoom(ZOOM_DEFAULT),
   });

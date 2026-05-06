@@ -79,6 +79,7 @@ export function activate(calendar) {
     name: 'Manage automation rules',
     category: 'Rules',
     description: 'Open the rules manager dialog',
+    zone: ['global'],
     defaults: [],
     handler: () => openRulesDialog(calendar),
   });

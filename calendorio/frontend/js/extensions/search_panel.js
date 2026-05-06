@@ -92,12 +92,14 @@ export function activate(calendar) {
 
   calendar.registerAction('ui.search', {
     name: 'Search events', category: 'UI',
+    zone: ['global'],
     defaults: ['/', 'Ctrl+f'],
     handler: () => { ensureSidebarOpen(); panel.focusFuzzy(); },
   });
 
   calendar.registerAction('ui.search-regex', {
     name: 'Search events (regex)', category: 'UI',
+    zone: ['global'],
     defaults: ['Ctrl+Shift+f'],
     handler: () => { ensureSidebarOpen(); panel.focusRegex(); },
   });
@@ -106,26 +108,31 @@ export function activate(calendar) {
 
   calendar.registerAction('search.scope-title', {
     name: 'Toggle Title search scope', category: 'Search',
+    zone: ['sidebar/searchPanel'],
     defaults: ['Alt+Shift+t'],
     handler: () => panel.toggleScope('title'),
   });
   calendar.registerAction('search.scope-desc', {
     name: 'Toggle Description search scope', category: 'Search',
+    zone: ['sidebar/searchPanel'],
     defaults: ['Alt+Shift+s'],
     handler: () => panel.toggleScope('desc'),
   });
   calendar.registerAction('search.scope-date', {
     name: 'Toggle Date search scope', category: 'Search',
+    zone: ['sidebar/searchPanel'],
     defaults: ['Alt+Shift+d'],
     handler: () => panel.toggleScope('date'),
   });
   calendar.registerAction('search.scope-cal', {
     name: 'Toggle Calendar search scope', category: 'Search',
+    zone: ['sidebar/searchPanel'],
     defaults: ['Alt+Shift+c'],
     handler: () => panel.toggleScope('cal'),
   });
   calendar.registerAction('search.scope-trash', {
     name: 'Toggle Trash search scope', category: 'Search',
+    zone: ['sidebar/searchPanel'],
     defaults: ['Alt+Shift+r'],
     handler: () => panel.toggleScope('trash'),
   });
@@ -133,6 +140,7 @@ export function activate(calendar) {
   calendar.registerAction('search.scope-chord', {
     name: 'Search scope chord prefix', category: 'Search',
     description: 'Then press T/S/D/C/R/O to toggle a search scope',
+    zone: ['sidebar/searchPanel'],
     defaults: ['Ctrl+b'],
     handler: () => {
       calendar.startCapture((combo) => {
@@ -158,6 +166,7 @@ export function activate(calendar) {
   calendar.registerAction('search.toggle-date-range', {
     name: 'Toggle date range filter', category: 'Search',
     description: 'Switch between searching all events or today ± N days',
+    zone: ['sidebar/searchPanel'],
     defaults: [],
     handler: () => panel.toggleDateRange(),
   });
@@ -165,6 +174,7 @@ export function activate(calendar) {
   calendar.registerAction('search.date-range-increase', {
     name: 'Increase search date range', category: 'Search',
     description: 'Widen date range by 1 day (auto-enables filter)',
+    zone: ['sidebar/searchPanel'],
     defaults: ['Alt+]'],
     handler: () => panel.adjustDateRange(1),
   });
@@ -172,6 +182,7 @@ export function activate(calendar) {
   calendar.registerAction('search.date-range-decrease', {
     name: 'Decrease search date range', category: 'Search',
     description: 'Narrow date range by 1 day (auto-enables filter)',
+    zone: ['sidebar/searchPanel'],
     defaults: ['Alt+['],
     handler: () => panel.adjustDateRange(-1),
   });
@@ -188,6 +199,7 @@ export function activate(calendar) {
   calendar.registerAction('event.select-all-results', {
     name: 'Select all search results', category: 'Search',
     description: 'Add all visible search results to multi-selection',
+    zone: ['sidebar/searchPanel'],
     defaults: ['Ctrl+Enter'],
     handler: () => selectAllSearchResults(),
   });

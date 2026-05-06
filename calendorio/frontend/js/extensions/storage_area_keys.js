@@ -27,6 +27,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.toggle', {
 		name: 'Toggle storage panel',
 		category: 'Storage',
+		zone: ['global'],
 		defaults: ['s'],
 		handler: () => { calendar.toggleRightPanel(); persistOpenState(); },
 	});
@@ -34,22 +35,28 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.toggle-focus', {
 		name: 'Toggle focus storage/main',
 		category: 'Storage',
+		zone: ['global'],
 		defaults: ['Shift+s'],
 		handler: () => {
 			const sel = calendar.getSelectedEvent();
 			if (sel?.extra_data?.storage) {
 				calendar.selectEvent(null);
+				calendar.setActiveZone('mainView');
 				return;
 			}
 			ensureOpen();
 			const first = ops.getStorageEvents(ui.getActiveTabId())[0];
-			if (first) calendar.selectEvent(first.id);
+			if (first) {
+				calendar.selectEvent(first.id);
+				calendar.setActiveZone('storageArea');
+			}
 		},
 	});
 
 	calendar.registerAction('storage.smart-move', {
 		name: 'Move selected event to/from storage',
 		category: 'Storage',
+		zone: ['mainView', 'storageArea'],
 		defaults: [],
 		handler: async () => {
 			const sel = calendar.getSelectedEvent();
@@ -70,6 +77,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.smart-move-to-day', {
 		name: 'Move selected event to/from storage (to selected day)',
 		category: 'Storage',
+		zone: ['mainView', 'storageArea'],
 		defaults: ['Ctrl+Shift+s'],
 		handler: async () => {
 			const sel = calendar.getSelectedEvent();
@@ -91,6 +99,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.move-to', {
 		name: 'Move selected event to storage',
 		category: 'Storage',
+		zone: ['mainView'],
 		defaults: [],
 		handler: async () => {
 			const sel = calendar.getSelectedEvent();
@@ -105,6 +114,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.move-from', {
 		name: 'Move selected event from storage',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: async () => {
 			const sel = calendar.getSelectedEvent();
@@ -118,27 +128,34 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.focus', {
 		name: 'Focus storage panel',
 		category: 'Storage',
+		zone: ['global'],
 		defaults: [],
 		handler: () => {
 			ensureOpen();
 			const first = ops.getStorageEvents(ui.getActiveTabId())[0];
-			if (first) calendar.selectEvent(first.id);
+			if (first) {
+				calendar.selectEvent(first.id);
+				calendar.setActiveZone('storageArea');
+			}
 		},
 	});
 
 	calendar.registerAction('storage.focus-back', {
 		name: 'Focus main view',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: () => {
 			const sel = calendar.getSelectedEvent();
 			if (sel?.extra_data?.storage) calendar.selectEvent(null);
+			calendar.setActiveZone('mainView');
 		},
 	});
 
 	calendar.registerAction('storage.clear', {
 		name: 'Clear events in selected storage tab',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: () => ops.clearStorage(ui.getActiveTabId(), ui.getActiveTab().name),
 	});
@@ -148,6 +165,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.prev-tab', {
 		name: 'Goto previous storage tab',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: () => {
 			const allTabs = ui.tabs();
@@ -159,6 +177,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.next-tab', {
 		name: 'Goto next storage tab',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: () => {
 			const allTabs = ui.tabs();
@@ -170,6 +189,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.move-to-next-tab', {
 		name: 'Move selected event to next storage tab',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: async () => {
 			const allTabs = ui.tabs();
@@ -189,6 +209,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.move-to-prev-tab', {
 		name: 'Move selected event to previous storage tab',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: async () => {
 			const allTabs = ui.tabs();
@@ -208,6 +229,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.new-tab', {
 		name: 'Create storage tab',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: () => ui.promptAndAddTab(),
 	});
@@ -215,6 +237,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.rename-tab', {
 		name: 'Rename selected storage tab',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: () => ui.handleRenameTab(ui.getActiveTabId()),
 	});
@@ -222,6 +245,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.delete-tab', {
 		name: 'Delete selected storage tab',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: () => ui.handleDeleteTab(ui.getActiveTabId()),
 	});
@@ -229,6 +253,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.tab-menu', {
 		name: 'Open selected storage tab menu',
 		category: 'Storage',
+		zone: ['storageArea'],
 		defaults: [],
 		handler: () => {
 			const tabBtn = ui.tabBar.querySelector(`.storage-tab[data-tab-id="${ui.getActiveTabId()}"]`);
@@ -243,6 +268,8 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.next-event', {
 		name: 'Select next event in storage',
 		category: 'Storage',
+		zone: ['storageArea'],
+		mirrorOf: 'event.next',
 		defaults: [],
 		handler: () => {
 			const events = ops.getStorageEvents(ui.getActiveTabId());
@@ -256,6 +283,8 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('storage.prev-event', {
 		name: 'Select previous event in storage',
 		category: 'Storage',
+		zone: ['storageArea'],
+		mirrorOf: 'event.prev',
 		defaults: [],
 		handler: () => {
 			const events = ops.getStorageEvents(ui.getActiveTabId());
@@ -269,6 +298,7 @@ export function registerStorageActions(calendar, ops, ui) {
 	calendar.registerAction('search.scope-storage', {
 		name: 'Toggle Storage search scope',
 		category: 'Search',
+		zone: ['sidebar/searchPanel'],
 		defaults: ['Alt+Shift+o'],
 		handler: () => {
 			const scopeCheckbox = document.querySelector('#scope-storage');
@@ -279,42 +309,16 @@ export function registerStorageActions(calendar, ops, ui) {
 		},
 	});
 
-	// ── Key interceptor: context-specific overrides when storage focused ──
+	// Zone-based dispatch replaces the former key interceptor. Actions with
+	// zone: ['storageArea'] and mirrorOf fire automatically when activeZone is
+	// 'storageArea'. The toggle-focus / focus / focus-back actions set activeZone.
 
-	const storageKeyMap = {
-		'Ctrl+ArrowLeft': 'storage.prev-tab',
-		'Ctrl+h': 'storage.prev-tab',
-		'Ctrl+ArrowRight': 'storage.next-tab',
-		'Ctrl+l': 'storage.next-tab',
-		'Shift+ArrowLeft': 'storage.move-to-prev-tab',
-		'Shift+h': 'storage.move-to-prev-tab',
-		'Shift+ArrowRight': 'storage.move-to-next-tab',
-		'Shift+l': 'storage.move-to-next-tab',
-		'ArrowDown': 'storage.next-event',
-		'j': 'storage.next-event',
-		'ArrowUp': 'storage.prev-event',
-		'k': 'storage.prev-event',
-	};
-
-	let uninstallInterceptor = null;
-
+	// Keep activeZone in sync when a storage event is selected via click/search
+	// (not via toggle-focus action).
 	calendar.subscribe('selectedEventId', () => {
 		const sel = calendar.getSelectedEvent();
-		if (sel?.extra_data?.storage && !uninstallInterceptor) {
-			uninstallInterceptor = calendar.pushKeyInterceptor((e) => {
-				const combo = calendar.eventToCombo(e);
-				if (!combo) return false;
-				const actionId = storageKeyMap[combo];
-				if (actionId) {
-					e.preventDefault();
-					calendar.fireAction(actionId);
-					return true;
-				}
-				return false;
-			});
-		} else if (!sel?.extra_data?.storage && uninstallInterceptor) {
-			uninstallInterceptor();
-			uninstallInterceptor = null;
+		if (sel?.extra_data?.storage) {
+			calendar.setActiveZone('storageArea');
 		}
 	});
 }

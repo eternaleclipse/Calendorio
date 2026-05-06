@@ -27,6 +27,7 @@ export function activate(calendar) {
   calendar.registerAction('view.switcher', {
     name: 'Open view switcher', category: 'Views',
     description: 'Fuzzy-search and switch between default and saved views',
+    zone: ['global'],
     defaults: ['Ctrl+Alt+p'],
     handler: () => openSwitcher(),
   });
@@ -34,6 +35,7 @@ export function activate(calendar) {
   calendar.registerAction('view.save-current', {
     name: 'Save current as custom view', category: 'Views',
     description: 'Save the current view type and calendar visibility as a named view',
+    zone: ['global'],
     defaults: [],
     handler: () => openSwitcher({ saveMode: true }),
   });

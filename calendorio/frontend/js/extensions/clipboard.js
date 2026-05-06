@@ -196,6 +196,7 @@ export function activate(calendar) {
   calendar.registerAction('event.copy', {
     name: 'Copy event details', category: 'Event Actions',
     description: 'Copy the selected event to the internal clipboard',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Ctrl+c'],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -208,6 +209,7 @@ export function activate(calendar) {
   calendar.registerAction('event.cut', {
     name: 'Cut event details', category: 'Event Actions',
     description: 'Copy the selected event to clipboard and delete selected event(s)',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Ctrl+x'],
     handler: async () => {
       const event = calendar.getSelectedEvent();
@@ -231,6 +233,7 @@ export function activate(calendar) {
   calendar.registerAction('event.paste', {
     name: 'Paste event here', category: 'Event Actions',
     description: 'Paste the clipboard event at the current day and time',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Ctrl+v'],
     handler: () => {
       const currentDate = calendar.getState('currentDate');
@@ -244,6 +247,7 @@ export function activate(calendar) {
   calendar.registerAction('event.copy-calendar', {
     name: 'Copy event calendar', category: 'Event Actions',
     description: 'Copy the selected event\'s calendar assignment to clipboard',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Ctrl+Shift+c'],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -256,6 +260,7 @@ export function activate(calendar) {
   calendar.registerAction('event.cut-calendar', {
     name: 'Cut event calendar', category: 'Event Actions',
     description: 'Copy the event\'s calendar to clipboard and reset to default',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Ctrl+Shift+x'],
     handler: async () => {
       const event = calendar.getSelectedEvent();
@@ -273,6 +278,7 @@ export function activate(calendar) {
   calendar.registerAction('event.paste-calendar', {
     name: 'Paste calendar to event', category: 'Event Actions',
     description: 'Apply the clipboard calendar to selected event(s)',
+    zone: ['mainView', 'storageArea'],
     defaults: ['Ctrl+Shift+v'],
     handler: async () => {
       if (!calendarClipboard) {

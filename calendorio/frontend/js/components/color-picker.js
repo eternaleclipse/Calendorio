@@ -83,8 +83,8 @@ export function createColorPicker({ currentColor, allowInherit = false, groupCol
     selected = color;
     // Update selected states
     container.querySelectorAll('.color-swatch').forEach(sw => {
-      const swColor = sw.dataset.color || null;
-      sw.classList.toggle('selected', swColor === color || (swColor === undefined && color === null));
+      const swColor = sw.dataset.color ?? null;
+      sw.classList.toggle('selected', swColor === color);
     });
     hexInput.value = color || '';
     if (color) nativePicker.value = color;

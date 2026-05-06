@@ -118,6 +118,7 @@ The Settings dialog is organized into tabs (General, Logging, Extensions). Each 
 - Each event defaults to inherit the color from the calendar it is assigned to.
 - And calendars inherit from each other (e.g. "Local/Health/Sport" inherits its color from "Local/Health", which inherits from "Local").
   - That is, they inherit the color only if no color was chosen manually.
+- **Font color**: Separate from background color. Calendars have a "Default font color" (defaults to "Auto" — calculated from background for contrast). Events inherit font color from their calendar, or override it per-event via the "Font color" section in the event dialog (checkbox "Inherit from calendar", checked by default).
 
 ---
 

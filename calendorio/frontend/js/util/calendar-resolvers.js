@@ -26,6 +26,24 @@ export function resolveEventColor(event) {
 }
 
 /**
+ * Resolve an event's effective font color, walking up the calendar hierarchy.
+ * event.font_color → calendar.default_font_color → parent.default_font_color → … → null
+ * Returns null when the entire chain yields null (meaning: use auto-contrast).
+ */
+export function resolveEventFontColor(event) {
+  if (event.font_color) return event.font_color;
+  const calendars = get('calendars');
+  let calendarId = event.calendar_id;
+  while (calendarId) {
+    const calendar = calendars.find(c => c.id === calendarId);
+    if (!calendar) break;
+    if (calendar.default_font_color) return calendar.default_font_color;
+    calendarId = calendar.parent_id;
+  }
+  return null;
+}
+
+/**
  * Resolve a calendar's effective default duration (in minutes), walking up the
  * calendar hierarchy.  Returns the fallback (default 60) if no calendar defines one.
  */

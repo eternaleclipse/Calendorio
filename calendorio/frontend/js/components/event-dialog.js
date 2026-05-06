@@ -11,6 +11,7 @@ import { toLocalISO } from '../util/date.js';
 import { openModal } from './modal.js';
 import { showContextMenu } from './context-menu.js';
 import { createColorPicker } from './color-picker.js';
+import { getContrastColor } from '../util/color.js';
 import { buildRecurrenceUI } from './recurrence-ui.js';
 import { LOCAL_CALENDAR_ID } from '../consts.js';
 import { get, getSettings } from '../state.js';
@@ -126,7 +127,48 @@ export function showEventDialog(event, defaults = {}, onDone) {
 	}
 	rebuildColorPicker();
 
-	// 8. Recurrence
+	// 8. Font color (checkbox + picker, like reminders)
+	const fontColorGroup = el('div', { class: 'form-group' }, [
+		el('label', { textContent: 'Font color' }),
+	]);
+	const fontInheritRow = el('div', { class: 'form-check' }, [
+		el('input', { type: 'checkbox', id: 'evt-font-color-inherit' }),
+		el('label', { for: 'evt-font-color-inherit', textContent: 'Inherit from calendar' }),
+	]);
+	const fontInheritCheckbox = fontInheritRow.querySelector('input');
+	fontInheritCheckbox.checked = formData.font_color === null;
+	fontColorGroup.appendChild(fontInheritRow);
+
+	const fontPickerContainer = el('div', { id: 'evt-font-color-picker', style: { marginTop: '8px', display: fontInheritCheckbox.checked ? 'none' : 'block' } });
+	fontColorGroup.appendChild(fontPickerContainer);
+
+	function rebuildFontColorPicker() {
+		fontPickerContainer.innerHTML = '';
+		fontPickerContainer.appendChild(createColorPicker({
+			currentColor: formData.font_color,
+			allowInherit: false,
+			onChange: (c) => {
+				formData.font_color = c;
+				if (isNew) formData._touched?.add('font_color');
+			},
+		}));
+	}
+	if (formData.font_color !== null) rebuildFontColorPicker();
+
+	fontInheritCheckbox.addEventListener('change', () => {
+		if (isNew) formData._touched?.add('font_color');
+		if (fontInheritCheckbox.checked) {
+			formData.font_color = null;
+			fontPickerContainer.style.display = 'none';
+		} else {
+			const bgColor = formData.color || currentCalendar?.default_color || '#4a9eff';
+			formData.font_color = getContrastColor(bgColor);
+			fontPickerContainer.style.display = 'block';
+			rebuildFontColorPicker();
+		}
+	});
+
+	// 9. Recurrence
 	const recurrenceGroup = buildRecurrenceUI(formData);
 
 	// ── Append fields in order ──
@@ -138,6 +180,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
 		{ id: 'calendar',    element: calendarGroup },
 		{ id: 'toggles',     element: togglesGroup },
 		{ id: 'color',       element: colorFormGroup },
+		{ id: 'font-color',  element: fontColorGroup },
 		{ id: 'recurrence',  element: recurrenceGroup },
 	];
 
@@ -178,6 +221,12 @@ export function showEventDialog(event, defaults = {}, onDone) {
 			if (!formData._touched?.has('color')) {
 				formData.color = null;
 				rebuildColorPicker();
+			}
+
+			if (!formData._touched?.has('font_color')) {
+				formData.font_color = null;
+				fontInheritCheckbox.checked = true;
+				fontPickerContainer.style.display = 'none';
 			}
 
 			if (!formData._touched?.has('time') && !formData._touched?.has('duration')) {

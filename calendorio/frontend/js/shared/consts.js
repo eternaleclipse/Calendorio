@@ -42,6 +42,7 @@ export const DEFAULT_EVENT = Object.freeze({
   end_tz:            null,
   all_day:           false,
   color:             null,
+  font_color:        null,
   description:       '',
   location:          null,
   web_link:          null,

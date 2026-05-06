@@ -4,7 +4,7 @@ import { resolveTime } from '../util/time-calc.js';
 import { getContrastColor, darken } from '../util/color.js';
 import { minutesToPx } from './time-grid.js';
 import { getSettings } from '../state.js';
-import { resolveEventColor } from '../util/calendar-resolvers.js';
+import { resolveEventColor, resolveEventFontColor } from '../util/calendar-resolvers.js';
 import { getTextDir } from '../util/rtl.js';
 
 // ── Layout thresholds ────────────────────────────────────────────────────────
@@ -59,7 +59,7 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
   const { top, height, leftPercent, widthCalc, durationMinutes } =
     calcBlockPosition(resolved, column, totalColumns, dayDate, minHeight);
 
-  const textColor = getContrastColor(color);
+  const textColor = resolveEventFontColor(event) ?? getContrastColor(color);
   const tooltipTitle = event.title
     ? `${event.title}\n${formatTime(resolved.start)} \u2013 ${formatTime(resolved.end)}`
     : '';
@@ -220,7 +220,7 @@ function multiDaySuffix(event, dayDate, settingKey) {
  */
 export function renderAllDayBlock(event, callbacks = {}, dayDate) {
   const color = resolveEventColor(event);
-  const textColor = getContrastColor(color);
+  const textColor = resolveEventFontColor(event) ?? getContrastColor(color);
 
   const dataset = { eventId: event.id };
   if (event._isRecurrenceInstance) {

@@ -13,7 +13,7 @@ const DEFAULT_PALETTE = [
  * @param {Object} options - { currentColor, allowInherit, groupColor, onChange }
  * @returns {HTMLElement}
  */
-export function createColorPicker({ currentColor, allowInherit = false, groupColor = null, onChange }) {
+export function createColorPicker({ currentColor, allowInherit = false, groupColor = null, inheritLabel = 'Inherit from calendar', onChange }) {
   const container = el('div', { class: 'color-picker' });
 
   let selected = currentColor;
@@ -23,7 +23,7 @@ export function createColorPicker({ currentColor, allowInherit = false, groupCol
     const inheritRow = el('div', { class: 'color-picker-row' });
     const inheritSwatch = el('div', {
       class: ['color-swatch', 'inherit', selected === null ? 'selected' : ''].filter(Boolean).join(' '),
-      title: groupColor ? `Inherit from calendar (${groupColor})` : 'Inherit from calendar',
+      title: groupColor ? `${inheritLabel} (${groupColor})` : inheritLabel,
       onClick: () => select(null),
     });
     if (groupColor) {
@@ -31,7 +31,7 @@ export function createColorPicker({ currentColor, allowInherit = false, groupCol
     }
     inheritRow.appendChild(inheritSwatch);
     inheritRow.appendChild(el('span', {
-      textContent: 'Inherit from calendar',
+      textContent: inheritLabel,
       style: { fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', alignSelf: 'center' },
     }));
     container.appendChild(inheritRow);

@@ -2,7 +2,7 @@ import { el, clearChildren } from '../util/dom.js';
 import { startOfWeek, addDays, weekdayName, formatTime, isToday, isSameDay, formatMonthYear } from '../util/date.js';
 import { getContrastColor } from '../util/color.js';
 import { get, set, getSettings, getVisibleEvents } from '../state.js';
-import { resolveEventColor } from '../util/calendar-resolvers.js';
+import { resolveEventColor, resolveEventFontColor } from '../util/calendar-resolvers.js';
 import { getTextDir } from '../util/rtl.js';
 import { applyDecorators } from '../components/event-block.js';
 
@@ -172,7 +172,7 @@ export function createMonthView(container, callbacks = {}) {
         indicator.textContent = event.title || '(no title)';
         indicator.dir = getTextDir(event.title);
         indicator.style.backgroundColor = color;
-        indicator.style.color = getContrastColor(color);
+        indicator.style.color = resolveEventFontColor(event) ?? getContrastColor(color);
       } else {
         const dot = el('span', {
           class: 'month-event-dot',

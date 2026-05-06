@@ -5,7 +5,7 @@
  */
 
 import { el } from '../util/dom.js';
-import { DEFAULT_COLOR } from '../util/color.js';
+import { DEFAULT_COLOR, getContrastColor } from '../util/color.js';
 import { openModal } from './modal.js';
 import { createColorPicker } from './color-picker.js';
 import { insertExtensionFields } from './event-dialog-fields.js';
@@ -58,6 +58,23 @@ export function showCalendarDialog(calendar, onDone) {
     onChange: (c) => { selectedColor = c; },
   }));
 
+  let selectedFontColor = calendar.default_font_color || null;
+  const fontColorFormGroup = el('div', { class: 'form-group' }, [
+    el('label', { textContent: 'Default font color' }),
+  ]);
+  function rebuildFontColorPicker() {
+    const oldPicker = fontColorFormGroup.querySelector('.color-picker');
+    if (oldPicker) oldPicker.remove();
+    fontColorFormGroup.appendChild(createColorPicker({
+      currentColor: selectedFontColor,
+      allowInherit: true,
+      inheritLabel: 'Auto (from background)',
+      groupColor: getContrastColor(selectedColor),
+      onChange: (c) => { selectedFontColor = c; },
+    }));
+  }
+  rebuildFontColorPicker();
+
   const defDur = calendar.default_duration_minutes ?? resolveCalendarDuration(calendar.parent_id);
   const defH = Math.floor(defDur / 60);
   const defM = defDur % 60;
@@ -76,8 +93,9 @@ export function showCalendarDialog(calendar, onDone) {
   const coreFields = [
     { id: 'name',     element: nameField },
     { id: 'parent',   element: parentField },
-    { id: 'color',    element: colorFormGroup },
-    { id: 'duration', element: durationField },
+    { id: 'color',      element: colorFormGroup },
+    { id: 'font-color', element: fontColorFormGroup },
+    { id: 'duration',   element: durationField },
   ];
 
   const extFields = [];
@@ -102,6 +120,7 @@ export function showCalendarDialog(calendar, onDone) {
     const changes = {
       name,
       default_color: selectedColor,
+      default_font_color: selectedFontColor,
       parent_id: modal.querySelector('#cal-parent')?.value || null,
       default_duration_minutes: durH * 60 + durM,
     };

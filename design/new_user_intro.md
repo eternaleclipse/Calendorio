@@ -49,6 +49,7 @@ The anchor point stays fixed: for start+duration the start stays put and the vis
   - duration (more on that in a bit)
   - which calendar it belongs to
   - color (can be inherited from calendar default)
+  - font color (can be inherited from calendar default; defaults to auto-contrast from background)
   - reminders (can be inherited from calendar default)
   - Location
   - Web Link
@@ -229,6 +230,7 @@ Currently supported views:
 - Create multiple calendars (e.g., "Personal", "Work", "Health"). New calendars are created under the root "Local" calendar by default. Also available via the **`calendar.create`** action (no default shortcut — assign one in the shortcuts dialog, or use the command palette).
 - Each calendar has its own default values (inherited from parent calendars if not set)
   - color
+  - font color (default: "Auto" — calculated from background for readability)
   - event duration (default: 60 min, set on the root "Local" calendar)
   - reminder settings
 - Calendars behave in a folder-like structure.

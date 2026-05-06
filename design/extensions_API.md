@@ -73,7 +73,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `eventDialog:saving` | `{ event, changes, modal, formData, isNew, cancelled }` | When Save is clicked, after core fields collected. Set `cancelled = true` to abort the save (dialog stays open). |
 | `eventDialog:hamburger` | `{ event, items, closeDialog }` | When the event dialog hamburger menu opens |
 | `eventDialog:calendarChanged` | `{ modal, formData }` | When the user changes the calendar in the dialog |
-| `calendarDialog:buildFields` | `{ calendar, fields }` | Before calendar dialog renders — push `{ id, after, element }` into `fields` to contribute form fields (core ids: `name`, `parent`, `color`, `duration`) |
+| `calendarDialog:buildFields` | `{ calendar, fields }` | Before calendar dialog renders — push `{ id, after, element }` into `fields` to contribute form fields (core ids: `name`, `parent`, `color`, `font-color`, `duration`) |
 | `calendarDialog:saving` | `{ calendar, changes }` | When Save is clicked, after core fields collected — write extension values into `changes` |
 
 **App lifecycle**:
@@ -387,7 +387,7 @@ calendar.addEventBlockDecorator((element, event, { color }) => {
 
 Two bus events let you add fields to the event edit dialog:
 
-- **`eventDialog:buildFields`** — fires before the dialog renders. Push `{ id, after, element }` into the `fields` array to contribute a form field. The `after` value is the id of the field your element should appear after (core ids: `title`, `time`, `defined-by`, `description`, `calendar`, `toggles`, `color`, `recurrence`).
+- **`eventDialog:buildFields`** — fires before the dialog renders. Push `{ id, after, element }` into the `fields` array to contribute a form field. The `after` value is the id of the field your element should appear after (core ids: `title`, `time`, `defined-by`, `description`, `calendar`, `toggles`, `color`, `font-color`, `recurrence`).
 - **`eventDialog:saving`** — user clicked Save. Write values from `formData` into `changes`.
 
 ```js

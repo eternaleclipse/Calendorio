@@ -36,6 +36,7 @@ export function buildFormData(event, defaults, calendars) {
 		const _touched = new Set();
 		if (defaults.duration_minutes != null) _touched.add('duration');
 		if (defaults.color !== undefined)      _touched.add('color');
+		if (defaults.font_color !== undefined) _touched.add('font_color');
 		if (defaults.reminders !== undefined)  _touched.add('reminders');
 		if (defaults.defined_by != null)       _touched.add('time');
 		if (defaults.end != null && !defaults.all_day) _touched.add('time');
@@ -50,6 +51,7 @@ export function buildFormData(event, defaults, calendars) {
 			all_day: defaults.all_day || false,
 			is_break: defaults.is_break || false,
 			color: defaults.color !== undefined ? defaults.color : null,
+			font_color: defaults.font_color !== undefined ? defaults.font_color : null,
 			description: defaults.description || '',
 			reminders: defaults.reminders !== undefined ? defaults.reminders : null,
 			recurrence: defaults.recurrence ? { ...defaults.recurrence } : null,
@@ -75,6 +77,7 @@ export function buildFormData(event, defaults, calendars) {
 		all_day: event.all_day,
 		is_break: event.is_break || false,
 		color: event.color,
+		font_color: event.font_color ?? null,
 		description: event.description || '',
 		recurrence: event.recurrence ? { ...event.recurrence } : null,
 		uncertain: event.extra_data?.event_modifiers?.uncertain || false,
@@ -173,6 +176,7 @@ export function collectFormValues(modal, formData) {
 		duration_minutes,
 		calendar_id: modal.querySelector('#evt-calendar')?.value || LOCAL_CALENDAR_ID,
 		color: formData.color,
+		font_color: formData.font_color,
 		description: modal.querySelector('#evt-desc').value,
 		recurrence: formData.recurrence,
 		reminders: formData.reminders !== undefined ? formData.reminders : null,
@@ -221,6 +225,7 @@ export function snapshotForm(modal, formData) {
 		is_break: modal.querySelector('#evt-break')?.checked ?? false,
 		in_allday_row: modal.querySelector('#evt-in-allday-row')?.checked ?? false,
 		color: formData.color,
+		font_color: formData.font_color,
 		description: modal.querySelector('#evt-desc')?.value ?? '',
 		calendar_id: modal.querySelector('#evt-calendar')?.value || LOCAL_CALENDAR_ID,
 		location: formData.location ?? '',

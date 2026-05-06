@@ -387,7 +387,7 @@ function openRuleEditor(calendar, rule, onSave, onCancel) {
     if (!draft.name.trim()) draft.name = 'Unnamed rule';
     const hasCondition = draft.conditions.some(isConditionComplete);
     if (!hasCondition) {
-      calendar.showToast('Add at least one condition with a value', { type: 'warning' });
+      calendar.showToast('Add at least one complete condition', { type: 'warning' });
       return;
     }
     saved = true;

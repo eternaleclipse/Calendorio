@@ -59,7 +59,7 @@ export const SETTINGS = {
     },
     nday_count:     { default: 5, label: 'N-day view columns', type: 'number', min: 1, max: 14 },
     nday_navigation: {
-      default: 'scroll', label: 'N-day arrow key behavior', type: 'select',
+      default: 'fixed', label: 'N-day arrow key behavior', type: 'select',
       options: [{ value: 'scroll', label: 'Scroll (shift window by 1 day)' }, { value: 'fixed', label: 'Fixed (move within window, jump at edges)' }],
     },
     save_last_view: { default: true,  label: 'Restore last view on startup', type: 'checkbox' },

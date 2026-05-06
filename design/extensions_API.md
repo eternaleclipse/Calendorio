@@ -177,17 +177,36 @@ calendar.registerAction('myExt.doThing', {
   name: 'Do Thing',              // shown in command palette and shortcuts dialog
   category: 'My Extension',     // grouping in palette/settings
   description: 'What it does',  // optional, shown as tooltip
+  zone: ['mainView'],            // zone(s) where this action fires (default: 'global')
   defaults: ['Ctrl+Shift+T'],   // default keyboard shortcuts (users can remap)
   handler: () => { ... },
 });
 ```
 
-You can also read all registered actions, or look up the current shortcuts for a specific action:
+**Zones** control where shortcuts fire. An action with `zone: ['mainView']` only fires when the main calendar view is active, not in the sidebar or storage panel. Use `zone: ['global']` for actions that should fire everywhere (including in text inputs). Zone is always an array. See `design/plan_interaction_zones.md` for the full architecture.
+
+**`mirrorOf`** lets an action inherit shortcuts from another action:
+
+```js
+calendar.registerAction('myExt.storageDoThing', {
+  name: 'Do Thing (storage)', category: 'My Extension',
+  zone: ['storageArea'],
+  mirrorOf: 'myExt.doThing',   // inherits shortcuts from myExt.doThing
+  handler: () => { ... },       // different handler
+});
+```
+
+You can also read all registered actions, manage zones, or look up shortcuts:
 
 ```js
 const byCategory = calendar.getActions();          // Map<category, actions[]>
 calendar.fireAction('myExt.doThing');                 // invoke an action's handler by ID
 const combos = calendar.getShortcuts('myExt.doThing'); // ['Ctrl+Shift+T'] (current, after user remaps)
+
+// Register a custom interaction zone for your extension's panel
+calendar.registerZone('myExtPanel', () => document.querySelector('.my-ext-panel'));
+calendar.setActiveZone('myExtPanel');               // explicitly switch active zone
+const zones = calendar.getZones();                    // Map<name, HTMLElement>
 
 // Capture the next keypress (for chord shortcuts like Ctrl+B then T)
 calendar.startCapture((combo) => { ... });

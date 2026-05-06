@@ -210,13 +210,24 @@ Default: one tab `{ id: 0, name: "Storage" }`. Dynamic add/rename/delete via UI 
 
 **Drag integration.** `drag.js` collects `.day-column` elements from both `#calendar-container` and `#right-panel`, emitting a `drag:drop` bus event before applying changes. The storage extension intercepts cross-panel drops.
 
-**Keyboard: Ctrl+Left/Right for tabs.** When a storage event is selected, `Ctrl+Left/Right` switches tabs instead of navigating the calendar view. Implemented via dual registration: `nav.prev`/`nav.next` bail out when `getSelectedEvent()?.extra_data?.storage`, and `storage.prev-tab`/`storage.next-tab` only fire when storage is focused.
+**Keyboard: Ctrl+Left/Right for tabs.** Storage tab navigation (`storage.prev-tab`/`storage.next-tab`) and storage event navigation (`storage.next-event`/`storage.prev-event`) use the interaction zone system — they're scoped to `storageArea` and use `mirrorOf` to inherit shortcuts from their mainView counterparts. When `activeZone` is `storageArea`, the storage actions fire instead of calendar navigation.
 
 ---
 
-## ⚠️ Known Limitations
+## Interaction Zones
 
-**Keyboard shortcuts in text inputs.** When focus is in an `INPUT`/`TEXTAREA`/`SELECT`, bare keys type normally. `Ctrl`/`Meta` combos dispatch as app shortcuts **except** the 6 universal text editing shortcuts (`Ctrl+A/C/V/X/Z/Y`), which the browser handles natively. This means `Ctrl+B` (scope chord), `Ctrl+Enter` (select all results), and other app shortcuts work inside the search input. `Escape` blurs the input.
+Actions declare which **zone(s)** they fire in. Zones are hierarchical (e.g. `sidebar/calendarList` is a child of `sidebar`). When a keyboard combo fires, only actions whose zone matches the current `activeZone` (or is `global`) are dispatched.
+
+- **`global`** — fires everywhere, including in text inputs (undo, settings, palette)
+- **`mainView`** — event navigation, quick edit, view switching
+- **`sidebar`** — shared sidebar actions; children: `sidebar/calendarList`, `sidebar/searchPanel`
+- **`storageArea`** — storage panel actions (tab nav, storage event nav)
+
+**In text inputs:** bare keys type normally. `Ctrl`/`Meta` combos pass through to the zone system, but only `global`-zone actions fire. This means `Ctrl+Z` (undo, global) works in any input, while `Ctrl+C` (copy event, mainView) yields to the browser's native copy. `Escape` blurs the input.
+
+**`mirrorOf`:** Storage navigation actions (e.g. `storage.next-event`) mirror their mainView counterparts (e.g. `event.next`). When the user changes the source action's shortcuts, the mirror updates automatically.
+
+See `design/plan_interaction_zones.md` for the full architecture.
 
 ---
 
@@ -297,7 +308,7 @@ This reuses the app's existing env var mechanism — no app code changes needed.
 - **Clicking an event opens the edit dialog** (via `onEventClick` in view-callbacks.js). Tests that need to *select* without opening a dialog use `Alt+ArrowDown` keyboard navigation or `Ctrl+Click` (adds to multi-selection).
 - **Resize handles overlay event blocks.** The e2e helpers use `dispatchEvent('click')` instead of mouse coordinates to bypass the 12px resize handle interception.
 - **Extensions must be loaded before keyboard shortcuts work.** The Playwright fixture waits for `.undo-btn` (created by the undo extension) as a signal that all extensions have finished activating.
-- **Bare keys are swallowed in inputs.** The keyboard handler passes `Enter`, `Delete`, `Shift+Arrow` etc. to the browser when an `INPUT`/`TEXTAREA`/`SELECT` is focused. Only `Ctrl`/`Meta` combos pass through. Tests blur focused inputs after dialog interactions.
+- **Bare keys are swallowed in inputs.** The keyboard handler passes `Enter`, `Delete`, `Shift+Arrow` etc. to the browser when an `INPUT`/`TEXTAREA`/`SELECT` is focused. Only `Ctrl`/`Meta` combos pass through, and only `global`-zone actions fire. Tests blur focused inputs after dialog interactions.
 
 ### npm Scripts
 

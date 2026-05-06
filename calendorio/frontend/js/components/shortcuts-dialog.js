@@ -101,6 +101,7 @@ export function showShortcutsDialog(onClose) {
     if (action.name.toLowerCase().includes(q)) return true;
     if (action.description && action.description.toLowerCase().includes(q)) return true;
     if (category.toLowerCase().includes(q)) return true;
+    if (action.zone?.some(z => z.toLowerCase().includes(q))) return true;
     for (const combo of action.shortcuts) {
       if (formatCombo(combo).toLowerCase().includes(q)) return true;
       if (combo.toLowerCase().includes(q)) return true;
@@ -136,6 +137,17 @@ export function showShortcutsDialog(onClose) {
           const descSpan = el('span', { class: 'shortcut-desc' });
           descSpan.appendChild(highlightMatch(action.description, searchQuery));
           infoChildren.push(descSpan);
+        }
+        // Zone badges
+        if (action.zone?.length > 0) {
+          const zoneTags = el('span', { class: 'shortcut-zone-tags' },
+            action.zone.map(z => el('span', { class: 'shortcut-zone-tag', textContent: z }))
+          );
+          infoChildren.push(zoneTags);
+        }
+        // Mirror-of indicator
+        if (action.mirrorOf) {
+          infoChildren.push(el('span', { class: 'shortcut-mirror', textContent: `mirrors ${action.mirrorOf}` }));
         }
 
         const info = el('div', { class: 'shortcut-info' }, infoChildren);

@@ -7,8 +7,8 @@
 
 import { el, clearChildren } from '../util/dom.js';
 import {
-	CONDITION_FIELDS, OPERATORS_BY_TYPE, OPERATOR_LABELS,
-	UNARY_OPERATORS, ACTION_FIELDS, TOUCHED_KEY_MAP,
+	CONDITION_FIELDS, OPERATORS, OPERATORS_BY_TYPE,
+	ACTION_FIELDS, TOUCHED_KEY_MAP,
 	groupConditionsByOr, isValidRegex,
 } from '../util/rules-engine.js';
 
@@ -88,20 +88,20 @@ export function buildConditionBuilder(initialConditions, calendar) {
 
 			const opSelect = el('select', { class: 'cond-op' });
 			for (const op of operators) {
-				opSelect.appendChild(el('option', { value: op, textContent: OPERATOR_LABELS[op] }));
+				opSelect.appendChild(el('option', { value: op, textContent: OPERATORS[op].label }));
 			}
 			opSelect.value = cond.operator;
 			opSelect.addEventListener('change', () => {
-				const wasUnary = UNARY_OPERATORS.has(cond.operator);
+				const wasUnary = OPERATORS[cond.operator]?.unary;
 				cond.operator = opSelect.value;
-				const isUnary = UNARY_OPERATORS.has(cond.operator);
+				const isUnary = OPERATORS[cond.operator]?.unary;
 				if (wasUnary !== isUnary) {
 					if (isUnary) cond.value = undefined;
 					populateRow();
 				}
 			});
 
-			const isUnary = UNARY_OPERATORS.has(cond.operator);
+			const isUnary = OPERATORS[cond.operator]?.unary;
 			const valueEl = isUnary ? null : buildConditionValueInput(cond, fieldType);
 
 			const csToggle = (fieldType === 'string' && !isUnary)

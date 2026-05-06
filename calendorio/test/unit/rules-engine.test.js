@@ -8,7 +8,7 @@ import {
   groupConditionsByOr,
   isValidRegex,
   summarizeConditions,
-  UNARY_OPERATORS,
+  OPERATORS,
 } from '../../frontend/js/util/rules-engine.js';
 
 // ── evaluateCondition ──
@@ -280,17 +280,17 @@ describe('isValidRegex', () => {
   });
 });
 
-// ── UNARY_OPERATORS ──
+// ── OPERATORS registry ──
 
-describe('UNARY_OPERATORS', () => {
-  it('contains is_empty and is_not_empty', () => {
-    expect(UNARY_OPERATORS.has('is_empty')).toBe(true);
-    expect(UNARY_OPERATORS.has('is_not_empty')).toBe(true);
+describe('OPERATORS', () => {
+  it('marks is_empty and is_not_empty as unary', () => {
+    expect(OPERATORS.is_empty.unary).toBe(true);
+    expect(OPERATORS.is_not_empty.unary).toBe(true);
   });
 
-  it('does not contain binary operators', () => {
-    expect(UNARY_OPERATORS.has('contains')).toBe(false);
-    expect(UNARY_OPERATORS.has('is')).toBe(false);
+  it('does not mark binary operators as unary', () => {
+    expect(OPERATORS.contains.unary).toBeUndefined();
+    expect(OPERATORS.is.unary).toBeUndefined();
   });
 });
 

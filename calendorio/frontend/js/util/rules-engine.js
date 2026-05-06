@@ -16,29 +16,25 @@ export const CONDITION_FIELDS = {
   all_day:          { type: 'boolean',  label: 'All-day',        eventKey: 'all_day' },
 };
 
-export const OPERATORS_BY_TYPE = {
-  string:   ['contains', 'not_contains', 'is', 'is_not', 'matches', 'not_matches', 'is_empty', 'is_not_empty'],
-  calendar: ['is', 'is_not'],
-  number:   ['equals', 'not_equals', 'greater_than', 'less_than'],
-  boolean:  ['is'],
+export const OPERATORS = {
+  contains:     { label: 'contains',        types: ['string'] },
+  not_contains: { label: "doesn't contain", types: ['string'] },
+  is:           { label: 'is',              types: ['string', 'calendar', 'boolean'] },
+  is_not:       { label: "isn't",           types: ['string', 'calendar'] },
+  matches:      { label: 'matches',         types: ['string'] },
+  not_matches:  { label: "doesn't match",   types: ['string'] },
+  is_empty:     { label: 'is empty',        types: ['string'], unary: true },
+  is_not_empty: { label: "isn't empty",     types: ['string'], unary: true },
+  equals:       { label: '=',              types: ['number'] },
+  not_equals:   { label: '\u2260',         types: ['number'] },
+  greater_than: { label: '>',              types: ['number'] },
+  less_than:    { label: '<',              types: ['number'] },
 };
 
-export const OPERATOR_LABELS = {
-  contains:     'contains',
-  not_contains: "doesn't contain",
-  is:           'is',
-  is_not:       "isn't",
-  matches:      'matches',
-  not_matches:  "doesn't match",
-  equals:       '=',
-  not_equals:   '\u2260',
-  greater_than: '>',
-  less_than:    '<',
-  is_empty:     'is empty',
-  is_not_empty: "isn't empty",
-};
-
-export const UNARY_OPERATORS = new Set(['is_empty', 'is_not_empty']);
+export const OPERATORS_BY_TYPE = {};
+for (const [key, def] of Object.entries(OPERATORS)) {
+  for (const type of def.types) (OPERATORS_BY_TYPE[type] ??= []).push(key);
+}
 
 export const ACTION_FIELDS = {
   calendar_id:      { label: 'Calendar',        valueType: 'calendar' },
@@ -208,9 +204,9 @@ export function summarizeConditions(conditions) {
   if (!conditions || conditions.length === 0) return '(no conditions)';
   return conditions.map((c, i) => {
     const field = CONDITION_FIELDS[c.field]?.label ?? c.field;
-    const op = OPERATOR_LABELS[c.operator] ?? c.operator;
+    const op = OPERATORS[c.operator]?.label ?? c.operator;
     const prefix = i > 0 ? (c.connector === 'or' ? ' OR ' : ' AND ') : '';
-    if (UNARY_OPERATORS.has(c.operator)) {
+    if (OPERATORS[c.operator]?.unary) {
       return `${prefix}${field} ${op}`;
     }
     if (CONDITION_FIELDS[c.field]?.type === 'boolean') {

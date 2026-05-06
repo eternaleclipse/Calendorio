@@ -565,7 +565,7 @@ Create rules that automatically set event properties when new events are created
 - Each rule has **conditions** (what to match) and **actions** (what to set).
 - Conditions use a Factorio-style builder: rows connected with AND/OR. AND-connected conditions are visually grouped; OR creates a break between groups. Click AND/OR labels to toggle.
 - **Condition fields**: title, description, calendar, duration, is break, all-day.
-- **Condition operators** (vary by field type): string: contains / doesn't contain, is / isn't, matches / doesn't match (regex); number: = / \u2260 / > / <; boolean: is; calendar: is / isn't.
+- **Condition operators** (vary by field type): string: contains / doesn't contain, is / isn't, matches / doesn't match (regex), is empty / isn't empty; number: = / \u2260 / > / <; boolean: is; calendar: is / isn't.
 - **Case sensitivity**: each string condition has an "Aa" toggle for case-sensitive matching (default: insensitive).
 - **Action fields**: calendar, color, duration, is break, all-day.
 - **"If unchanged" guard** (per action): for calendar, color, and duration actions, an optional "if unchanged" checkbox skips the action if the user manually changed that field.

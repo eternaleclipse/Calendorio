@@ -3,7 +3,7 @@
  * Private to the storage layer — not exported from storage.js.
  */
 
-import { DATA_FILES, DATA_VERSION, INITIAL_DATA } from '../consts.js';
+import { DATA_FILES, DATA_VERSION, INITIAL_DATA, DEFAULT_EVENT, DEFAULT_CALENDAR } from '../consts.js';
 
 const backend = window.storageBackend;
 
@@ -34,11 +34,11 @@ export async function writeJSON(relativePath, data) {
 // ── Typed loaders ─────────────────────────────────────────────────────────────
 
 export function loadEvents() {
-  return readJSON(DATA_FILES.events).events;
+  return readJSON(DATA_FILES.events).events.map(e => ({ ...DEFAULT_EVENT, ...e }));
 }
 
 export function loadCalendars() {
-  return readJSON(DATA_FILES.calendars).calendars;
+  return readJSON(DATA_FILES.calendars).calendars.map(c => ({ ...DEFAULT_CALENDAR, ...c }));
 }
 
 export function loadSettings() {
@@ -48,11 +48,11 @@ export function loadSettings() {
 }
 
 export function loadDeletedEvents() {
-  return readJSON(DATA_FILES.deletedEvents).events;
+  return readJSON(DATA_FILES.deletedEvents).events.map(e => ({ ...DEFAULT_EVENT, ...e }));
 }
 
 export function loadDeletedCalendars() {
-  return readJSON(DATA_FILES.deletedCalendars).calendars;
+  return readJSON(DATA_FILES.deletedCalendars).calendars.map(c => ({ ...DEFAULT_CALENDAR, ...c }));
 }
 
 // ── Typed savers ──────────────────────────────────────────────────────────────

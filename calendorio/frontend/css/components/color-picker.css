@@ -34,6 +34,11 @@
   position: relative;
 }
 
+.color-swatch.inherit.selected {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
 .color-picker-input {
   display: flex;
   gap: 6px;

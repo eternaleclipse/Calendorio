@@ -27,12 +27,7 @@
   transition: background 0.1s;
 }
 
-.calendar-item:focus {
-  outline: none;
-}
-
 .calendar-item:hover,
-.calendar-item:focus,
 .calendar-item.calendar-item-focused {
   background: var(--color-surface-hover);
 }

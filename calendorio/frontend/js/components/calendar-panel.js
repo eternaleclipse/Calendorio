@@ -110,20 +110,10 @@ export function createCalendarPanel(container, onCalendarsChanged) {
       }
       return;
     }
-    // Typing → redirect to search input if needed
-    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-      const active = document.activeElement;
-      if (idx >= 0 && active === searchInput) {
-        navList.clearFocus();
-      } else if (active?.classList?.contains('calendar-item')) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        navList.clearFocus();
-        searchInput.focus();
-        searchInput.value += e.key;
-        searchQuery = searchInput.value.trim().toLowerCase();
-        renderList();
-      }
+    // Typing in filter → clear nav highlight so Space types normally next time
+    if (idx >= 0 && document.activeElement === searchInput &&
+        e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      navList.clearFocus();
     }
   }, true);
 
@@ -142,7 +132,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   bus.on('calendar:toggle-focus', () => {
     if (navList?.getFocusedIndex() >= 0) {
       navList.clearFocus();
-      if (wrapper.contains(document.activeElement)) document.activeElement.blur();
+      searchInput?.blur();
     } else {
       searchInput?.focus();
       const items = listWrapper?.querySelectorAll('.calendar-item');
@@ -180,8 +170,6 @@ export function createCalendarPanel(container, onCalendarsChanged) {
       showErrorToast('Failed to move calendar', err);
     }
   }
-
-  let suppressItemFocus = false;
 
   // ── Drag state ───────────────────────────────────────────────────────────
   let draggedCalId = null;
@@ -240,8 +228,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   }
 
   function render() {
-    const hadFocus = wrapper.contains(document.activeElement);
-    const hadInputFocus = document.activeElement === searchInput;
+    const hadFocus = searchInput && wrapper.contains(document.activeElement);
     const prevIdx = navList?.getFocusedIndex() ?? -1;
     const hadCalTarget = !!focusedCalId;
     navList?.destroy();
@@ -289,7 +276,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     navList = createNavigableList({
       scope: wrapper,
       focusClass: 'calendar-item-focused',
-      keyTarget: wrapper,
+      keyTarget: searchInput,
       capture: true,
       scrollIntoView: true,
       boundaryExit: true,
@@ -312,29 +299,17 @@ export function createCalendarPanel(container, onCalendarsChanged) {
           renderList();
         } else if (navList?.getFocusedIndex() >= 0) {
           navList.clearFocus();
-          searchInput.focus();
         } else {
           searchInput.blur();
         }
-      },
-      onFocusChange(idx) {
-        if (suppressItemFocus) return;
-        const items = listWrapper?.querySelectorAll('.calendar-item');
-        if (idx >= 0 && items?.[idx]) items[idx].focus();
       },
     });
 
     renderList();
 
-    if (hadCalTarget) {
-      // renderList() set focus by calendar ID; onFocusChange moved DOM focus
-    } else if (hadInputFocus) {
-      suppressItemFocus = true;
+    if (hadFocus) {
       searchInput.focus();
-      if (prevIdx >= 0) navList.setFocusedIndex(prevIdx);
-      suppressItemFocus = false;
-    } else if (hadFocus && prevIdx >= 0) {
-      navList.setFocusedIndex(prevIdx);
+      if (!hadCalTarget && prevIdx >= 0) navList.setFocusedIndex(prevIdx);
     }
 
     function renderList() {
@@ -354,11 +329,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
 
       if (navList) {
         const items = listWrapper.querySelectorAll('.calendar-item');
-        items.forEach((item, i) => item.addEventListener('mouseenter', () => {
-          suppressItemFocus = true;
-          navList.setFocusedIndex(i);
-          suppressItemFocus = false;
-        }));
+        items.forEach((item, i) => item.addEventListener('mouseenter', () => navList.setFocusedIndex(i)));
         navList.setItems(items);
         if (focusedCalId) {
           const targetIdx = [...items].findIndex(it => it.dataset.calendarId === focusedCalId);
@@ -380,7 +351,6 @@ export function createCalendarPanel(container, onCalendarsChanged) {
 
       const item = el('li', {
         class: ['calendar-item', `depth-${depth}`, !cal.visible ? 'hidden-calendar' : ''].filter(Boolean).join(' '),
-        tabIndex: -1,
         draggable: 'true',
         dataset: { calendarId: cal.id, parentId: cal.parent_id ?? '' },
       }, [

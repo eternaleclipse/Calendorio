@@ -249,6 +249,13 @@ export function isValidRegex(pattern) {
 }
 
 /**
+ * Check whether a condition is complete (has a value, or is unary).
+ */
+export function isConditionComplete(condition) {
+  return OPERATORS[condition.operator]?.unary || (condition.value !== undefined && condition.value !== '');
+}
+
+/**
  * Group conditions by OR boundaries for rendering.
  */
 export function groupConditionsByOr(conditions) {

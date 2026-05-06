@@ -12,7 +12,7 @@
 import { el, clearChildren } from '../util/dom.js';
 import { openModal } from '../components/modal.js';
 import { createNavigableList } from '../components/navigable-list.js';
-import { summarizeConditions, summarizeActions, OPERATORS } from '../util/rules-engine.js';
+import { summarizeConditions, summarizeActions, isConditionComplete } from '../util/rules-engine.js';
 import { buildConditionBuilder, buildActionBuilder } from './rules_ui_builders.js';
 
 const RULES_FILE = 'rules.json';
@@ -385,9 +385,7 @@ function openRuleEditor(calendar, rule, onSave, onCancel) {
     draft.conditions = condBuilder.getConditions();
     draft.actions = actBuilder.getActions();
     if (!draft.name.trim()) draft.name = 'Unnamed rule';
-    const hasCondition = draft.conditions.some(c =>
-      OPERATORS[c.operator]?.unary || (c.value !== undefined && c.value !== '')
-    );
+    const hasCondition = draft.conditions.some(isConditionComplete);
     if (!hasCondition) {
       calendar.showToast('Add at least one condition with a value', { type: 'warning' });
       return;

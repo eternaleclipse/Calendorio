@@ -9,6 +9,8 @@
  * command palette.
  */
 
+export const dependencies = ['command_palette'];
+
 import { el, clearChildren } from '../util/dom.js';
 import { fuzzyMatch, fuzzyScore, highlightFuzzy } from '../util/fuzzy.js';
 import { createNavigableList } from '../components/navigable-list.js';

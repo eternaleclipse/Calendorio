@@ -87,6 +87,7 @@ export const SETTINGS = {
       ],
     },
     confirm_delete: { default: false, label: 'Confirm before deleting events', type: 'checkbox' },
+    auto_close_trash_after_empty: { default: true, label: 'Close trash dialog after emptying trash', type: 'checkbox' },
     after_delete_select: {
       default: 'previous', label: 'After deleting an event, select', type: 'select',
       options: [

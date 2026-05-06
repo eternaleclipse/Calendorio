@@ -246,6 +246,7 @@ function showTrashDialog(calendar) {
       await saveDeletedEvents([]);
       await saveDeletedCalendars([]);
       await refresh();
+      if (calendar.getSettings('auto_close_trash_after_empty')) close();
     } catch (err) { calendar.showErrorToast('Failed to empty trash', err); }
   }
 

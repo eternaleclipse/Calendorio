@@ -17,7 +17,7 @@ export const CONDITION_FIELDS = {
 };
 
 export const OPERATORS_BY_TYPE = {
-  string:   ['contains', 'not_contains', 'is', 'is_not', 'matches', 'not_matches'],
+  string:   ['contains', 'not_contains', 'is', 'is_not', 'matches', 'not_matches', 'is_empty', 'is_not_empty'],
   calendar: ['is', 'is_not'],
   number:   ['equals', 'not_equals', 'greater_than', 'less_than'],
   boolean:  ['is'],
@@ -34,7 +34,11 @@ export const OPERATOR_LABELS = {
   not_equals:   '\u2260',
   greater_than: '>',
   less_than:    '<',
+  is_empty:     'is empty',
+  is_not_empty: "isn't empty",
 };
+
+export const UNARY_OPERATORS = new Set(['is_empty', 'is_not_empty']);
 
 export const ACTION_FIELDS = {
   calendar_id:      { label: 'Calendar',        valueType: 'calendar' },
@@ -106,6 +110,8 @@ export function evaluateCondition(condition, eventData) {
     case 'is_not':       return actualStr !== expectedStr;
     case 'matches':      return testRegex(actual, expected, regexFlags);
     case 'not_matches':  return !testRegex(actual, expected, regexFlags);
+    case 'is_empty':     return actualStr === '';
+    case 'is_not_empty': return actualStr !== '';
     default:             return false;
   }
 }
@@ -204,6 +210,9 @@ export function summarizeConditions(conditions) {
     const field = CONDITION_FIELDS[c.field]?.label ?? c.field;
     const op = OPERATOR_LABELS[c.operator] ?? c.operator;
     const prefix = i > 0 ? (c.connector === 'or' ? ' OR ' : ' AND ') : '';
+    if (UNARY_OPERATORS.has(c.operator)) {
+      return `${prefix}${field} ${op}`;
+    }
     if (CONDITION_FIELDS[c.field]?.type === 'boolean') {
       return `${prefix}${field} ${op} ${c.value === true || c.value === 'true' ? 'yes' : 'no'}`;
     }

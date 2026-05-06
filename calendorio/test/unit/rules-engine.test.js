@@ -8,6 +8,7 @@ import {
   groupConditionsByOr,
   isValidRegex,
   summarizeConditions,
+  UNARY_OPERATORS,
 } from '../../frontend/js/util/rules-engine.js';
 
 // ── evaluateCondition ──
@@ -56,6 +57,31 @@ describe('evaluateCondition', () => {
 
   it('invalid regex returns false (no crash)', () => {
     expect(evaluateCondition({ field: 'title', operator: 'matches', value: '[invalid' }, event)).toBe(false);
+  });
+
+  // String: is_empty / is_not_empty
+  it('is_empty matches empty string', () => {
+    const emptyEvent = { ...event, title: '' };
+    expect(evaluateCondition({ field: 'title', operator: 'is_empty' }, emptyEvent)).toBe(true);
+    expect(evaluateCondition({ field: 'title', operator: 'is_empty' }, event)).toBe(false);
+  });
+
+  it('is_not_empty matches non-empty string', () => {
+    const emptyEvent = { ...event, title: '' };
+    expect(evaluateCondition({ field: 'title', operator: 'is_not_empty' }, event)).toBe(true);
+    expect(evaluateCondition({ field: 'title', operator: 'is_not_empty' }, emptyEvent)).toBe(false);
+  });
+
+  it('is_empty treats null/undefined as empty', () => {
+    const nullEvent = { ...event, title: null };
+    const undefEvent = { ...event };
+    delete undefEvent.title;
+    expect(evaluateCondition({ field: 'title', operator: 'is_empty' }, nullEvent)).toBe(true);
+    expect(evaluateCondition({ field: 'title', operator: 'is_empty' }, undefEvent)).toBe(true);
+  });
+
+  it('is_empty ignores stale value property', () => {
+    expect(evaluateCondition({ field: 'title', operator: 'is_empty', value: 'leftover' }, { ...event, title: '' })).toBe(true);
   });
 
   // Calendar: exact match
@@ -251,6 +277,35 @@ describe('isValidRegex', () => {
   it('invalid patterns return false', () => {
     expect(isValidRegex('[invalid')).toBe(false);
     expect(isValidRegex('(?P<broken')).toBe(false);
+  });
+});
+
+// ── UNARY_OPERATORS ──
+
+describe('UNARY_OPERATORS', () => {
+  it('contains is_empty and is_not_empty', () => {
+    expect(UNARY_OPERATORS.has('is_empty')).toBe(true);
+    expect(UNARY_OPERATORS.has('is_not_empty')).toBe(true);
+  });
+
+  it('does not contain binary operators', () => {
+    expect(UNARY_OPERATORS.has('contains')).toBe(false);
+    expect(UNARY_OPERATORS.has('is')).toBe(false);
+  });
+});
+
+// ── summarizeConditions with unary ──
+
+describe('summarizeConditions with unary operators', () => {
+  it('renders without value or quotes', () => {
+    expect(summarizeConditions([{ field: 'title', operator: 'is_empty' }])).toBe('Title is empty');
+  });
+
+  it('works with connectors', () => {
+    expect(summarizeConditions([
+      { field: 'title', operator: 'is_not_empty' },
+      { connector: 'and', field: 'description', operator: 'is_empty' },
+    ])).toBe("Title isn't empty AND Description is empty");
   });
 });
 

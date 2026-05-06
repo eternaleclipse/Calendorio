@@ -22,7 +22,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.deselect', {
     name: 'Deselect event', category: 'Event Navigation',
-    zone: ['mainView', 'storageArea'],
+    zone: ['mainView'],
     defaults: ['Escape'],
     handler: () => calendar.selectEvent(null),
   });

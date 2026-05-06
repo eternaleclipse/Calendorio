@@ -166,7 +166,7 @@ export function registerStorageActions(calendar, ops, ui) {
 		name: 'Goto previous storage tab',
 		category: 'Storage',
 		zone: ['storageArea'],
-		defaults: [],
+		defaults: ['Ctrl+ArrowLeft', 'Ctrl+h'],
 		handler: () => {
 			const allTabs = ui.tabs();
 			const idx = allTabs.findIndex(t => t.id === ui.getActiveTabId());
@@ -178,7 +178,7 @@ export function registerStorageActions(calendar, ops, ui) {
 		name: 'Goto next storage tab',
 		category: 'Storage',
 		zone: ['storageArea'],
-		defaults: [],
+		defaults: ['Ctrl+ArrowRight', 'Ctrl+l'],
 		handler: () => {
 			const allTabs = ui.tabs();
 			const idx = allTabs.findIndex(t => t.id === ui.getActiveTabId());
@@ -190,7 +190,7 @@ export function registerStorageActions(calendar, ops, ui) {
 		name: 'Move selected event to next storage tab',
 		category: 'Storage',
 		zone: ['storageArea'],
-		defaults: [],
+		defaults: ['Shift+ArrowRight', 'Shift+l'],
 		handler: async () => {
 			const allTabs = ui.tabs();
 			const idx = allTabs.findIndex(t => t.id === ui.getActiveTabId());
@@ -210,7 +210,7 @@ export function registerStorageActions(calendar, ops, ui) {
 		name: 'Move selected event to previous storage tab',
 		category: 'Storage',
 		zone: ['storageArea'],
-		defaults: [],
+		defaults: ['Shift+ArrowLeft', 'Shift+h'],
 		handler: async () => {
 			const allTabs = ui.tabs();
 			const idx = allTabs.findIndex(t => t.id === ui.getActiveTabId());
@@ -309,9 +309,33 @@ export function registerStorageActions(calendar, ops, ui) {
 		},
 	});
 
-	// Zone-based dispatch replaces the former key interceptor. Actions with
-	// zone: ['storageArea'] and mirrorOf fire automatically when activeZone is
-	// 'storageArea'. The toggle-focus / focus / focus-back actions set activeZone.
+	// ── Extend core actions into storageArea zone ────────────────────────
+	// Core extensions register their actions with zone: ['mainView']. The storage
+	// extension adds 'storageArea' so they fire here too — without core depending
+	// on storage. See design/plan_interaction_zones.md § "Design flaw".
+
+	const extendToStorage = [
+		// event_ops
+		'event.edit', 'event.delete', 'event.duplicate', 'event.copy-to-date',
+		'event.move-to-date', 'event.mass-edit',
+		// event_navigation
+		'event.deselect',
+		// clipboard
+		'event.copy', 'event.cut', 'event.paste',
+		'event.copy-calendar', 'event.cut-calendar', 'event.paste-calendar',
+		// quick_edit (all 16)
+		'event.move-later', 'event.move-earlier', 'event.extend-end', 'event.shrink-end',
+		'event.extend-start', 'event.shrink-start', 'event.move-next-day', 'event.move-prev-day',
+		'event.move-next-period', 'event.move-prev-period',
+		'event.move-later-5', 'event.move-earlier-5', 'event.extend-end-5', 'event.shrink-end-5',
+		'event.extend-start-5', 'event.shrink-start-5',
+		// toggles
+		'event.toggle-break', 'event.toggle-allday',
+		'event.toggle-uncertain', 'event.toggle-background',
+		// context menu
+		'event.context-menu',
+	];
+	for (const id of extendToStorage) calendar.addActionZone(id, 'storageArea');
 
 	// Keep activeZone in sync when a storage event is selected via click/search
 	// (not via toggle-focus action).

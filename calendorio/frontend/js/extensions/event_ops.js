@@ -447,7 +447,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.edit', {
     name: 'Edit selected event', category: 'Event Actions',
-    zone: ['mainView', 'storageArea'],
+    zone: ['mainView'],
     defaults: ['Enter', 'e'],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -457,7 +457,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.delete', {
     name: 'Delete selected event', category: 'Event Actions',
-    zone: ['mainView', 'storageArea'],
+    zone: ['mainView'],
     defaults: ['Delete', 'Backspace'],
     handler: async () => {
       const ids = [...calendar.getMultiSelectedIds()];
@@ -483,7 +483,7 @@ export function activate(calendar) {
 
   calendar.registerAction('event.duplicate', {
     name: 'Duplicate selected event', category: 'Event Actions',
-    zone: ['mainView', 'storageArea'],
+    zone: ['mainView'],
     defaults: ['Ctrl+d'],
     handler: async () => {
       const ids = [...calendar.getMultiSelectedIds()];
@@ -502,7 +502,7 @@ export function activate(calendar) {
   calendar.registerAction('event.copy-to-date', {
     name: 'Copy selected event to another date', category: 'Event Actions',
     description: 'Copy the selected event to a different date and open the edit dialog',
-    zone: ['mainView', 'storageArea'],
+    zone: ['mainView'],
     defaults: ['Ctrl+Shift+d'],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -514,7 +514,7 @@ export function activate(calendar) {
   calendar.registerAction('event.move-to-date', {
     name: 'Move selected event to another date', category: 'Event Actions',
     description: 'Move the selected event to a different date',
-    zone: ['mainView', 'storageArea'],
+    zone: ['mainView'],
     defaults: [],
     handler: () => {
       const event = calendar.getSelectedEvent();
@@ -574,7 +574,7 @@ export function activate(calendar) {
   calendar.registerAction('event.mass-edit', {
     name: 'Mass edit selected events', category: 'Event Actions',
     description: 'Open bulk edit dialog for all multi-selected events',
-    zone: ['mainView', 'storageArea'],
+    zone: ['mainView'],
     defaults: [],
     handler: () => {
       const ids = calendar.getMultiSelectedIds();

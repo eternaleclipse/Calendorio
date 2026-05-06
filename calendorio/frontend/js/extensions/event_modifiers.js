@@ -95,7 +95,7 @@ export function activate(calendar) {
   for (const { id, name, defaults, field } of toggleDefs) {
     calendar.registerAction(id, {
       name, category: 'Event Toggles',
-      zone: ['mainView', 'storageArea'], defaults,
+      zone: ['mainView'], defaults,
       handler: async () => {
         const primary = calendar.getSelectedEvent();
         if (!primary) return;

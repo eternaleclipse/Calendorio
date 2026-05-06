@@ -99,14 +99,14 @@ export function activate(calendar) {
   calendar.registerAction('calendar.move-up', {
     name: 'Move selected calendar up', category: 'Calendar',
     zone: ['sidebar/calendarList'],
-    defaults: [],
+    defaults: ['Shift+ArrowUp', 'Shift+k'],
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:move', { direction: -1 }); },
   });
 
   calendar.registerAction('calendar.move-down', {
     name: 'Move selected calendar down', category: 'Calendar',
     zone: ['sidebar/calendarList'],
-    defaults: [],
+    defaults: ['Shift+ArrowDown', 'Shift+j'],
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:move', { direction: 1 }); },
   });
 

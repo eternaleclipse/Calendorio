@@ -563,6 +563,21 @@ export function setExclusiveKeyHandler(fn) {
 
 export function setActiveZone(zone) { stateSet('activeZone', zone); }
 
+/**
+ * Append a zone to an existing action's zone list.
+ * Used by extensions to extend core actions into their zone without
+ * creating a dependency from core → extension.
+ * @param {string} actionId - action to extend
+ * @param {string} zone - zone to add
+ */
+export function addActionZone(actionId, zone) {
+  const action = actions.get(actionId);
+  if (!action) return;
+  if (action.zone.includes(zone)) return;
+  action.zone.push(zone);
+  if (initialized) rebuildLookup();
+}
+
 export function setContextMenuOpenFn(fn) { _contextMenuOpenFn = fn; }
 
 export function destroy() {

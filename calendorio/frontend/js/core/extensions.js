@@ -85,7 +85,7 @@
 
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, set as stateSet, getSettings as stateGetSettings, getExpandedEvents as stateGetExpandedEvents, subscribe as stateSubscribe } from '../state.js';
-import { registerAction, getActionsByCategory, fireAction, getShortcuts, getCollisions, setExclusiveKeyHandler, pushKeyInterceptor, eventToCombo, startCapture, registerZone, getZones, setActiveZone } from '../keyboard.js';
+import { registerAction, getActionsByCategory, fireAction, getShortcuts, getCollisions, setExclusiveKeyHandler, pushKeyInterceptor, eventToCombo, startCapture, registerZone, getZones, setActiveZone, addActionZone } from '../keyboard.js';
 import { addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, applyCalendarVisibilitySnapshot, applyCalendarSortOrder, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
 import { showToast, showErrorToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
@@ -192,6 +192,7 @@ export function createExtensionAPI(extensionName = '') {
     registerZone: (name, getElement) => registerZone(name, getElement),
     getZones: () => getZones(),
     setActiveZone: (zone) => setActiveZone(zone),
+    addActionZone: (actionId, zone) => addActionZone(actionId, zone),
 
     // ── Views ──
     registerView: (id, factory) => registerView(id, factory),

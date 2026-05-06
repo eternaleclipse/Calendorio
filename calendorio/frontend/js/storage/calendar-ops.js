@@ -146,6 +146,90 @@ export async function applyCalendarVisibilitySnapshot(visibleIds, hiddenIds) {
   await saveCalendars(calendars);
 }
 
+// ── Reorder ──────────────────────────────────────────────────────────────────
+
+function normalizeSortOrder(calendars) {
+  const groups = new Map();
+  for (const c of calendars) {
+    const key = c.parent_id ?? '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  }
+  for (const siblings of groups.values()) {
+    siblings.sort((a, b) => a.sort_order - b.sort_order);
+    siblings.forEach((c, i) => { c.sort_order = i; });
+  }
+}
+
+function sortOrderSnapshot(calendars) {
+  return calendars.map(c => ({ id: c.id, sort_order: c.sort_order }));
+}
+
+export async function moveCalendar(id, direction) {
+  const calendars = loadCalendars();
+  const cal = calendars.find(c => c.id === id);
+  if (!cal) return;
+  const siblings = calendars
+    .filter(c => (c.parent_id ?? null) === (cal.parent_id ?? null))
+    .sort((a, b) => a.sort_order - b.sort_order);
+  const idx = siblings.indexOf(cal);
+  const target = idx + direction;
+  if (target < 0 || target >= siblings.length) return;
+  const before = sortOrderSnapshot(calendars);
+  const tmp = cal.sort_order;
+  cal.sort_order = siblings[target].sort_order;
+  siblings[target].sort_order = tmp;
+  normalizeSortOrder(calendars);
+  await saveCalendars(calendars);
+  bus.emit('calendar:reordered', { description: `Move calendar "${cal.name}"`, before, after: sortOrderSnapshot(calendars) });
+}
+
+export async function sortCalendarsAlpha(caseSensitive) {
+  const calendars = loadCalendars();
+  const before = sortOrderSnapshot(calendars);
+  const groups = new Map();
+  for (const c of calendars) {
+    const key = c.parent_id ?? '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  }
+  const sensitivity = caseSensitive ? 'variant' : 'base';
+  for (const siblings of groups.values()) {
+    siblings.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity }));
+    siblings.forEach((c, i) => { c.sort_order = i; });
+  }
+  await saveCalendars(calendars);
+  bus.emit('calendar:reordered', { description: 'Sort calendars alphabetically', before, after: sortOrderSnapshot(calendars) });
+}
+
+export async function reorderCalendarDrop(draggedId, targetId, position) {
+  const calendars = loadCalendars();
+  const dragged = calendars.find(c => c.id === draggedId);
+  const target = calendars.find(c => c.id === targetId);
+  if (!dragged || !target) return;
+  if ((dragged.parent_id ?? null) !== (target.parent_id ?? null)) return;
+  const before = sortOrderSnapshot(calendars);
+  const siblings = calendars
+    .filter(c => (c.parent_id ?? null) === (dragged.parent_id ?? null))
+    .sort((a, b) => a.sort_order - b.sort_order);
+  const filtered = siblings.filter(c => c.id !== draggedId);
+  const targetIdx = filtered.indexOf(target);
+  const insertIdx = position === 'before' ? targetIdx : targetIdx + 1;
+  filtered.splice(insertIdx, 0, dragged);
+  filtered.forEach((c, i) => { c.sort_order = i; });
+  await saveCalendars(calendars);
+  bus.emit('calendar:reordered', { description: `Move calendar "${dragged.name}"`, before, after: sortOrderSnapshot(calendars) });
+}
+
+export async function applyCalendarSortOrder(snapshot) {
+  const calendars = loadCalendars();
+  const map = new Map(snapshot.map(s => [s.id, s.sort_order]));
+  for (const cal of calendars) {
+    if (map.has(cal.id)) cal.sort_order = map.get(cal.id);
+  }
+  await saveCalendars(calendars);
+}
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 export function computeCalendarPath(calendar, allCalendars) {

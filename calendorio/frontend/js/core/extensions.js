@@ -86,7 +86,7 @@
 import { bus } from '../util/event-bus.js';
 import { get as stateGet, set as stateSet, getSettings as stateGetSettings, getExpandedEvents as stateGetExpandedEvents, subscribe as stateSubscribe } from '../state.js';
 import { registerAction, getActionsByCategory, fireAction, getShortcuts, getCollisions, setExclusiveKeyHandler, pushKeyInterceptor, eventToCombo, startCapture } from '../keyboard.js';
-import { addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, applyCalendarVisibilitySnapshot, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
+import { addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, applyCalendarVisibilitySnapshot, applyCalendarSortOrder, readDataFile, writeDataFile, onExternalChange, removeExternalChangeListener, saveSettings } from '../storage.js';
 import { showToast, showErrorToast } from '../util/toast.js';
 import { registerView } from './view-manager.js';
 import { addEventBlockDecorator } from '../components/event-block.js';
@@ -188,6 +188,7 @@ export function createExtensionAPI(extensionName = '') {
     deleteCalendar: (id) => deleteCalendar(id),
     restoreCalendar: (id) => restoreCalendar(id),
     applyCalendarVisibilitySnapshot: (visibleIds, hiddenIds) => applyCalendarVisibilitySnapshot(visibleIds, hiddenIds),
+    applyCalendarSortOrder: (snapshot) => applyCalendarSortOrder(snapshot),
 
     /**
      * Safely merge data into event.extra_data under a namespace.

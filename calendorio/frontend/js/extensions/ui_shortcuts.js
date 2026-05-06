@@ -87,4 +87,22 @@ export function activate(calendar) {
     defaults: [],
     handler: () => { ensureSidebarOpen(); bus.emit('calendar:toggle-focus'); },
   });
+
+  calendar.registerAction('calendar.move-up', {
+    name: 'Move selected calendar up', category: 'Calendar',
+    defaults: [],
+    handler: () => { ensureSidebarOpen(); bus.emit('calendar:move', { direction: -1 }); },
+  });
+
+  calendar.registerAction('calendar.move-down', {
+    name: 'Move selected calendar down', category: 'Calendar',
+    defaults: [],
+    handler: () => { ensureSidebarOpen(); bus.emit('calendar:move', { direction: 1 }); },
+  });
+
+  calendar.registerAction('calendar.sort-alpha', {
+    name: 'Sort calendars alphabetically', category: 'Calendar',
+    defaults: [],
+    handler: () => { bus.emit('calendar:sort-alpha'); },
+  });
 }

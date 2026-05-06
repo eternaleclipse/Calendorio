@@ -27,7 +27,12 @@
   transition: background 0.1s;
 }
 
+.calendar-item:focus {
+  outline: none;
+}
+
 .calendar-item:hover,
+.calendar-item:focus,
 .calendar-item.calendar-item-focused {
   background: var(--color-surface-hover);
 }
@@ -119,4 +124,18 @@
   text-align: center;
   font-size: var(--font-size-sm) !important;
   color: var(--color-text-muted) !important;
+}
+
+/* ── Drag reorder ── */
+
+.calendar-item.calendar-dragging {
+  opacity: 0.4;
+}
+
+.calendar-item.calendar-drag-over-top {
+  box-shadow: inset 0 2px 0 var(--color-accent);
+}
+
+.calendar-item.calendar-drag-over-bottom {
+  box-shadow: inset 0 -2px 0 var(--color-accent);
 }

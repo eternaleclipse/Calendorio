@@ -3,7 +3,7 @@
  *
  * Hard undo (Ctrl+Z / Ctrl+Y):
  *   Tracks data-mutating operations (create/update/delete events,
- *   delete/edit/toggle-visibility calendars).
+ *   delete/edit/toggle-visibility/reorder calendars).
  *   Shows a toast describing what was undone and how many steps remain.
  *   If the action to undo is older than `undo_age_prompt_minutes` (default 2),
  *   prompts the user for confirmation before undoing.
@@ -233,6 +233,17 @@ export function activate(calendar) {
         visible ? descendants : [],
         visible ? [] : descendants,
       ),
+    });
+    redoStack.length = 0;
+  });
+
+  calendar.on('calendar:reordered', ({ description, before, after }) => {
+    if (skipRecording) return;
+    pushUndo({
+      description,
+      timestamp: Date.now(),
+      undo: async () => calendar.applyCalendarSortOrder(before),
+      redo: async () => calendar.applyCalendarSortOrder(after),
     });
     redoStack.length = 0;
   });

@@ -94,6 +94,8 @@ Configure how the app looks and behaves:
   - (boolean): Include hidden calendars in search (default ON)
   - Event block minimum height in px (default 18). At low zoom, event blocks adapt through three stages: compact padding (< 32px), time hidden (< 28px, tooltip shown on keyboard selection), micro font (< 16px). Break events use a lower minimum height (4px) to avoid overlapping segments.
   - Validation error dismiss timeout in ms (default 4,000)
+- **Calendar**:
+  - (boolean): Case-sensitive alphabetical sort (default OFF) — controls whether the "Abc" sort button treats upper/lowercase as distinct
 - **Advanced**:
   - Free-scroll total hours (default 30)
   - Recurrence max expanded instances (default 500)

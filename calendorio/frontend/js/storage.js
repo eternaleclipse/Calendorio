@@ -35,13 +35,14 @@ import {
 import {
   createCalendar, addCalendar, updateCalendar,
   deleteCalendar, restoreCalendar, toggleCalendarVisibility,
-  applyCalendarVisibilitySnapshot,
+  applyCalendarVisibilitySnapshot, moveCalendar, sortCalendarsAlpha,
+  reorderCalendarDrop, applyCalendarSortOrder,
 } from './storage/calendar-ops.js';
 
 // Re-exports (grouped by source module)
 export { saveSettings, loadKeyboardShortcuts, saveKeyboardShortcuts };
 export { createEvent, addEvent, updateEvent, deleteEvent, restoreEvent, permanentlyDeleteEvent };
-export { createCalendar, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, toggleCalendarVisibility, applyCalendarVisibilitySnapshot };
+export { createCalendar, addCalendar, updateCalendar, deleteCalendar, restoreCalendar, toggleCalendarVisibility, applyCalendarVisibilitySnapshot, moveCalendar, sortCalendarsAlpha, reorderCalendarDrop, applyCalendarSortOrder };
 
 const backend = window.storageBackend;
 

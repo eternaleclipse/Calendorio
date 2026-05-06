@@ -125,6 +125,12 @@ export const SETTINGS = {
     },
   }),
 
+  // ── Calendar ──
+
+  ...group('General', 'Calendar', {
+    calendar_sort_case_sensitive: { default: false, label: 'Case-sensitive alphabetical sort', type: 'checkbox' },
+  }),
+
   // ── Display ──
 
   ...group('General', 'Display', {

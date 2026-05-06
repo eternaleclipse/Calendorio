@@ -240,12 +240,19 @@ Currently supported views:
   - default values are inherited accordingly.
     - for example, an event under "Health/Sport" will try to use the event's color, unless that one's set to "inherit" (which is the default), thus inheriting the default color of "Health/Sport", which in turn will try to inherit from "Health", and finally fall back to the app default color if "Health" also has its color set to "inherit".
 
+- **Reordering calendars**: Calendars can be reordered within their sibling group (roots among roots, children among siblings under the same parent).
+  - **Drag and drop**: Click and drag a calendar to a new position. A visual indicator shows where it will be placed.
+  - **Keyboard**: Highlight a calendar with arrow keys, then **Shift+Arrow Up/Down** to move it up or down.
+  - **Alphabetical sort**: The **"Abc"** button in the calendar panel header sorts all calendars alphabetically. Case sensitivity is controlled by the `calendar_sort_case_sensitive` setting (default: case-insensitive).
+  - Also available via actions: **`calendar.move-up`**, **`calendar.move-down`**, **`calendar.sort-alpha`** (no default shortcuts — assign in the shortcuts dialog, or use the command palette).
+
 - **Sidebar keyboard access**: The calendar list is fully keyboard-navigable. A filter input is always present above the list.
   - **`calendar.focus-filter`** action (no default shortcut) focuses the filter input. Arrow down from there enters the list.
   - **`calendar.toggle-focus`** action (no default shortcut) toggles focus between the calendar list and the main view. When entering, highlights the first calendar; when leaving, returns to the main view.
   - **Arrow keys** navigate the list. At the top boundary, focus returns to the filter (boundaryExit).
   - **Enter** on a highlighted calendar opens the edit dialog. Closing the dialog returns focus to the list.
   - **Space** on a highlighted calendar toggles its visibility. Focus stays on that calendar.
+  - **Shift+Arrow Up/Down** on a highlighted calendar moves it up or down in the list (reorder).
   - **Escape** clears filter text, clears highlight, and blurs the panel.
   - Typing in the filter clears the highlight (so Space types normally); arrow down re-enters the filtered list.
 

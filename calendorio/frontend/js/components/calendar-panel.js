@@ -3,7 +3,7 @@ import { DEFAULT_COLOR } from '../util/color.js';
 import { createNavigableList } from './navigable-list.js';
 import { showCalendarDialog } from './calendar-dialog.js';
 import { get, set, getSettings, subscribe } from '../state.js';
-import { addCalendar, updateCalendar, toggleCalendarVisibility, load } from '../storage.js';
+import { addCalendar, updateCalendar, toggleCalendarVisibility, load, moveCalendar, sortCalendarsAlpha, reorderCalendarDrop } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { showErrorToast } from '../util/toast.js';
 
@@ -72,6 +72,25 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   let searchInput = null;
   let listWrapper = null;
 
+  // ── Keyboard: Shift+Arrow = reorder highlighted calendar ──────────────────
+  wrapper.addEventListener('keydown', (e) => {
+    if (!navList || searchQuery) return;
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return;
+    if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const items = listWrapper?.querySelectorAll('.calendar-item');
+      const item = items?.[idx];
+      if (!item) return;
+      const calId = item.dataset.calendarId;
+      if (calId) {
+        focusedCalId = calId;
+        handleMoveCalendar(calId, e.key === 'ArrowUp' ? -1 : 1);
+      }
+    }
+  }, true);
+
   // ── Keyboard: Space = toggle visibility of highlighted calendar ───────────
   wrapper.addEventListener('keydown', (e) => {
     if (!navList) return;
@@ -91,10 +110,20 @@ export function createCalendarPanel(container, onCalendarsChanged) {
       }
       return;
     }
-    // Typing in filter → clear nav highlight so Space types normally next time
-    if (idx >= 0 && document.activeElement === searchInput &&
-        e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-      navList.clearFocus();
+    // Typing → redirect to search input if needed
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      const active = document.activeElement;
+      if (idx >= 0 && active === searchInput) {
+        navList.clearFocus();
+      } else if (active?.classList?.contains('calendar-item')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        navList.clearFocus();
+        searchInput.focus();
+        searchInput.value += e.key;
+        searchQuery = searchInput.value.trim().toLowerCase();
+        renderList();
+      }
     }
   }, true);
 
@@ -113,7 +142,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
   bus.on('calendar:toggle-focus', () => {
     if (navList?.getFocusedIndex() >= 0) {
       navList.clearFocus();
-      searchInput?.blur();
+      if (wrapper.contains(document.activeElement)) document.activeElement.blur();
     } else {
       searchInput?.focus();
       const items = listWrapper?.querySelectorAll('.calendar-item');
@@ -121,21 +150,120 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     }
   });
 
+  bus.on('calendar:move', ({ direction }) => {
+    const idx = navList?.getFocusedIndex();
+    if (idx == null || idx < 0) return;
+    const items = listWrapper?.querySelectorAll('.calendar-item');
+    const item = items?.[idx];
+    if (!item) return;
+    const calId = item.dataset.calendarId;
+    if (calId) {
+      focusedCalId = calId;
+      handleMoveCalendar(calId, direction);
+    }
+  });
+
+  bus.on('calendar:sort-alpha', async () => {
+    try {
+      await sortCalendarsAlpha(getSettings('calendar_sort_case_sensitive'));
+      await refresh();
+    } catch (err) {
+      showErrorToast('Failed to sort calendars', err);
+    }
+  });
+
+  async function handleMoveCalendar(calId, direction) {
+    try {
+      await moveCalendar(calId, direction);
+      await refresh();
+    } catch (err) {
+      showErrorToast('Failed to move calendar', err);
+    }
+  }
+
+  let suppressItemFocus = false;
+
+  // ── Drag state ───────────────────────────────────────────────────────────
+  let draggedCalId = null;
+
+  function handleDragStart(e, calId) {
+    draggedCalId = calId;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', calId);
+    e.currentTarget.classList.add('calendar-dragging');
+  }
+
+  function handleDragEnd(e) {
+    draggedCalId = null;
+    e.currentTarget.classList.remove('calendar-dragging');
+    for (const el of listWrapper?.querySelectorAll('.calendar-drag-over-top, .calendar-drag-over-bottom') ?? []) {
+      el.classList.remove('calendar-drag-over-top', 'calendar-drag-over-bottom');
+    }
+  }
+
+  function handleDragOver(e) {
+    const item = e.currentTarget;
+    if (!draggedCalId || item.dataset.calendarId === draggedCalId) return;
+    if ((item.dataset.parentId ?? '') !== (listWrapper?.querySelector(`[data-calendar-id="${draggedCalId}"]`)?.dataset.parentId ?? '')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    for (const el of listWrapper?.querySelectorAll('.calendar-drag-over-top, .calendar-drag-over-bottom') ?? []) {
+      el.classList.remove('calendar-drag-over-top', 'calendar-drag-over-bottom');
+    }
+    const rect = item.getBoundingClientRect();
+    const half = (e.clientY - rect.top) < rect.height / 2;
+    item.classList.add(half ? 'calendar-drag-over-top' : 'calendar-drag-over-bottom');
+  }
+
+  function handleDragLeave(e) {
+    e.currentTarget.classList.remove('calendar-drag-over-top', 'calendar-drag-over-bottom');
+  }
+
+  async function handleDrop(e) {
+    e.preventDefault();
+    const targetItem = e.currentTarget;
+    const targetId = targetItem.dataset.calendarId;
+    const sourceId = draggedCalId;
+    for (const el of listWrapper?.querySelectorAll('.calendar-drag-over-top, .calendar-drag-over-bottom') ?? []) {
+      el.classList.remove('calendar-drag-over-top', 'calendar-drag-over-bottom');
+    }
+    if (!sourceId || !targetId || sourceId === targetId) return;
+    const rect = targetItem.getBoundingClientRect();
+    const position = (e.clientY - rect.top) < rect.height / 2 ? 'before' : 'after';
+    focusedCalId = sourceId;
+    try {
+      await reorderCalendarDrop(sourceId, targetId, position);
+      await refresh();
+    } catch (err) {
+      showErrorToast('Failed to reorder calendar', err);
+    }
+  }
+
   function render() {
-    const hadFocus = searchInput && wrapper.contains(document.activeElement);
+    const hadFocus = wrapper.contains(document.activeElement);
+    const hadInputFocus = document.activeElement === searchInput;
     const prevIdx = navList?.getFocusedIndex() ?? -1;
+    const hadCalTarget = !!focusedCalId;
     navList?.destroy();
     navList = null;
     clearChildren(wrapper);
 
     const header = el('div', { class: 'calendar-panel-header' }, [
       el('h3', { textContent: 'Calendars' }),
-      el('button', {
-        class: 'btn btn-icon',
-        textContent: '+',
-        title: 'Add calendar',
-        onClick: handleAddCalendar,
-      }),
+      el('div', { style: { display: 'flex', gap: '4px' } }, [
+        el('button', {
+          class: 'btn btn-icon',
+          textContent: 'Abc',
+          title: 'Sort calendars alphabetically',
+          onClick: () => bus.emit('calendar:sort-alpha'),
+        }),
+        el('button', {
+          class: 'btn btn-icon',
+          textContent: '+',
+          title: 'Add calendar',
+          onClick: handleAddCalendar,
+        }),
+      ]),
     ]);
     wrapper.appendChild(header);
 
@@ -161,7 +289,7 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     navList = createNavigableList({
       scope: wrapper,
       focusClass: 'calendar-item-focused',
-      keyTarget: searchInput,
+      keyTarget: wrapper,
       capture: true,
       scrollIntoView: true,
       boundaryExit: true,
@@ -184,17 +312,29 @@ export function createCalendarPanel(container, onCalendarsChanged) {
           renderList();
         } else if (navList?.getFocusedIndex() >= 0) {
           navList.clearFocus();
+          searchInput.focus();
         } else {
           searchInput.blur();
         }
+      },
+      onFocusChange(idx) {
+        if (suppressItemFocus) return;
+        const items = listWrapper?.querySelectorAll('.calendar-item');
+        if (idx >= 0 && items?.[idx]) items[idx].focus();
       },
     });
 
     renderList();
 
-    if (hadFocus) {
+    if (hadCalTarget) {
+      // renderList() set focus by calendar ID; onFocusChange moved DOM focus
+    } else if (hadInputFocus) {
+      suppressItemFocus = true;
       searchInput.focus();
       if (prevIdx >= 0) navList.setFocusedIndex(prevIdx);
+      suppressItemFocus = false;
+    } else if (hadFocus && prevIdx >= 0) {
+      navList.setFocusedIndex(prevIdx);
     }
 
     function renderList() {
@@ -214,7 +354,11 @@ export function createCalendarPanel(container, onCalendarsChanged) {
 
       if (navList) {
         const items = listWrapper.querySelectorAll('.calendar-item');
-        items.forEach((item, i) => item.addEventListener('mouseenter', () => navList.setFocusedIndex(i)));
+        items.forEach((item, i) => item.addEventListener('mouseenter', () => {
+          suppressItemFocus = true;
+          navList.setFocusedIndex(i);
+          suppressItemFocus = false;
+        }));
         navList.setItems(items);
         if (focusedCalId) {
           const targetIdx = [...items].findIndex(it => it.dataset.calendarId === focusedCalId);
@@ -236,10 +380,13 @@ export function createCalendarPanel(container, onCalendarsChanged) {
 
       const item = el('li', {
         class: ['calendar-item', `depth-${depth}`, !cal.visible ? 'hidden-calendar' : ''].filter(Boolean).join(' '),
-        dataset: { calendarId: cal.id },
+        tabIndex: -1,
+        draggable: 'true',
+        dataset: { calendarId: cal.id, parentId: cal.parent_id ?? '' },
       }, [
         el('div', {
           class: 'calendar-color-dot',
+          draggable: 'false',
           style: { backgroundColor: cal.default_color, cursor: 'pointer' },
           title: 'Change color',
           onClick: (e) => { e.stopPropagation(); handleChangeColor(cal, e.target); },
@@ -249,21 +396,29 @@ export function createCalendarPanel(container, onCalendarsChanged) {
           el('div', { class: 'calendar-item-hints' }, [
             el('span', { textContent: '\u21b5 edit' }),
             el('span', { textContent: '\u2423 toggle' }),
+            el('span', { textContent: 'Shift+\u2191\u2193 reorder' }),
           ]),
         ]),
         el('button', {
           class: 'calendar-edit-btn',
+          draggable: 'false',
           textContent: '\u2699',
           title: 'Edit calendar',
           onClick: (e) => { e.stopPropagation(); showCalendarDialog(cal, refresh); },
         }),
         el('button', {
           class: 'calendar-visibility-btn',
+          draggable: 'false',
           textContent: cal.visible ? '\u{1F441}' : '\u{1F441}\u{200D}\u{1F5E8}',
           title: cal.visible ? 'Hide' : 'Show',
           onClick: () => handleToggleVisibility(cal),
         }),
       ]);
+      item.addEventListener('dragstart', (e) => handleDragStart(e, cal.id));
+      item.addEventListener('dragend', handleDragEnd);
+      item.addEventListener('dragover', handleDragOver);
+      item.addEventListener('dragleave', handleDragLeave);
+      item.addEventListener('drop', handleDrop);
       list.appendChild(item);
       if (onVisible) onVisible();
 

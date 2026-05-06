@@ -101,7 +101,7 @@ export function showEventDialog(event, defaults = {}, onDone) {
 		calendarGroup = el('div', { class: 'form-group' }, [
 			el('label', { textContent: 'Calendar' }),
 			el('select', { id: 'evt-calendar' },
-				calendars.map(c => el('option', { value: c.id, textContent: c.path || c.name }))
+				[...calendars].sort((a, b) => a.sort_order - b.sort_order).map(c => el('option', { value: c.id, textContent: c.path || c.name }))
 			),
 		]);
 		calendarGroup.querySelector('select').value = formData.calendar_id || LOCAL_CALENDAR_ID;

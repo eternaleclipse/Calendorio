@@ -8,6 +8,8 @@
  * Setting: compact_event_tooltip (boolean, default ON)
  */
 
+export const css_files = ['detail_tooltip.css'];
+
 export function activate(calendar) {
   calendar.registerSettings('Detail Tooltip', [
     { key: 'enabled', label: 'Show detail tooltip on compact event selection', type: 'checkbox', default: true },

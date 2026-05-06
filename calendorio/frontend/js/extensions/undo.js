@@ -12,6 +12,8 @@
  *   Also tracks view navigation (currentDate, currentView, selectedEventId).
  *   Pressing Ctrl+U undoes the most recent change — data or navigation.
  *
+ * CSS: injects styles for the undo/redo header buttons.
+ *
  * Header buttons:
  *   Injects ↩ (undo) and ↪ (redo) buttons into the header bar.
  *
@@ -20,6 +22,21 @@
  *   undo_age_prompt_minutes  number  — minutes before prompting (default 2)
  *   max_undo_stack           number  — maximum undo stack size (default 1000)
  */
+
+export const css_code = `
+.undo-btn,
+.redo-btn {
+  font-size: 16px;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+
+.undo-btn:hover,
+.redo-btn:hover { opacity: 1; }
+
+.undo-btn:disabled,
+.redo-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+`;
 
 import { el } from '../util/dom.js';
 

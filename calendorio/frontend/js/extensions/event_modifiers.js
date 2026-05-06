@@ -14,9 +14,42 @@
  * Note: break and all-day toggle shortcuts live in the event_toggles extension.
  *
  * These fields are stored in event.extra_data.event_modifiers (not top-level).
- *
- * CSS lives in calendar/event-block.css (.uncertain, .background-event).
  */
+
+export const css_code = `
+/* ── Uncertain event (wobbly edges) ──
+   The SVG filter #wobbly-edge is injected by this extension. */
+
+.event-block.uncertain {
+  border-style: dashed;
+  background: none !important;
+}
+
+.event-block.uncertain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--uncertain-bg);
+  border-radius: inherit;
+  filter: url(#wobbly-edge);
+  z-index: -1;
+}
+
+/* All-day uncertain: filter + z-index:-1 makes pseudo-element invisible in all-day row */
+.event-block.all-day.uncertain {
+  background: var(--uncertain-bg) !important;
+}
+.event-block.all-day.uncertain::before {
+  display: none;
+}
+
+/* ── Background/transparent event ── */
+
+.event-block.background-event {
+  opacity: 0.45;
+  border-left-style: dotted;
+}
+`;
 
 import { eventToCombo } from '../keyboard.js';
 

@@ -12,6 +12,7 @@
 import { createSearchPanel } from './search_panel_ui.js';
 import { isNarrowScreen } from '../util/platform.js';
 
+export const css_files = ['search_panel.css'];
 export const dependencies = ['search_panel_ui'];
 
 export function activate(calendar) {

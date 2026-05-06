@@ -67,42 +67,6 @@
   bottom: 0;
 }
 
-/* ── Drag states ── */
-
-.event-block.dragging {
-  opacity: 0.6;
-  z-index: var(--z-drag-ghost);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}
-
-.event-block.drag-ghost {
-  opacity: 0.4;
-  pointer-events: none;
-  z-index: var(--z-drag-ghost);
-}
-
-/* ── Drag-to-create preview ── */
-
-.drag-create-preview {
-  position: absolute;
-  left: 0;
-  right: 12px;
-  border-radius: var(--radius-sm);
-  border-left: 3px solid rgba(0, 0, 0, 0.2);
-  pointer-events: none;
-  z-index: var(--z-event);
-}
-
-.drag-create-preview-time {
-  padding: 2px 6px;
-  font-size: 11px;
-  color: #ffffff;
-  opacity: 0.85;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ── Break event ── */
 
 .event-block.break-event {
@@ -140,40 +104,6 @@
 
 .event-block.event-segment:not(.segment-first):not(.segment-last) {
   border-radius: 0;
-}
-
-/* ── Uncertain event (wobbly edges) ──
-   Rendered by the event_modifiers extension.
-   The SVG filter #wobbly-edge is injected by the same extension. */
-
-.event-block.uncertain {
-  border-style: dashed;
-  background: none !important;
-}
-
-.event-block.uncertain::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--uncertain-bg);
-  border-radius: inherit;
-  filter: url(#wobbly-edge);
-  z-index: -1;
-}
-
-/* All-day uncertain: filter + z-index:-1 makes pseudo-element invisible in all-day row */
-.event-block.all-day.uncertain {
-  background: var(--uncertain-bg) !important;
-}
-.event-block.all-day.uncertain::before {
-  display: none;
-}
-
-/* ── Background/transparent event ── */
-
-.event-block.background-event {
-  opacity: 0.45;
-  border-left-style: dotted;
 }
 
 /* ── All-day event ── */

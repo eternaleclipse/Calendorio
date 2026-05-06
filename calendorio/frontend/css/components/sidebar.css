@@ -109,18 +109,6 @@
   text-decoration: line-through;
 }
 
-.calendar-panel-footer {
-  padding: 8px 16px;
-  border-top: 1px solid var(--color-border);
-}
-
-.trash-btn {
-  width: 100%;
-  text-align: center;
-  font-size: var(--font-size-sm) !important;
-  color: var(--color-text-muted) !important;
-}
-
 /* ── Drag reorder ── */
 
 .calendar-item.calendar-dragging {

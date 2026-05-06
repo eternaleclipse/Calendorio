@@ -9,6 +9,20 @@
  * Month view has no time grid, so drag is skipped.
  */
 
+export const css_code = `
+.event-block.dragging {
+  opacity: 0.6;
+  z-index: var(--z-drag-ghost);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.event-block.drag-ghost {
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: var(--z-drag-ghost);
+}
+`;
+
 import { snapToGrid, resolveTime, applyMove, applyResizeStart, applyResizeEnd } from '../util/time-calc.js';
 import { minutesSinceMidnight, addDays, toLocalISO } from '../util/date.js';
 import { minutesToPx, pxToMinutes } from '../components/time-grid.js';

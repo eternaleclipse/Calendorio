@@ -11,6 +11,8 @@
  * (templates, recurring_split, etc.) can inject their own items.
  */
 
+export const css_files = ['context_menu.css'];
+
 import { pickAfterDelete } from '../util/after-delete.js';
 
 export function activate(calendar) {

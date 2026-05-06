@@ -13,6 +13,28 @@
  * elements, drag_create.js only acts on empty column space.
  */
 
+export const css_code = `
+.drag-create-preview {
+  position: absolute;
+  left: 0;
+  right: 12px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  z-index: var(--z-event);
+}
+
+.drag-create-preview-time {
+  padding: 2px 6px;
+  font-size: 11px;
+  color: #ffffff;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+`;
+
 import { minutesToPx, pxToMinutes } from '../components/time-grid.js';
 import { formatTime } from '../util/date.js';
 

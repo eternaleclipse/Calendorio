@@ -11,6 +11,8 @@
  *   ISO week      — YYYY-Www-DayName (e.g. 2026-W16-Tue)
  */
 
+export const css_files = ['command_palette.css'];
+
 import { el, clearChildren } from '../util/dom.js';
 import { parseDateByFormat } from '../util/date.js';
 import { getDateFormat } from '../util/date-format.js';

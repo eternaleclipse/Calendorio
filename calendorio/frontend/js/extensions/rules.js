@@ -16,6 +16,8 @@
  * explicitly changed. Non-dialog events skip these actions entirely.
  */
 
+export const css_files = ['rules.css'];
+
 import { findMatchingRules, computeChanges, ACTION_FIELDS } from '../util/rules-engine.js';
 import { openRulesDialog, showRuleConfirmation } from './rules_ui.js';
 

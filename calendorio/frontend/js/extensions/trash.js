@@ -5,6 +5,21 @@
  * (emitted by the sidebar's trash button).
  */
 
+export const css_files = ['trash.css'];
+export const css_code = `
+.calendar-panel-footer {
+  padding: 8px 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.trash-btn {
+  width: 100%;
+  text-align: center;
+  font-size: var(--font-size-sm) !important;
+  color: var(--color-text-muted) !important;
+}
+`;
+
 import { el, clearChildren } from '../util/dom.js';
 import { openModal } from '../components/modal.js';
 import { createNavigableList } from '../components/navigable-list.js';

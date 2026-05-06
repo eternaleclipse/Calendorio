@@ -22,6 +22,7 @@ import { createStorageOps } from './storage_area_ops.js';
 import { createStorageUI } from './storage_area_ui.js';
 import { registerStorageActions } from './storage_area_keys.js';
 
+export const css_files = ['storage_area.css'];
 export const dependencies = ['undo'];
 export const optionalDependencies = ['search_panel'];
 

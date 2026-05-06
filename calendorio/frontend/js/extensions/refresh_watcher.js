@@ -5,8 +5,9 @@
  * and shows a dismissable notification banner when a change is detected.
  *
  * Injects the sync-banner DOM into #app so index.html stays clean.
- * CSS lives in components/sync-banner.css.
  */
+
+export const css_files = ['refresh_watcher.css'];
 
 export function activate(calendar) {
   // ── Create and inject sync banner ──────────────────────────────────────────

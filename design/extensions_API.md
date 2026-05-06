@@ -469,6 +469,50 @@ export function activate(calendar) { ... }
 
 ---
 
+## Extension CSS
+
+Extensions can bring their own CSS — no need to edit core CSS files.
+
+Two optional exports control CSS injection, both processed **before `activate()` runs** so styles are ready when your extension builds DOM:
+
+### `css_code` — inline CSS string
+
+```js
+export const css_code = `
+  .my-ext-highlight { outline: 2px solid gold; }
+  .my-ext-panel { padding: 8px; background: var(--color-surface); }
+`;
+
+export function activate(calendar) { ... }
+```
+
+Injected as a `<style data-extension="extensionName">` tag in `<head>`.
+
+### `css_files` — external CSS files
+
+```js
+export const css_files = ['styles.css', 'themes/dark.css'];
+
+export function activate(calendar) { ... }
+```
+
+Each path is resolved **relative to the extension JS file** and injected as a `<link rel="stylesheet" data-extension="extensionName">`. Place CSS files alongside your extension JS (e.g. `~/.calendorio/extensions/my-ext.js` and `~/.calendorio/extensions/styles.css`).
+
+The loader waits for all CSS files to load before calling `activate()`, with a 5-second timeout per file to prevent startup hangs.
+
+### Security
+
+- **Paths must be relative.** Absolute paths (`/etc/...`) and external URLs (`http://...`, `https://...`, `//...`) are rejected and logged as warnings.
+- The server's path traversal protection (`safePath`) prevents `../` escapes out of the extensions directory.
+
+### Best practices
+
+- **Namespace your class names** (e.g. `.my-ext-panel` not `.panel`) to avoid collisions with core styles.
+- **Use CSS variables** (`var(--color-bg)`, `var(--color-text)`, etc.) defined in `main.css` so your extension respects the app theme.
+- Prefer `css_code` for small amounts of CSS. Use `css_files` when you have substantial stylesheets or want to keep CSS separate from JS.
+
+---
+
 ## The `extra_data` Convention
 
 Store persistent event data under `event.extra_data.<ext_name>` — use `updateEventExtData` for safe merging:

@@ -14,6 +14,8 @@
  *   Shift+right-click empty space — clear calendar clipboard
  *   Shift+left-click event        — paste calendar
  *
+ * CSS: injects styles for the clipboard source indicator.
+ *
  * Context menu items:
  *   Event: "Copy event details", "Cut event details"
  *   Slot/Day: "Paste event details here" (when clipboard has data)
@@ -23,6 +25,22 @@
  *
  * Setting: clipboard_in_undo_stack (boolean, default OFF)
  */
+
+export const css_code = `
+/* ── Clipboard source indicator (shown while Shift is held) ── */
+
+.event-block.clipboard-source {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 3px rgba(16, 185, 129, 0.85);
+}
+
+.event-block.clipboard-source.selected {
+  box-shadow: 0 0 0 4px rgba(74, 158, 255, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 3px rgba(16, 185, 129, 0.85);
+}
+
+.event-block.clipboard-source.selected-primary {
+  box-shadow: 0 0 0 5px rgba(74, 158, 255, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 3px rgba(16, 185, 129, 0.85);
+}
+`;
 
 import { el } from '../util/dom.js';
 import { toLocalISO } from '../util/date.js';

@@ -32,11 +32,25 @@ import { pickAfterDelete } from '../util/after-delete.js';
 
 export const dependencies = ['context_menu', 'undo'];
 
+/**
+ * Event fields copied/pasted with calendar clipboard operations.
+ * To include a new field in copy/paste/cut-calendar: add it here.
+ */
+const CALENDAR_CLIPBOARD_FIELDS = ['calendar_id', 'color', 'font_color'];
+
+function pickCalendarFields(event) {
+  return Object.fromEntries(CALENDAR_CLIPBOARD_FIELDS.map(k => [k, event[k] ?? null]));
+}
+
+function calendarCutReset() {
+  const reset = Object.fromEntries(CALENDAR_CLIPBOARD_FIELDS.map(k => [k, null]));
+  reset.calendar_id = LOCAL_CALENDAR_ID;
+  return reset;
+}
+
 // Module-level clipboards (persist across calls within this session)
 let eventClipboard = null;    // stripped event snapshot
-let calendarClipboard = null; // calendar_id string
-let colorClipboard = null;    // event color (null = inherit from calendar)
-let fontColorClipboard = null; // event font_color (null = inherit from calendar)
+let calendarClipboard = null; // { calendar_id, color, font_color, ... } or null
 let clipboardSourceEventId = null; // event ID of last calendar-copy source
 let _updateIndicator = () => {};
 function setEventClipboard(val) { eventClipboard = val; _updateIndicator(); }
@@ -59,8 +73,6 @@ export function activate(calendar) {
   indicator.addEventListener('click', () => {
     setEventClipboard(null);
     setCalendarClipboard(null);
-    colorClipboard = null;
-    fontColorClipboard = null;
     clipboardSourceEventId = null;
     removeSourceHighlight();
     calendar.showToast('Clipboard cleared', { type: 'info', duration: 1500 });
@@ -72,7 +84,7 @@ export function activate(calendar) {
     if (eventClipboard || calendarClipboard) {
       const parts = [];
       if (eventClipboard) parts.push(eventClipboard.title || '(no title)');
-      if (calendarClipboard) parts.push(`cal: ${getCalendarName(calendarClipboard)}`);
+      if (calendarClipboard) parts.push(`cal: ${getCalendarName(calendarClipboard.calendar_id)}`);
       indicator.title = `Clipboard: ${parts.join(', ')} (click to clear)`;
       indicator.style.display = '';
     } else {
@@ -111,9 +123,7 @@ export function activate(calendar) {
 
   function copyCalendarFromEvent(event) {
     removeSourceHighlight();
-    setCalendarClipboard(event.calendar_id);
-    colorClipboard = event.color || null;
-    fontColorClipboard = event.font_color || null;
+    setCalendarClipboard(pickCalendarFields(event));
     clipboardSourceEventId = event.id;
     if (shiftHeld) applySourceHighlight();
   }
@@ -235,7 +245,7 @@ export function activate(calendar) {
       copyCalendarFromEvent(event);
       const ids = [...calendar.getMultiSelectedIds()];
       await calendar.forEachSelected(async (ev) => {
-        await calendar.updateEvent(ev.id, { calendar_id: LOCAL_CALENDAR_ID, color: null, font_color: null });
+        await calendar.updateEvent(ev.id, calendarCutReset());
       }, `Cut calendar from ${ids.length} event(s)`);
       await calendar.reloadData();
       calendar.showToast(`Cut calendar from ${ids.length} event(s)`, { type: 'success', duration: 2000 });
@@ -254,7 +264,7 @@ export function activate(calendar) {
       const ids = [...calendar.getMultiSelectedIds()];
       if (ids.length === 0) return;
       await calendar.forEachSelected(async (ev) => {
-        await calendar.updateEvent(ev.id, { calendar_id: calendarClipboard, color: colorClipboard, font_color: fontColorClipboard });
+        await calendar.updateEvent(ev.id, calendarClipboard);
       }, `Paste calendar to ${ids.length} event(s)`);
       await calendar.reloadData();
       calendar.showToast(`Pasted calendar to ${ids.length} event(s)`, { type: 'success', duration: 2000 });
@@ -274,8 +284,6 @@ export function activate(calendar) {
           e.preventDefault();
           e.stopPropagation();
           setCalendarClipboard(null);
-          colorClipboard = null;
-          fontColorClipboard = null;
           removeSourceHighlight();
           calendar.showToast('Calendar clipboard cleared', { type: 'info', duration: 1500 });
         }
@@ -301,9 +309,9 @@ export function activate(calendar) {
       e.preventDefault();
       e.stopPropagation();
       const eventId = block.dataset.eventId;
-      calendar.updateEvent(eventId, { calendar_id: calendarClipboard, color: colorClipboard, font_color: fontColorClipboard }).then(async () => {
+      calendar.updateEvent(eventId, calendarClipboard).then(async () => {
         await calendar.reloadData();
-        calendar.showToast(`Pasted calendar: ${getCalendarName(calendarClipboard)}`, { type: 'success', duration: 2000 });
+        calendar.showToast(`Pasted calendar: ${getCalendarName(calendarClipboard.calendar_id)}`, { type: 'success', duration: 2000 });
       });
     }, true); // capture phase
   }

@@ -91,16 +91,28 @@ registerAction('calendar.move-up', {
 
 ```js
 registerAction('event.move-later', {
-  zone: ['mainView', 'storageArea'],  // works on whichever event is selected
+  zone: ['mainView'],
   defaults: ['Shift+ArrowDown', 'Shift+j'],
   ...
 });
 ```
 
-This avoids duplicating all the quick-edit, toggle, clipboard, and property actions for the storage area. The handler already uses `getSelectedEvent()` which returns the event regardless of where it lives.
+All `zone`s are assigned as lists, with most listing a single zone.
+If `['global']` is in the list, the list must be of length 1.
 
-Thus, we'd want all `zone`s to be assigned as lists, with most of them listing a single zone.
-Plus, a small verification: if `['global']` is in the list, then the list has to be of length 1.
+### Extension Zone Extension — `addActionZone`
+
+Extensions must NOT declare zones they don't own. Core actions register with `zone: ['mainView']`.
+Extensions that want those actions to also work in their zone use `addActionZone`:
+
+```js
+// storage_area_keys.js extends core actions into storageArea
+calendar.addActionZone('event.move-later', 'storageArea');
+calendar.addActionZone('event.edit', 'storageArea');
+// ... etc
+```
+
+This preserves dependency direction: core never mentions storage, storage extends core.
 
 ### Dispatch Logic
 
@@ -199,6 +211,8 @@ Once zones are in place, these can be removed:
 3. **The `acvxzy` character list** in keyboard.js — replaced by the zone system's natural behavior (non-global actions don't fire in text inputs).
 
 4. **The `isStorageEvent` checks** scattered in event handlers — replaced by zone dispatch.
+
+5. **Smart-move actions** (`storage.smart-move`, `storage.smart-move-to-day`) — runtime context detection replaced by zone-scoped `storage.move-to` (mainView) and `storage.move-from` (storageArea) sharing the same shortcut.
 
 ### Touch / Gesture (Future Extension)
 

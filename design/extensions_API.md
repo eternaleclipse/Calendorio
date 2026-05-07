@@ -208,6 +208,9 @@ calendar.registerZone('myExtPanel', () => document.querySelector('.my-ext-panel'
 calendar.setActiveZone('myExtPanel');               // explicitly switch active zone
 const zones = calendar.getZones();                    // Map<name, HTMLElement>
 
+// Extend a core action to also fire in your extension's zone
+calendar.addActionZone('event.edit', 'myExtPanel');  // now event.edit fires in your zone too
+
 // Capture the next keypress (for chord shortcuts like Ctrl+B then T)
 calendar.startCapture((combo) => { ... });
 

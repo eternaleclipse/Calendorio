@@ -153,11 +153,12 @@ export function showShortcutsDialog(onClose) {
         const info = el('div', { class: 'shortcut-info' }, infoChildren);
         row.appendChild(info);
 
+        const isMirror = !!action.mirrorOf;
         const badges = el('div', { class: 'shortcut-badges' });
         for (const combo of action.shortcuts) {
-          const badge = el('span', { class: 'shortcut-badge' }, [
-            el('span', { textContent: formatCombo(combo) }),
-            el('button', {
+          const badgeChildren = [el('span', { textContent: formatCombo(combo) })];
+          if (!isMirror) {
+            badgeChildren.push(el('button', {
               class: 'shortcut-badge-remove',
               textContent: '\u00d7',
               title: 'Remove this shortcut',
@@ -166,39 +167,41 @@ export function showShortcutsDialog(onClose) {
                 save();
                 renderActions(container);
               },
-            }),
-          ]);
+            }));
+          }
+          const badge = el('span', { class: `shortcut-badge${isMirror ? ' shortcut-badge-mirror' : ''}` }, badgeChildren);
           badges.appendChild(badge);
         }
 
-        const addBtn = el('button', {
-          class: 'btn shortcut-add-btn',
-          textContent: '+',
-          title: 'Add shortcut',
-        });
-        addBtn.addEventListener('click', () => {
-          addBtn.textContent = 'Press a key...';
-          addBtn.classList.add('capturing');
-          startCapture((combo) => {
-            addShortcut(action.id, combo);
+        if (!isMirror) {
+          const addBtn = el('button', {
+            class: 'btn shortcut-add-btn',
+            textContent: '+',
+            title: 'Add shortcut',
+          });
+          addBtn.addEventListener('click', () => {
+            addBtn.textContent = 'Press a key...';
+            addBtn.classList.add('capturing');
+            startCapture((combo) => {
+              addShortcut(action.id, combo);
+              save();
+              renderActions(container);
+            }, () => {
+              renderActions(container);
+            });
+          });
+          badges.appendChild(addBtn);
+          row._onAdd = () => addBtn.click();
+          row._onRemoveLast = () => {
+            if (action.shortcuts.length === 0) return;
+            removeShortcut(action.id, action.shortcuts[action.shortcuts.length - 1]);
             save();
             renderActions(container);
-          }, () => {
-            // Escape pressed — cancel capture and re-render to reset button
-            renderActions(container);
-          });
-        });
-        badges.appendChild(addBtn);
+          };
+        }
         row.appendChild(badges);
-        row._onAdd = () => addBtn.click();
-        row._onRemoveLast = () => {
-          if (action.shortcuts.length === 0) return;
-          removeShortcut(action.id, action.shortcuts[action.shortcuts.length - 1]);
-          save();
-          renderActions(container);
-        };
 
-        const isCustom = JSON.stringify(action.shortcuts) !== JSON.stringify(action.defaults);
+        const isCustom = !isMirror && JSON.stringify(action.shortcuts) !== JSON.stringify(action.defaults);
         if (isCustom) {
           row.appendChild(el('button', {
             class: 'btn shortcut-reset-btn',

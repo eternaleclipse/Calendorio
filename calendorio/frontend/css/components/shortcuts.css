@@ -135,3 +135,8 @@
   margin-top: 2px;
   display: block;
 }
+
+.shortcut-badge-mirror {
+  opacity: 0.6;
+  border-style: dashed;
+}

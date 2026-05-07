@@ -281,9 +281,10 @@ export function registerStorageActions(calendar, ops, ui) {
 		// clipboard
 		'event.copy', 'event.cut', 'event.paste',
 		'event.copy-calendar', 'event.cut-calendar', 'event.paste-calendar',
-		// quick_edit (all 16)
+		// quick_edit (14 of 16 — move-next-day and move-prev-day are excluded because
+		// Shift+Arrow Left/Right is used for storage.move-to-prev/next-tab in this zone)
 		'event.move-later', 'event.move-earlier', 'event.extend-end', 'event.shrink-end',
-		'event.extend-start', 'event.shrink-start', 'event.move-next-day', 'event.move-prev-day',
+		'event.extend-start', 'event.shrink-start',
 		'event.move-next-period', 'event.move-prev-period',
 		'event.move-later-5', 'event.move-earlier-5', 'event.extend-end-5', 'event.shrink-end-5',
 		'event.extend-start-5', 'event.shrink-start-5',

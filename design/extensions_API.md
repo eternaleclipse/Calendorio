@@ -527,11 +527,29 @@ The loader waits for all CSS files to load before calling `activate()`, with a 5
 - **Paths must be relative.** Absolute paths (`/etc/...`) and external URLs (`http://...`, `https://...`, `//...`) are rejected and logged as warnings.
 - The server's path traversal protection (`safePath`) prevents `../` escapes out of the extensions directory.
 
+### Overriding core styles
+
+Extension CSS can target any element in the app — including core components. This is intentional. Extensions can restyle the calendar just like they can override keyboard shortcuts or contribute dialog fields.
+
+```js
+// Tint today's column gold
+export const css_code = `
+  .day-column.current-day { background: rgba(255, 200, 0, 0.1); }
+`;
+
+// Make break events stand out more
+export const css_code = `
+  .event-block.break-event { outline-color: var(--color-danger); }
+`;
+```
+
+Extension stylesheets load after core CSS, so they naturally win in the cascade. User extensions load after built-in extensions, giving users the final say.
+
 ### Best practices
 
-- **Namespace your class names** (e.g. `.my-ext-panel` not `.panel`) to avoid collisions with core styles.
+- **Namespace new class names** (e.g. `.my-ext-panel` not `.panel`) to avoid collisions between extensions introducing the same class. Overriding *core* classes is fine — that's the feature.
 - **Use CSS variables** (`var(--color-bg)`, `var(--color-text)`, etc.) defined in `main.css` so your extension respects the app theme.
-- Prefer `css_code` for small amounts of CSS. Use `css_files` when you have substantial stylesheets or want to keep CSS separate from JS.
+- Prefer `css_code` for small amounts of CSS or quick core overrides. Use `css_files` when you have substantial stylesheets.
 
 ---
 

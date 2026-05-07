@@ -53,54 +53,11 @@ export function registerStorageActions(calendar, ops, ui) {
 		},
 	});
 
-	calendar.registerAction('storage.smart-move', {
-		name: 'Move selected event to/from storage',
-		category: 'Storage',
-		zone: ['mainView', 'storageArea'],
-		defaults: [],
-		handler: async () => {
-			const sel = calendar.getSelectedEvent();
-			if (!sel) return;
-			if (sel.extra_data?.storage) {
-				await calendar.forEachSelected(async (event) => {
-					if (event.extra_data?.storage) await ops.restoreFromStorage(event.id);
-				}, 'Restore from storage');
-			} else {
-				ensureOpen();
-				await calendar.forEachSelected(async (event) => {
-					if (!event.extra_data?.storage) await ops.moveToStorage(event.id, ui.getActiveTabId());
-				}, 'Move to storage');
-			}
-		},
-	});
-
-	calendar.registerAction('storage.smart-move-to-day', {
-		name: 'Move selected event to/from storage (to selected day)',
-		category: 'Storage',
-		zone: ['mainView', 'storageArea'],
-		defaults: ['Ctrl+Shift+s'],
-		handler: async () => {
-			const sel = calendar.getSelectedEvent();
-			if (!sel) return;
-			if (sel.extra_data?.storage) {
-				const selectedDay = calendar.getState('currentDate');
-				await calendar.forEachSelected(async (event) => {
-					if (event.extra_data?.storage) await ops.moveFromStorageToDay(event.id, selectedDay, 0);
-				}, 'Restore from storage to selected day');
-			} else {
-				ensureOpen();
-				await calendar.forEachSelected(async (event) => {
-					if (!event.extra_data?.storage) await ops.moveToStorage(event.id, ui.getActiveTabId());
-				}, 'Move to storage');
-			}
-		},
-	});
-
 	calendar.registerAction('storage.move-to', {
 		name: 'Move selected event to storage',
 		category: 'Storage',
 		zone: ['mainView'],
-		defaults: [],
+		defaults: ['Ctrl+Shift+s'],
 		handler: async () => {
 			const sel = calendar.getSelectedEvent();
 			if (!sel || sel.extra_data?.storage) return;
@@ -112,16 +69,17 @@ export function registerStorageActions(calendar, ops, ui) {
 	});
 
 	calendar.registerAction('storage.move-from', {
-		name: 'Move selected event from storage',
+		name: 'Move selected event from storage to selected day',
 		category: 'Storage',
 		zone: ['storageArea'],
-		defaults: [],
+		defaults: ['Ctrl+Shift+s'],
 		handler: async () => {
 			const sel = calendar.getSelectedEvent();
 			if (!sel?.extra_data?.storage) return;
+			const selectedDay = calendar.getState('currentDate');
 			await calendar.forEachSelected(async (event) => {
-				if (event.extra_data?.storage) await ops.restoreFromStorage(event.id);
-			}, 'Restore from storage');
+				if (event.extra_data?.storage) await ops.moveFromStorageToDay(event.id, selectedDay, 0);
+			}, 'Restore from storage to selected day');
 		},
 	});
 

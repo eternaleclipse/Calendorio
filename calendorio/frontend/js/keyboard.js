@@ -26,7 +26,8 @@
  *   Same combo in non-overlapping zones (e.g. mainView vs sidebar) is not a collision.
  */
 
-import { get as stateGet, set as stateSet } from './state.js';
+import { get as stateGet, set as stateSet, subscribe as stateSubscribe } from './state.js';
+import { showToast } from './util/toast.js';
 
 const actions = new Map();
 const comboToActions = new Map(); // combo string -> [action id, ...]
@@ -164,6 +165,11 @@ export function init(savedShortcuts = {}) {
   initialized = true;
   document.addEventListener('keydown', handleKeyDown, true);
   document.addEventListener('focusin', handleFocusIn);
+  stateSubscribe('activeZone', (zone) => {
+    if (!zones.has(zone)) {
+      showToast(`Unknown zone: "${zone}"`, { type: 'warn', duration: 5000 });
+    }
+  });
 }
 
 /**
@@ -560,8 +566,6 @@ export function setExclusiveKeyHandler(fn) {
   if (_exclusiveUninstall) { _exclusiveUninstall(); _exclusiveUninstall = null; }
   if (fn) _exclusiveUninstall = pushKeyInterceptor(fn);
 }
-
-export function setActiveZone(zone) { stateSet('activeZone', zone); }
 
 /**
  * Append a zone to an existing action's zone list.

@@ -3,7 +3,6 @@ import { DEFAULT_COLOR } from '../util/color.js';
 import { createNavigableList } from './navigable-list.js';
 import { showCalendarDialog } from './calendar-dialog.js';
 import { get, set, getSettings, subscribe } from '../state.js';
-import { setActiveZone } from '../keyboard.js';
 import { addCalendar, updateCalendar, toggleCalendarVisibility, load, moveCalendar, sortCalendarsAlpha, reorderCalendarDrop } from '../storage.js';
 import { bus } from '../util/event-bus.js';
 import { showErrorToast } from '../util/toast.js';
@@ -115,10 +114,10 @@ export function createCalendarPanel(container, onCalendarsChanged) {
     if (navList?.getFocusedIndex() >= 0) {
       navList.clearFocus();
       searchInput?.blur();
-      setActiveZone('mainView');
+      set('activeZone', 'mainView');
     } else {
       searchInput?.focus();
-      setActiveZone('sidebar/calendarList');
+      set('activeZone', 'sidebar/calendarList');
       const items = listWrapper?.querySelectorAll('.calendar-item');
       if (items?.length > 0) navList?.setFocusedIndex(0);
     }

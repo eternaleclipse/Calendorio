@@ -63,7 +63,6 @@ function sectionHeaderNav(e, { modal }) {
 function pageNav(e, { modal }) {
   const headers = [...modal.querySelectorAll('.modal-section-header')];
   if (headers.length === 0) return false;
-  if (document.activeElement?.tagName === 'SELECT') return false;
 
   const onHeader = headers.indexOf(document.activeElement);
   const parentSection = document.activeElement?.closest?.('.modal-section');

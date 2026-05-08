@@ -5,9 +5,9 @@
  * by key combo) but scoped to a single modal instance. Handlers are checked
  * in registration order; first one that doesn't return false wins.
  *
- * The dispatch owns preventDefault — individual handlers never need to call it.
- * Bare keys in text inputs pass through to the browser; modifier combos and
- * structural keys (Tab, Escape) always dispatch.
+ * The dispatch owns preventDefault — it calls it AFTER a handler consumes
+ * the event. If no handler consumes, the browser handles the key normally
+ * (typing, cursor movement, native Tab, etc.).
  */
 
 import { eventToCombo } from '../keyboard.js';
@@ -44,15 +44,12 @@ export function createModalKeys() {
     const combo = eventToCombo(e);
     if (!combo) return false;
 
-    const inInput = isEditableTarget(document.activeElement);
-    const isStructural = e.key === 'Tab' || e.key === 'Escape';
-    if (inInput && !isStructural && !e.ctrlKey && !e.metaKey) return false;
-
-    e.preventDefault();
-
     for (const h of handlers) {
       if (h.key !== combo && h.key !== '*') continue;
-      if (h.handler(e, ctx) !== false) return true;
+      if (h.handler(e, ctx) !== false) {
+        e.preventDefault();
+        return true;
+      }
     }
     return false;
   }

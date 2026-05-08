@@ -29,6 +29,8 @@ function escapeClose(e, { tryClose }) {
 
 function enterSubmit(e, { modal, searchInput, opts }) {
   if (opts.enterSubmits === false) return false;
+  const tag = e.target.tagName;
+  if (tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return false;
   if (e.target === searchInput) return false;
   modal.querySelector('.btn-primary')?.click();
 }
@@ -96,12 +98,15 @@ function trapFocus(e, { modal }) {
   if (e.shiftKey) {
     if (document.activeElement === first || !modal.contains(document.activeElement)) {
       last.focus();
+      return true;
     }
   } else {
     if (document.activeElement === last || !modal.contains(document.activeElement)) {
       first.focus();
+      return true;
     }
   }
+  return false; // not at boundary — let browser handle native Tab
 }
 
 // ── Registration ─────────────────────────────────────────────────────────────

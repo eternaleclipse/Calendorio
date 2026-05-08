@@ -170,7 +170,9 @@ function initKeyboard() {
     ? savedShortcuts
     : (getSettings('keyboard_shortcuts'));
   // Register core interaction zones before extensions load
-  keyboard.registerZone('global', () => document.documentElement);
+  // Note: 'global' is NOT a registered zone — it's a special token in zoneMatches.
+  // Registering it would make focusin set activeZone to 'global' (matching documentElement),
+  // which breaks non-global actions since 'mainView' doesn't match activeZone 'global'.
   keyboard.registerZone('mainView', () => document.querySelector('.day-view-wrapper') || document.getElementById('view-container'));
   keyboard.registerZone('sidebar', () => document.getElementById('calendar-panel'));
   keyboard.registerZone('sidebar/calendarList', () => document.querySelector('.calendar-list-wrapper'));

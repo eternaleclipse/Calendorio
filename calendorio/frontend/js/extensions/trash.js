@@ -64,22 +64,12 @@ function showTrashDialog(calendar) {
   let filterQuery = '';
   let navList;
 
-  const { modal, body, close } = openModal({
+  const { modal, body, close, keys } = openModal({
     title: 'Trash',
     style: { width: '500px', maxHeight: '85vh' },
     searchable: {
       placeholder: 'Filter trash\u2026 (Ctrl+F)',
       onFilter(q) { filterQuery = q; renderTrashItems(); },
-    },
-    onKeyDown(e) {
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        const idx = navList.getFocusedIndex();
-        if (idx < 0) return;
-        e.preventDefault();
-        const rows = contentEl.querySelectorAll('.trash-item');
-        rows[idx]?._onDelete?.();
-        return false;
-      }
     },
     onClose() { navList.destroy(); },
   });
@@ -97,6 +87,19 @@ function showTrashDialog(calendar) {
       const rows = contentEl.querySelectorAll('.trash-item');
       rows[idx]?._onRestore?.();
     },
+  });
+
+  keys.on('Delete', (e) => {
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return false;
+    const rows = contentEl.querySelectorAll('.trash-item');
+    rows[idx]?._onDelete?.();
+  });
+  keys.on('Backspace', (e) => {
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return false;
+    const rows = contentEl.querySelectorAll('.trash-item');
+    rows[idx]?._onDelete?.();
   });
 
   const actions = el('div', { class: 'modal-actions' }, [

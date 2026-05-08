@@ -55,7 +55,7 @@ export function openRulesDialog(calendar) {
   _listState = { focusRuleId: null, query: '' };
   let navList = null;
 
-  const { modal, body, close, searchInput } = openModal({
+  const { modal, body, close, searchInput, keys } = openModal({
     title: 'Rules',
     className: 'rules-modal',
     searchable: {
@@ -63,30 +63,7 @@ export function openRulesDialog(calendar) {
       onFilter(q) { searchQuery = q; render(); },
     },
     enterSubmits: false,
-    onKeyDown(e) {
-      // Yield when DOM focus is outside the list area
-      const active = document.activeElement;
-      if (active && active !== document.body && !body.contains(active)) return;
-      // Delete, Space — safe here (NavList doesn't intercept these)
-      const idx = navList.getFocusedIndex();
-      if (idx < 0) return;
-      const row = listContainer.querySelectorAll('.rule-row')[idx];
-      const ruleId = row?.dataset.ruleId;
-      if (!ruleId) return;
-      const inSearch = document.activeElement === searchInput;
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !inSearch) {
-        e.preventDefault();
-        deleteRule(ruleId);
-        return false;
-      }
-      if (e.key === ' ' && !inSearch) {
-        e.preventDefault();
-        toggleRule(ruleId);
-        return false;
-      }
-    },
     onClose() {
-      document.removeEventListener('keydown', captureHandler, true);
       navList?.destroy();
     },
   });
@@ -101,33 +78,6 @@ export function openRulesDialog(calendar) {
   body.appendChild(listContainer);
   body.appendChild(noResults);
 
-  // Capture-phase handler for shortcuts that use arrow keys (must fire BEFORE NavList).
-  // Registered before NavList so it gets first priority on document capture.
-  function captureHandler(e) {
-    // Yield when DOM focus is outside the list area
-    const active = document.activeElement;
-    if (active && active !== document.body && !listContainer.contains(active)) return;
-    const idx = navList.getFocusedIndex();
-    if (idx < 0) return;
-    const row = listContainer.querySelectorAll('.rule-row')[idx];
-    const ruleId = row?.dataset.ruleId;
-    if (!ruleId) return;
-    // Shift+Arrow: reorder (matches calendar's Shift+Arrow for move-event)
-    if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      moveRule(ruleId, e.key === 'ArrowUp' ? -1 : 1);
-      return;
-    }
-    // Ctrl+D: duplicate
-    if (e.key === 'd' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      duplicateRule(ruleId);
-    }
-  }
-  document.addEventListener('keydown', captureHandler, true);
-
   navList = createNavigableList({
     scope: body,
     focusClass: 'rule-row-focused',
@@ -140,6 +90,74 @@ export function openRulesDialog(calendar) {
       if (ruleId) editRule(ruleId);
       else addNewRule();
     },
+  });
+
+  keys.on('Delete', (e) => {
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return false;
+    const row = listContainer.querySelectorAll('.rule-row')[idx];
+    const ruleId = row?.dataset.ruleId;
+    if (!ruleId) return false;
+    if (document.activeElement === searchInput) return false;
+    deleteRule(ruleId);
+  });
+
+  keys.on('Backspace', (e) => {
+    // same as Delete
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return false;
+    const row = listContainer.querySelectorAll('.rule-row')[idx];
+    const ruleId = row?.dataset.ruleId;
+    if (!ruleId) return false;
+    if (document.activeElement === searchInput) return false;
+    deleteRule(ruleId);
+  });
+
+  keys.on('Space', (e) => {
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return false;
+    const row = listContainer.querySelectorAll('.rule-row')[idx];
+    const ruleId = row?.dataset.ruleId;
+    if (!ruleId) return false;
+    if (document.activeElement === searchInput) return false;
+    toggleRule(ruleId);
+  });
+
+  keys.on('Shift+ArrowUp', (e) => {
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return false;
+    const row = listContainer.querySelectorAll('.rule-row')[idx];
+    const ruleId = row?.dataset.ruleId;
+    if (!ruleId) return false;
+    moveRule(ruleId, -1);
+  });
+
+  keys.on('Shift+ArrowDown', (e) => {
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return false;
+    const row = listContainer.querySelectorAll('.rule-row')[idx];
+    const ruleId = row?.dataset.ruleId;
+    if (!ruleId) return false;
+    moveRule(ruleId, 1);
+  });
+
+  keys.on('Ctrl+d', (e) => {
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return false;
+    const row = listContainer.querySelectorAll('.rule-row')[idx];
+    const ruleId = row?.dataset.ruleId;
+    if (!ruleId) return false;
+    duplicateRule(ruleId);
+  });
+
+  keys.on('Meta+d', (e) => {
+    // same as Ctrl+d for Mac
+    const idx = navList.getFocusedIndex();
+    if (idx < 0) return false;
+    const row = listContainer.querySelectorAll('.rule-row')[idx];
+    const ruleId = row?.dataset.ruleId;
+    if (!ruleId) return false;
+    duplicateRule(ruleId);
   });
 
   function matchesSearch(rule) {

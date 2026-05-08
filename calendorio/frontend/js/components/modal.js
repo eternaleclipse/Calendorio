@@ -5,9 +5,11 @@
  * and cleanup. Dialogs use this instead of duplicating the pattern.
  */
 
-import { el, clearChildren, makeDraggable, resetModalPosition } from '../util/dom.js';
+import { el, clearChildren, makeDraggable } from '../util/dom.js';
 import { bus } from '../util/event-bus.js';
 import { eventToCombo, getShortcuts } from '../keyboard.js';
+import { createModalKeys } from './modal-keys.js';
+import { registerModalDefaults } from './modal-behaviors.js';
 
 /**
  * Open a modal dialog.
@@ -19,14 +21,13 @@ import { eventToCombo, getShortcuts } from '../keyboard.js';
  * @param {Object} [opts.style] - extra inline styles on the modal div
  * @param {function} [opts.onBeforeClose] - return false to prevent close (e.g. discard confirm)
  * @param {function} [opts.onClose] - called after the modal is closed
- * @param {function} [opts.onKeyDown] - extra keydown handler (called before Escape check)
  * @param {boolean} [opts.enterSubmits=true] - Enter clicks .btn-primary (skips textarea/select/button/search)
  * @param {Object} [opts.searchable] - adds a filter input at the top of body
  * @param {string} [opts.searchable.placeholder] - placeholder text for the search input
  * @param {function} [opts.searchable.onFilter] - called with the trimmed lowercase query
  * @param {string} [opts.toggleAction] - keyboard action ID (e.g. 'ui.settings') whose combos close the modal
  * @param {Array<{label: string, render: function(HTMLElement):void}>} [opts.tabs] - tab configuration; if provided, body contains tab bar + panels
- * @returns {{ modal: HTMLElement, body: HTMLElement, close: function, tryClose: function, searchInput: HTMLElement|null }}
+ * @returns {{ modal: HTMLElement, body: HTMLElement, close: function, tryClose: function, searchInput: HTMLElement|null, keys: ReturnType<createModalKeys> }}
  */
 export function openModal(opts = {}) {
   const previousFocus = document.activeElement;
@@ -104,9 +105,6 @@ export function openModal(opts = {}) {
     opts.tabs[0].render(body);
   }
 
-  // Notify extensions a popup was created
-  bus.emit('popup:created', { element: modal, title: opts.title || '' });
-
   function close() {
     overlay.classList.add('hidden');
     clearChildren(overlay);
@@ -124,120 +122,15 @@ export function openModal(opts = {}) {
     close();
   }
 
-  function onKeyDown(e) {
-    // Let caller handle keys first (e.g. shortcut capture)
-    if (opts.onKeyDown?.(e) === false) return;
-    // Tab switching via ArrowLeft/Right (only when tabs exist and not in input)
-    if (tabBar && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-      const tag = document.activeElement?.tagName;
-      if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') {
-        e.preventDefault();
-        const btns = [...tabBar.querySelectorAll('.modal-tab-btn')];
-        const activeIdx = btns.findIndex(b => b.classList.contains('active'));
-        const next = e.key === 'ArrowRight'
-          ? (activeIdx + 1) % btns.length
-          : (activeIdx - 1 + btns.length) % btns.length;
-        btns[next]?.click();
-      }
-    }
-    // ArrowDown/Up on a section header jumps to adjacent headers
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      const headers = [...modal.querySelectorAll('.modal-section-header')];
-      const onHeader = headers.indexOf(document.activeElement);
-      if (onHeader >= 0) {
-        e.preventDefault();
-        const target = e.key === 'ArrowDown'
-          ? Math.min(onHeader + 1, headers.length - 1)
-          : Math.max(onHeader - 1, 0);
-        headers[target]?.focus();
-        headers[target]?.scrollIntoView({ block: 'nearest' });
-      }
-      // When not on a header, arrows pass through (inputs, selects, etc.)
-    }
-    // PageUp/PageDown jumps between section headers
-    if (e.key === 'PageUp' || e.key === 'PageDown') {
-      const headers = [...modal.querySelectorAll('.modal-section-header')];
-      if (headers.length > 0) {
-        const tag = document.activeElement?.tagName;
-        if (tag !== 'SELECT') {
-          e.preventDefault();
-          const onHeader = headers.indexOf(document.activeElement);
-          // Find which section contains focus
-          const parentSection = document.activeElement?.closest?.('.modal-section');
-          const sections = [...modal.querySelectorAll('.modal-section')];
-          const inSectionIdx = sections.indexOf(parentSection);
-
-          let target;
-          if (e.key === 'PageDown') {
-            if (onHeader >= 0) {
-              // On a header → go to next header
-              target = Math.min(onHeader + 1, headers.length - 1);
-            } else {
-              // Inside a section → go to the NEXT section's header
-              target = inSectionIdx >= 0 ? Math.min(inSectionIdx + 1, headers.length - 1) : 0;
-            }
-          } else {
-            if (onHeader >= 0) {
-              // On a header → go to previous header
-              target = Math.max(onHeader - 1, 0);
-            } else {
-              // Inside a section → go to THIS section's header
-              target = inSectionIdx >= 0 ? inSectionIdx : 0;
-            }
-          }
-          headers[target]?.focus();
-          headers[target]?.scrollIntoView({ block: 'nearest' });
-        }
-      }
-    }
-    // Reset popup position (respects user-remapped shortcut)
-    const combo = eventToCombo(e);
-    if (combo && getShortcuts('ui.reset-popup-position').includes(combo)) {
-      e.preventDefault();
-      e.stopPropagation();
-      resetModalPosition(modal);
-      return;
-    }
-    // Ctrl+F → focus search
-    if (searchInput && (e.ctrlKey || e.metaKey) && e.key === 'f') {
-      e.preventDefault();
-      e.stopPropagation();
-      searchInput.focus();
-      return;
-    }
-    // Enter → submit (click .btn-primary)
-    if (opts.enterSubmits !== false && e.key === 'Enter') {
-      const tag = e.target.tagName;
-      if (tag !== 'TEXTAREA' && tag !== 'SELECT' && tag !== 'BUTTON' && e.target !== searchInput) {
-        e.preventDefault();
-        modal.querySelector('.btn-primary')?.click();
-        return;
-      }
-    }
-    if (e.key === 'Escape') tryClose();
-    // Tab trapping — keep focus within the modal
-    if (e.key === 'Tab') {
-      const focusable = modal.querySelectorAll(
-        'input, select, textarea, button, [tabindex]:not([tabindex="-1"])'
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (e.shiftKey) {
-        if (document.activeElement === first || !modal.contains(document.activeElement)) {
-          e.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (document.activeElement === last || !modal.contains(document.activeElement)) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    }
-  }
-
+  // ── Key handler registry ──
+  const keys = createModalKeys();
+  registerModalDefaults(keys);
+  const keyCtx = { modal, body, searchInput, tabBar, tryClose, opts };
+  const onKeyDown = (e) => keys.dispatch(e, keyCtx);
   document.addEventListener('keydown', onKeyDown);
+
+  // Notify extensions — keys is available for them to extend
+  bus.emit('popup:created', { element: modal, title: opts.title || '', keys });
 
   // ── Toggle action (capture phase — fires before keyboard.js) ──
   let onToggleKeyDown = null;
@@ -269,5 +162,5 @@ export function openModal(opts = {}) {
   overlay.addEventListener('mousedown', onOverlayMouseDown);
   overlay.addEventListener('click', onOverlayClick);
 
-  return { modal, body, close, tryClose, searchInput };
+  return { modal, body, close, tryClose, searchInput, keys };
 }

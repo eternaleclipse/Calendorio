@@ -15,7 +15,7 @@ export function showShortcutsDialog(onClose) {
   let searchQuery = '';
   let navList;
 
-  const { modal, body, close } = openModal({
+  const { modal, body, close, keys } = openModal({
     title: 'Keyboard Shortcuts',
     className: 'shortcuts-modal',
     style: { maxHeight: '85vh' },
@@ -23,19 +23,6 @@ export function showShortcutsDialog(onClose) {
     searchable: {
       placeholder: 'Filter shortcuts...',
       onFilter(q) { searchQuery = q; renderActions(listContainer); },
-    },
-    onKeyDown(e) {
-      if (isCapturing()) return false;
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        const rows = listContainer.querySelectorAll('.shortcut-row');
-        const idx = navList.getFocusedIndex();
-        if (idx >= 0 && rows[idx]?._onRemoveLast) {
-          e.preventDefault();
-          rows[idx]._onRemoveLast();
-          return false;
-        }
-      }
-      e.stopPropagation();
     },
     onClose() {
       navList.destroy();
@@ -73,6 +60,24 @@ export function showShortcutsDialog(onClose) {
       const rows = listContainer.querySelectorAll('.shortcut-row');
       rows[idx]?._onAdd?.();
     },
+  });
+
+  // Shortcut capture: when capturing, let all keys pass through to the capture system
+  keys.on('Delete', (e) => {
+    if (isCapturing()) return false;
+    const rows = listContainer.querySelectorAll('.shortcut-row');
+    const idx = navList.getFocusedIndex();
+    if (idx >= 0 && rows[idx]?._onRemoveLast) {
+      rows[idx]._onRemoveLast();
+    }
+  });
+  keys.on('Backspace', (e) => {
+    if (isCapturing()) return false;
+    const rows = listContainer.querySelectorAll('.shortcut-row');
+    const idx = navList.getFocusedIndex();
+    if (idx >= 0 && rows[idx]?._onRemoveLast) {
+      rows[idx]._onRemoveLast();
+    }
   });
 
   renderActions(listContainer);

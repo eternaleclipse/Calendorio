@@ -65,7 +65,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 
 | Event | Payload | When |
 |---|---|---|
-| `popup:created` | `{ element, title }` | After any modal/popup is created |
+| `popup:created` | `{ element, title, keys }` | After any modal/popup is created. `keys` is a modal key registry — call `keys.on(combo, handler)` to add keyboard behaviors to the modal. |
 | `popup:closed` | `{ element, title }` | After any modal/popup is closed |
 | `contextMenu:opening` | `{ context, items, ...contextData }` | Right before a context menu is shown — mutate `items` |
 | `eventDialog:buildFields` | `{ event, formData, isNew, fields }` | Before dialog renders — push `{ id, after, element }` into `fields` to contribute form fields |

@@ -105,7 +105,8 @@ export function activate(calendar) {
       return;
     }
 
-    const matching = findMatchingRules(rules, eventData, context);
+    const hasApplicableActions = rule => Object.keys(computeChanges([rule], touched)).length > 0;
+    const matching = findMatchingRules(rules, eventData, context).filter(hasApplicableActions);
     if (matching.length === 0) return;
 
     const silent = matching.filter(r => !r.confirm);

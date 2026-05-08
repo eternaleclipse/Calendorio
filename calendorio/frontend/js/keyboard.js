@@ -297,9 +297,8 @@ function handleKeyDown(e) {
       return;
     }
     // Bare keys in inputs → type normally, don't dispatch shortcuts
-    if (!e.ctrlKey && !e.metaKey) return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) return;
     // Modifier combos in inputs: continue to zone filtering below.
-    // Only global-zone actions will fire (step 8 in dispatch logic).
   }
 
   const combo = eventToCombo(e);
@@ -314,8 +313,6 @@ function handleKeyDown(e) {
     const action = actions.get(id);
     if (!action?.handler) continue;
     if (!zoneMatches(action.zone, activeZone)) continue;
-    // In text inputs, only global-zone actions fire
-    if (inTextInput && !action.zone.includes('global')) continue;
     matched.push(action);
   }
 

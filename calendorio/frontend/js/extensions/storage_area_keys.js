@@ -9,6 +9,20 @@ export function registerStorageActions(calendar, ops, ui) {
 
 	// ── Helpers ────────────────────────────────────────────────────────────
 
+	let _lastMainViewEventId = null;
+
+	function restoreMainViewFocus() {
+		const events = calendar.getState('events') || [];
+		const prev = _lastMainViewEventId && events.find(e => e.id === _lastMainViewEventId && !e.extra_data?.storage);
+		if (prev) {
+			calendar.selectEvent(prev.id);
+		} else {
+			calendar.selectEvent(null);
+			const initial = calendar.getInitialEvent('next');
+			if (initial) calendar.selectEvent(initial.id);
+		}
+	}
+
 	function persistOpenState() {
 		if (calendar.getExtensionSetting('remember_open', true)) {
 			calendar.setExtensionSetting('panel_open', calendar.isRightPanelOpen());
@@ -29,7 +43,15 @@ export function registerStorageActions(calendar, ops, ui) {
 		category: 'Storage',
 		zone: ['global'],
 		defaults: ['s'],
-		handler: () => { calendar.toggleRightPanel(); persistOpenState(); },
+		handler: () => {
+			const wasInStorage = calendar.getState('activeZone') === 'storageArea';
+			calendar.toggleRightPanel();
+			persistOpenState();
+			if (wasInStorage && !calendar.isRightPanelOpen()) {
+				restoreMainViewFocus();
+				calendar.setActiveZone('mainView');
+			}
+		},
 	});
 
 	calendar.registerAction('storage.toggle-focus', {
@@ -40,10 +62,11 @@ export function registerStorageActions(calendar, ops, ui) {
 		handler: () => {
 			const sel = calendar.getSelectedEvent();
 			if (sel?.extra_data?.storage) {
-				calendar.selectEvent(null);
+				restoreMainViewFocus();
 				calendar.setActiveZone('mainView');
 				return;
 			}
+			_lastMainViewEventId = calendar.getState('selectedEventId');
 			ensureOpen();
 			const first = ops.getStorageEvents(ui.getActiveTabId())[0];
 			if (first) {
@@ -62,9 +85,25 @@ export function registerStorageActions(calendar, ops, ui) {
 			const sel = calendar.getSelectedEvent();
 			if (!sel || sel.extra_data?.storage) return;
 			ensureOpen();
-			await calendar.forEachSelected(async (event) => {
-				if (!event.extra_data?.storage) await ops.moveToStorage(event.id, ui.getActiveTabId());
-			}, 'Move to storage');
+			const allEvents = calendar.getState('events') || [];
+			const ids = new Set(calendar.getMultiSelectedIds());
+			for (const id of [...ids]) {
+				const ev = allEvents.find(e => e.id === id);
+				if (ev?.group_event_id) {
+					for (const sib of allEvents) {
+						if (sib.group_event_id === ev.group_event_id) ids.add(sib.id);
+					}
+				}
+			}
+			calendar.beginUndoGroup('Move to storage');
+			try {
+				for (const id of ids) {
+					const event = allEvents.find(e => e.id === id);
+					if (event && !event.extra_data?.storage) await ops.moveToStorage(event.id, ui.getActiveTabId());
+				}
+			} finally {
+				calendar.endUndoGroup();
+			}
 		},
 	});
 
@@ -77,9 +116,25 @@ export function registerStorageActions(calendar, ops, ui) {
 			const sel = calendar.getSelectedEvent();
 			if (!sel?.extra_data?.storage) return;
 			const selectedDay = calendar.getState('currentDate');
-			await calendar.forEachSelected(async (event) => {
-				if (event.extra_data?.storage) await ops.moveFromStorageToDay(event.id, selectedDay, 0);
-			}, 'Restore from storage to selected day');
+			const allEvents = calendar.getState('events') || [];
+			const ids = new Set(calendar.getMultiSelectedIds());
+			for (const id of [...ids]) {
+				const ev = allEvents.find(e => e.id === id);
+				if (ev?.group_event_id) {
+					for (const sib of allEvents) {
+						if (sib.group_event_id === ev.group_event_id) ids.add(sib.id);
+					}
+				}
+			}
+			calendar.beginUndoGroup('Restore from storage');
+			try {
+				for (const id of ids) {
+					const event = allEvents.find(e => e.id === id);
+					if (event?.extra_data?.storage) await ops.moveFromStorageToDay(event.id, selectedDay, 0);
+				}
+			} finally {
+				calendar.endUndoGroup();
+			}
 		},
 	});
 
@@ -104,8 +159,7 @@ export function registerStorageActions(calendar, ops, ui) {
 		zone: ['storageArea'],
 		defaults: [],
 		handler: () => {
-			const sel = calendar.getSelectedEvent();
-			if (sel?.extra_data?.storage) calendar.selectEvent(null);
+			restoreMainViewFocus();
 			calendar.setActiveZone('mainView');
 		},
 	});
@@ -253,6 +307,19 @@ export function registerStorageActions(calendar, ops, ui) {
 		},
 	});
 
+	calendar.registerAction('storage.goto-today', {
+		name: 'Goto today (from storage)',
+		category: 'Storage',
+		zone: ['storageArea'],
+		mirrorOf: 'nav.today',
+		defaults: [],
+		handler: () => {
+			restoreMainViewFocus();
+			calendar.setActiveZone('mainView');
+			calendar.fireAction('nav.today');
+		},
+	});
+
 	calendar.registerAction('search.scope-storage', {
 		name: 'Toggle Storage search scope',
 		category: 'Search',
@@ -276,6 +343,10 @@ export function registerStorageActions(calendar, ops, ui) {
 		// event_ops
 		'event.edit', 'event.delete', 'event.duplicate', 'event.copy-to-date',
 		'event.move-to-date', 'event.mass-edit',
+		'event.group', 'event.ungroup',
+		// create actions (storage context mechanism auto-tags new events as storage)
+		'event.create', 'event.create-today', 'event.create-tomorrow',
+		'event.create-after', 'event.create-before',
 		// event_navigation
 		'event.deselect',
 		// clipboard

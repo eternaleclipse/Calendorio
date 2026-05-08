@@ -203,4 +203,13 @@ export function activate(calendar) {
     defaults: ['Ctrl+Enter'],
     handler: () => selectAllSearchResults(),
   });
+
+  // ── Extend event toggles into search panel ──
+  // When navigating search results, the event is selected in the view.
+  // These toggles let the user modify the selected event without leaving search.
+  const extendToSearch = [
+    'event.toggle-break', 'event.toggle-allday',
+    'event.toggle-uncertain', 'event.toggle-background',
+  ];
+  for (const id of extendToSearch) calendar.addActionZone(id, 'sidebar/searchPanel');
 }

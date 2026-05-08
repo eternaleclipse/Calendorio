@@ -57,6 +57,33 @@ export function createNavigableList(opts = {}) {
     return !active || active === document.body || scope.contains(active);
   }
 
+  // When DOM focus moves inside scope to a non-item element (e.g., a section
+  // header after PageDown), clear virtual focus so the stale CSS highlight is
+  // removed and the next ArrowDown/Up starts from the correct DOM position.
+  function onScopeFocusIn(e) {
+    if (focusedIdx < 0) return;
+    if (items.some(item => item.contains(e.target))) return;
+    applyFocus(-1);
+  }
+
+  // Find the first item that follows `ref` in document order, or -1 if none.
+  function findFirstItemAfter(ref) {
+    if (!ref || ref === document.body) return 0;
+    for (let i = 0; i < items.length; i++) {
+      if (ref.compareDocumentPosition(items[i]) & Node.DOCUMENT_POSITION_FOLLOWING) return i;
+    }
+    return -1;
+  }
+
+  // Find the last item that precedes `ref` in document order, or -1 if none.
+  function findLastItemBefore(ref) {
+    if (!ref || ref === document.body) return items.length > 0 ? items.length - 1 : -1;
+    for (let i = items.length - 1; i >= 0; i--) {
+      if (ref.compareDocumentPosition(items[i]) & Node.DOCUMENT_POSITION_PRECEDING) return i;
+    }
+    return -1;
+  }
+
   function onKeyDown(e) {
     // Yield when DOM focus is outside our scope
     if (!isInsideScope()) return;
@@ -78,6 +105,14 @@ export function createNavigableList(opts = {}) {
 
     if (e.key === 'ArrowDown') {
       if (items.length === 0) return;
+      if (focusedIdx < 0) {
+        const idx = findFirstItemAfter(document.activeElement);
+        if (idx < 0) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        applyFocus(idx);
+        return;
+      }
       if (wrap) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -97,6 +132,14 @@ export function createNavigableList(opts = {}) {
       }
     } else if (e.key === 'ArrowUp') {
       if (items.length === 0) return;
+      if (focusedIdx < 0) {
+        const idx = findLastItemBefore(document.activeElement);
+        if (idx < 0) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        applyFocus(idx);
+        return;
+      }
       if (wrap) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -124,6 +167,7 @@ export function createNavigableList(opts = {}) {
   }
 
   keyTarget.addEventListener('keydown', onKeyDown, capture);
+  if (scope) scope.addEventListener('focusin', onScopeFocusIn);
 
   return {
     setItems(nodeListOrArray) {
@@ -151,6 +195,7 @@ export function createNavigableList(opts = {}) {
     },
     destroy() {
       keyTarget.removeEventListener('keydown', onKeyDown, capture);
+      if (scope) scope.removeEventListener('focusin', onScopeFocusIn);
       items = [];
       focusedIdx = -1;
     },

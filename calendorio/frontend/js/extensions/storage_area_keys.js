@@ -68,7 +68,7 @@ export function registerStorageActions(calendar, ops, ui) {
 			}
 			_lastMainViewEventId = calendar.getState('selectedEventId');
 			ensureOpen();
-			const first = ops.getStorageEvents(ui.getActiveTabId())[0];
+			const first = ops.getStorageEventsSorted(ui.getActiveTabId())[0];
 			if (first) {
 				calendar.selectEvent(first.id);
 				calendar.setActiveZone('storageArea');
@@ -145,7 +145,7 @@ export function registerStorageActions(calendar, ops, ui) {
 		defaults: [],
 		handler: () => {
 			ensureOpen();
-			const first = ops.getStorageEvents(ui.getActiveTabId())[0];
+			const first = ops.getStorageEventsSorted(ui.getActiveTabId())[0];
 			if (first) {
 				calendar.selectEvent(first.id);
 				calendar.setActiveZone('storageArea');
@@ -284,7 +284,7 @@ export function registerStorageActions(calendar, ops, ui) {
 		mirrorOf: 'event.next',
 		defaults: [],
 		handler: () => {
-			const events = ops.getStorageEvents(ui.getActiveTabId());
+			const events = ops.getStorageEventsSorted(ui.getActiveTabId());
 			if (events.length === 0) return;
 			const currentId = calendar.getState('selectedEventId');
 			const idx = events.findIndex(e => e.id === currentId);
@@ -299,7 +299,7 @@ export function registerStorageActions(calendar, ops, ui) {
 		mirrorOf: 'event.prev',
 		defaults: [],
 		handler: () => {
-			const events = ops.getStorageEvents(ui.getActiveTabId());
+			const events = ops.getStorageEventsSorted(ui.getActiveTabId());
 			if (events.length === 0) return;
 			const currentId = calendar.getState('selectedEventId');
 			const idx = events.findIndex(e => e.id === currentId);

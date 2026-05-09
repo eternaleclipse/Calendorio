@@ -21,6 +21,11 @@ export function createStorageOps(calendar) {
 			.filter(e => e.extra_data?.storage && (e.extra_data.storage_day ?? 0) === storageDay);
 	}
 
+	function getStorageEventsSorted(storageDay) {
+		return getStorageEvents(storageDay)
+			.sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+	}
+
 	function hasReferenceDate(event) {
 		return event.start?.slice(0, 10) === STORAGE_REFERENCE_YMD;
 	}
@@ -267,6 +272,7 @@ export function createStorageOps(calendar) {
 
 	return {
 		getStorageEvents,
+		getStorageEventsSorted,
 		stripStorageFlags,
 		moveToStorage,
 		moveToStorageAtTime,

@@ -283,7 +283,7 @@ export function createStorageUI(calendar, ops) {
 		renderTabBar();
 		updateCountBadge();
 		persistActiveTab();
-		const first = ops.getStorageEvents(tabId)[0];
+		const first = ops.getStorageEventsSorted(tabId)[0];
 		if (first) calendar.selectEvent(first.id);
 	}
 

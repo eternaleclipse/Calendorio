@@ -8,10 +8,10 @@ import { DEFAULT_EVENT } from '../../frontend/js/shared/consts.js';
  * as the JS DEFAULT_EVENT in shared/consts.js.
  *
  * JS DEFAULT_EVENT is the single source of truth.
- * If this test fails, update the Python dict in cli/calendorio.py to match.
+ * If this test fails, update the Python dict in cli/consts.py to match.
  */
 
-const PY_CLI_PATH = path.resolve(process.cwd(), 'cli', 'calendorio.py');
+const PY_CLI_PATH = path.resolve(process.cwd(), 'cli', 'consts.py');
 
 describe('event schema consistency', () => {
   const jsKeys = Object.keys(DEFAULT_EVENT).sort();
@@ -21,7 +21,7 @@ describe('event schema consistency', () => {
 
     // Extract the DEFAULT_EVENT block (from "DEFAULT_EVENT = {" to the closing "}")
     const blockMatch = py.match(/DEFAULT_EVENT\s*=\s*\{([\s\S]*?)\n\}/);
-    expect(blockMatch, 'Could not find DEFAULT_EVENT dict in calendorio.py').toBeTruthy();
+    expect(blockMatch, 'Could not find DEFAULT_EVENT dict in consts.py').toBeTruthy();
 
     // Extract all 'key_name': patterns from the block
     const pyKeysRaw = [...blockMatch[1].matchAll(/'([a-z_]+)'\s*:/g)].map(m => m[1]);

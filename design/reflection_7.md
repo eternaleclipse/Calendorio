@@ -36,3 +36,17 @@ Version: 0.4.0
   The strongest thing isn't any single pattern — it's the consistency of principles across 66 sessions. "Everything is a setting", "never degrade", "extensions don't touch core", "batch primitives not loops" — these aren't aspirational, they're enforced. The memory
   system you've built is essentially a constitution for the project, and it works because you treat violations as bugs, not suggestions.
 
+
+
+ ------------
+
+
+
+  Updates from Session 74 (2026.05.09)
+
+  Two concerns from above were resolved by the folder-based extension refactor:
+
+  css_code — no longer an issue. All extensions moved to folder-based structure. Each extension is now a directory with config.json + main.js + style.css. All inline css_code strings were extracted to proper .css files with full syntax highlighting, linting, and IDE support. Both css_code and css_files exports were eliminated entirely.
+
+  parseExtensionMeta regex — eliminated. Extension metadata now lives in config.json — machine-readable JSON, deterministic, no regex fragility. The refactor also added minCalendorioVersion for compatibility gating, plus human-friendly name, description, and version fields. Helper modules (storage_area_ops.js, rules_ui.js, etc.) now live inside their parent extension's folder as regular imports — no more naming convention hack, no more pseudo-dependency declarations.
+

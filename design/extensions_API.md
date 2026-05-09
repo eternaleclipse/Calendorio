@@ -1,13 +1,41 @@
 # Calendorio Extension API
 
-Each extension is an ES module that exports a single `activate(calendar)` function — `calendar` is the full API surface.
+Each extension is a folder under `frontend/js/extensions/<name>/` containing a `config.json` for metadata and an optional `main.js` that exports `activate(calendar)` — `calendar` is the full API surface.
 
 ---
 
-## The Contract: `activate(calendar)`
+## The Contract
+
+### Folder structure
+
+```
+extensions/my-extension/
+  config.json    — metadata: name, dependencies, version, etc.
+  main.js        — entry point (optional — omit for deps-only extensions like meta_base)
+  style.css      — stylesheet (optional — auto-loaded if present)
+  helpers.js     — internal modules imported by main.js (optional)
+```
+
+### config.json
+
+```json
+{
+  "name": "My Extension",
+  "description": "What it does in one line",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": ["undo", "context_menu"],
+  "optionalDependencies": ["search_panel"]
+}
+```
+
+Only `name` is required. All other fields have sensible defaults (`dependencies: []`, `version: "0.0.0"`, etc.).
+
+`minCalendorioVersion` — if set and the running app version is lower, the extension is skipped with a warning. Useful for extensions that rely on API features introduced in a specific release.
+
+### main.js
 
 ```js
-// my-extension.js
 export function activate(calendar) {
   // everything you do goes here
 }
@@ -461,29 +489,30 @@ Loading is **dependency-driven**: `extensions.json` lists root extensions (typic
 **How it works:**
 
 1. The loader reads `extensions.json` for root names (e.g. `["meta_base"]`).
-2. Built-in extensions in `frontend/js/extensions/` are indexed (name → file path).
-3. Starting from the roots, the loader walks `dependencies` declarations to collect the full load set.
-4. A topological sort determines load order. Tie-breaker: `EXTENSION_LOAD_ORDER` priority in `utils/consts.js`.
-5. User extensions (from `extensions.json` paths or `user_extensions_dir`) are appended after built-ins.
+2. Built-in extensions in `frontend/js/extensions/` are discovered by scanning for subdirectories that contain a `config.json`.
+3. Starting from the roots, the loader reads each extension's `config.json` and walks `dependencies` to collect the full load set.
+4. Extensions whose `minCalendorioVersion` exceeds the running app version are skipped with a warning.
+5. A topological sort determines load order. Tie-breaker: `EXTENSION_LOAD_ORDER` priority in `utils/consts.js`.
+6. User extensions (from `extensions.json` paths or `user_extensions_dir`) are appended after built-ins.
 
-**Declaring dependencies** — optional export, placed before `activate`:
+**Declaring dependencies** — in `config.json`:
 
-```js
-export const dependencies = ['context_menu', 'undo'];
-export const optionalDependencies = ['storage_area'];
-
-export function activate(calendar) { ... }
+```json
+{
+  "dependencies": ["context_menu", "undo"],
+  "optionalDependencies": ["storage_area"]
+}
 ```
 
 `dependencies` — "load me after these, and pull them in if absent." Missing deps log a warning; cycles fall back to priority order.
 
 `optionalDependencies` — "if these are already in the load set, load them before me." They are never auto-added. Use this when an extension *can* integrate with another but doesn't *require* it.
 
-**`meta_base`** — the default root. Depends on all shipped extensions. When `extensions.json` says `["meta_base"]`, everything loads. For a minimal install, list only the extensions you want.
+**`meta_base`** — the default root. Its `config.json` depends on all shipped extensions; it has no `main.js` (deps-only). When `extensions.json` says `["meta_base"]`, everything loads. For a minimal install, list only the extensions you want.
 
 **`EXTENSION_LOAD_ORDER`** — safety net for fundamentals. Ensures `undo` (priority 10) and `context_menu` (priority 20) always load before others at the same dependency level, even without explicit dep declarations.
 
-**User extensions** — discovered from the `user_extensions_dir` setting (default: `<data_dir>/../extensions/`, i.e. `~/.calendorio/extensions/`). Any `.js` files there are loaded after all built-ins. Paths in `extensions.json` (`./relative.js` or `/absolute/path.js`) also work.
+**User extensions** — discovered from the `user_extensions_dir` setting (default: `<data_dir>/../extensions/`, i.e. `~/.calendorio/extensions/`). Each user extension is a folder with `config.json` + `main.js`, same structure as built-in extensions. Paths in `extensions.json` (`./relative/` or `/absolute/path/`) also work.
 
 **CLI diagnostic** — `calendorio --list-extensions` prints every extension that would load (built-in and user) in resolved order, then exits. Useful for verifying dependency resolution and user extension discovery.
 
@@ -495,52 +524,33 @@ export function activate(calendar) { ... }
 
 Extensions can bring their own CSS — no need to edit core CSS files.
 
-Two optional exports control CSS injection, both processed **before `activate()` runs** so styles are ready when your extension builds DOM:
+Place a `style.css` file in your extension folder. If it exists, the loader auto-detects it and injects it as a `<link rel="stylesheet" data-extension="extensionName">` tag **before `activate()` runs**, so styles are ready when your extension builds DOM.
 
-### `css_code` — inline CSS string
-
-```js
-export const css_code = `
-  .my-ext-highlight { outline: 2px solid gold; }
-  .my-ext-panel { padding: 8px; background: var(--color-surface); }
-`;
-
-export function activate(calendar) { ... }
+```
+extensions/my-extension/
+  config.json
+  main.js
+  style.css      ← auto-loaded
 ```
 
-Injected as a `<style data-extension="extensionName">` tag in `<head>`.
+The loader waits for the stylesheet to load before calling `activate()`, with a 5-second timeout to prevent startup hangs.
 
-### `css_files` — external CSS files
-
-```js
-export const css_files = ['styles.css', 'themes/dark.css'];
-
-export function activate(calendar) { ... }
-```
-
-Each path is resolved **relative to the extension JS file** and injected as a `<link rel="stylesheet" data-extension="extensionName">`. Place CSS files alongside your extension JS (e.g. `~/.calendorio/extensions/my-ext.js` and `~/.calendorio/extensions/styles.css`).
-
-The loader waits for all CSS files to load before calling `activate()`, with a 5-second timeout per file to prevent startup hangs.
+If an extension needs multiple CSS files, use `@import` from within `style.css`.
 
 ### Security
 
-- **Paths must be relative.** Absolute paths (`/etc/...`) and external URLs (`http://...`, `https://...`, `//...`) are rejected and logged as warnings.
 - The server's path traversal protection (`safePath`) prevents `../` escapes out of the extensions directory.
 
 ### Overriding core styles
 
 Extension CSS can target any element in the app — including core components. This is intentional. Extensions can restyle the calendar just like they can override keyboard shortcuts or contribute dialog fields.
 
-```js
-// Tint today's column gold
-export const css_code = `
-  .day-column.current-day { background: rgba(255, 200, 0, 0.1); }
-`;
+```css
+/* style.css — Tint today's column gold */
+.day-column.current-day { background: rgba(255, 200, 0, 0.1); }
 
-// Make break events stand out more
-export const css_code = `
-  .event-block.break-event { outline-color: var(--color-danger); }
-`;
+/* Make break events stand out more */
+.event-block.break-event { outline-color: var(--color-danger); }
 ```
 
 Extension stylesheets load after core CSS, so they naturally win in the cascade. User extensions load after built-in extensions, giving users the final say.
@@ -549,7 +559,6 @@ Extension stylesheets load after core CSS, so they naturally win in the cascade.
 
 - **Namespace new class names** (e.g. `.my-ext-panel` not `.panel`) to avoid collisions between extensions introducing the same class. Overriding *core* classes is fine — that's the feature.
 - **Use CSS variables** (`var(--color-bg)`, `var(--color-text)`, etc.) defined in `main.css` so your extension respects the app theme.
-- Prefer `css_code` for small amounts of CSS or quick core overrides. Use `css_files` when you have substantial stylesheets.
 
 ---
 
@@ -574,7 +583,7 @@ const mods = event.extra_data?.my_ext ?? {};
 Shared keyboard-navigable list component (`components/navigable-list.js`). Manages ArrowUp/Down focus, Enter to select, Escape to cancel — used by context menu, command palette, trash panel, search panel, rules, shortcuts, and view switcher.
 
 ```js
-import { createNavigableList } from '../components/navigable-list.js';
+import { createNavigableList } from '../../components/navigable-list.js';
 
 const nav = createNavigableList({
   scope: container,             // HTMLElement — keys only handled when activeElement is inside
@@ -609,7 +618,7 @@ Does NOT handle rendering or mouse events — caller builds DOM, wires mouseente
 Extensions can import shared date utilities from `util/date.js`:
 
 ```js
-import { getDateFormat, formatDateByFormat, parseDateByFormat } from '../util/date.js';
+import { getDateFormat, formatDateByFormat, parseDateByFormat } from '../../util/date.js';
 
 const fmt = getDateFormat();              // e.g. "DD-MM-YYYY" (reads settings internally)
 const str = formatDateByFormat(date, fmt); // e.g. "19-04-2026"
@@ -660,12 +669,12 @@ Good examples to learn from — here's what each demonstrates:
 
 The test suite validates all built-in extensions automatically:
 
-- **Import validation** (`test/unit/extensions-activate.test.js`): Every `.js` file in `frontend/js/extensions/` is dynamically imported. This catches broken import graphs, missing dependencies, and syntax errors. Extensions that export `activate` are verified to export a function; helper modules (like `search_panel_ui.js`) are validated by their import resolving.
-- **Dependency validation**: For each extension that declares `export const dependencies = [...]`, the test verifies every listed dependency exists as a file in the extensions directory.
-- **Loader tests** (`test/unit/extensions-loader.test.js`): The dependency resolver and topological sort are tested with stub extension files — correct ordering, cycle detection, missing dependency handling, user extension discovery.
+- **Config & import validation** (`test/unit/extensions-activate.test.js`): Every extension folder is scanned. `config.json` is validated for correct schema (name, dependencies as string arrays, valid version fields). If `main.js` exists, it's dynamically imported — catching broken import graphs, missing dependencies, and syntax errors. Extensions with `main.js` must export an `activate` function. Extensions without `main.js` (like `meta_base`) must declare dependencies. All declared dependencies and optionalDependencies must exist as extension folders.
+- **Loader tests** (`test/unit/extensions-loader.test.js`): The dependency resolver and topological sort are tested with stub extension folders — correct ordering, cycle detection, missing dependency handling, user extension discovery, `cssUrl` resolution, `minCalendorioVersion` enforcement, and extensions without `main.js`.
+- **CSS boundary** (`test/unit/css-boundary.test.js`): Ensures core CSS files don't contain classes only used by extensions — those belong in the extension's `style.css`.
 - **E2e coverage**: Most extension features are exercised by the Playwright e2e specs (search panel, undo/redo, command palette, context menus, quick edit, clipboard, templates, drag, etc.).
 
-When writing a new extension, it will automatically be picked up by the import validation test. No registration needed.
+When writing a new extension, create a folder with `config.json` and it will automatically be picked up by validation tests. No registration needed.
 
 ---
 

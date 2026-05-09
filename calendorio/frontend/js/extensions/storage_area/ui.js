@@ -274,7 +274,7 @@ export function createStorageUI(calendar, ops) {
 
 	// ── Tab switching ─────────────────────────────────────────────────────
 
-	function switchTab(tabId) {
+	function switchTab(tabId, { select = true } = {}) {
 		if (!tabs.find(t => t.id === tabId)) return;
 		activeTabId = tabId;
 		currentProvider = ops.makeEventsProvider(tabId, referenceDate);
@@ -283,8 +283,10 @@ export function createStorageUI(calendar, ops) {
 		renderTabBar();
 		updateCountBadge();
 		persistActiveTab();
-		const first = ops.getStorageEventsSorted(tabId)[0];
-		if (first) calendar.selectEvent(first.id);
+		if (select) {
+			const first = ops.getStorageEventsSorted(tabId)[0];
+			if (first) calendar.selectEvent(first.id);
+		}
 	}
 
 	// ── Day column ────────────────────────────────────────────────────────

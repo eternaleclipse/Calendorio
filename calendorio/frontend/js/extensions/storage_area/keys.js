@@ -198,6 +198,34 @@ export function registerStorageActions(calendar, ops, ui) {
 		},
 	});
 
+	calendar.registerAction('storage.cycle-next-tab', {
+		name: 'Cycle to next storage tab',
+		category: 'Storage',
+		zone: 'global',
+		defaults: ['Ctrl+Tab'],
+		handler: () => {
+			const allTabs = ui.tabs();
+			if (allTabs.length < 2) return;
+			const idx = allTabs.findIndex(t => t.id === ui.getActiveTabId());
+			const select = calendar.getState('activeZone') === 'storageArea';
+			ui.switchTab(allTabs[(idx + 1) % allTabs.length].id, { select });
+		},
+	});
+
+	calendar.registerAction('storage.cycle-prev-tab', {
+		name: 'Cycle to previous storage tab',
+		category: 'Storage',
+		zone: 'global',
+		defaults: ['Ctrl+Shift+Tab'],
+		handler: () => {
+			const allTabs = ui.tabs();
+			if (allTabs.length < 2) return;
+			const idx = allTabs.findIndex(t => t.id === ui.getActiveTabId());
+			const select = calendar.getState('activeZone') === 'storageArea';
+			ui.switchTab(allTabs[(idx - 1 + allTabs.length) % allTabs.length].id, { select });
+		},
+	});
+
 	calendar.registerAction('storage.move-to-next-tab', {
 		name: 'Move selected event to next storage tab',
 		category: 'Storage',

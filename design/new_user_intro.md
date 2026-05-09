@@ -369,6 +369,7 @@ A persistent "parking lot" — a day-column on the right side that is not bound 
 | `s` | Toggle storage panel |
 | `Shift+S` | Toggle focus between storage and main view |
 | `Ctrl+Shift+S` | Move selected event to/from storage (restores to selected day) |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Cycle storage tabs (global — works from anywhere, no focus shift) |
 | `Ctrl+←` / `Ctrl+→` | Switch storage tabs (when storage is focused) |
 | `Shift+←` / `Shift+→` | Move selected event between tabs (when storage is focused) |
 
@@ -380,7 +381,7 @@ A persistent "parking lot" — a day-column on the right side that is not bound 
 **Storage Tabs:**
 - The storage panel supports multiple named tabs — use them for different planning contexts (e.g., "Study Day", "Work + Workout", "Todo").
 - Click the **+** button to add a new tab. Right-click a tab to rename or delete it.
-- Switch tabs by clicking, or use `Ctrl+←`/`Ctrl+→` when the storage panel is focused.
+- Switch tabs by clicking, `Ctrl+Tab`/`Ctrl+Shift+Tab` from anywhere (cycles without moving focus), or `Ctrl+←`/`Ctrl+→` when the storage panel is focused.
 - Each tab is independent — events, counts, and "Clear" all apply to the active tab only.
 - Tab state is persisted across restarts.
 

@@ -211,7 +211,7 @@ Default: one tab `{ id: 0, name: "Storage" }`. Dynamic add/rename/delete via UI 
 
 **Drag integration.** `drag.js` collects `.day-column` elements from both `#calendar-container` and `#right-panel`, emitting a `drag:drop` bus event before applying changes. The storage extension intercepts cross-panel drops.
 
-**Keyboard: Ctrl+Left/Right for tabs.** Storage tab navigation (`storage.prev-tab`/`storage.next-tab`) and storage event navigation (`storage.next-event`/`storage.prev-event`) use the interaction zone system — they're scoped to `storageArea` and use `mirrorOf` to inherit shortcuts from their mainView counterparts. When `activeZone` is `storageArea`, the storage actions fire instead of calendar navigation.
+**Keyboard: Ctrl+Left/Right for tabs.** Storage tab navigation (`storage.prev-tab`/`storage.next-tab`) and storage event navigation (`storage.next-event`/`storage.prev-event`) use the interaction zone system — they're scoped to `storageArea` and use `mirrorOf` to inherit shortcuts from their mainView counterparts. When `activeZone` is `storageArea`, the storage actions fire instead of calendar navigation. Additionally, `storage.cycle-next-tab` / `storage.cycle-prev-tab` (`Ctrl+Tab` / `Ctrl+Shift+Tab`) are global-zone actions that cycle through tabs with wrapping, without shifting focus — `switchTab(id, { select: false })` skips the `selectEvent` call.
 
 ---
 

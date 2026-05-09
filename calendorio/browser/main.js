@@ -39,6 +39,7 @@ if (args.includes('--help') || args.includes('-h')) {
   console.log('  --port <n>   Port to listen on (default: 3000, or PORT env var)');
   console.log('  --ip <addr>  IP to bind to (default: 127.0.0.1)');
   console.log('  --headless   Don\'t open the browser on startup');
+  console.log('  --debug      Start with log level set to debug (session only)');
   console.log('  --help, -h   Show this help message');
   process.exit(0);
 }
@@ -54,6 +55,7 @@ const host = ipFlagIdx !== -1 && args[ipFlagIdx + 1]
   : '127.0.0.1';
 
 const headless = args.includes('--headless');
+const debugMode = args.includes('--debug');
 
 // ── Startup ─────────────────────────────────────────────────────────────────
 
@@ -76,7 +78,7 @@ onFileChanged((relativePath) => {
 
 // ── Request handling ────────────────────────────────────────────────────────
 
-const handleAPI = createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir: rootDir });
+const handleAPI = createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir: rootDir, debugMode });
 const frontendDir = path.join(rootDir, 'frontend');
 
 // ── Server ──────────────────────────────────────────────────────────────────
@@ -119,6 +121,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(port, host, () => {
   const url = `http://${host}:${port}`;
+  if (debugMode) console.log('Debug mode enabled — log level set to debug');
   console.log(`Calendorio v${APP_VERSION} — browser mode`);
   console.log(`  Server:    ${url}`);
   console.log(`  Data dir:  ${dataDir}`);

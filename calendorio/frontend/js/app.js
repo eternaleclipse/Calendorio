@@ -2,7 +2,7 @@ import { init as storageInit, load, loadKeyboardShortcuts, saveSettings, startWa
 import { batchSet, get, set, getSettings, subscribe } from './state.js';
 import * as keyboard from './keyboard.js';
 import { bus } from './util/event-bus.js';
-import { log, initLogger, setupBusLogging, captureGlobalErrors } from './util/logger.js';
+import { log, initLogger, setLevel, setupBusLogging, captureGlobalErrors } from './util/logger.js';
 import { initPlatform, getPlatform, isNarrowScreen } from './util/platform.js';
 import { togglePanel } from './util/panels.js';
 import { APP_VERSION } from './consts.js';
@@ -86,6 +86,7 @@ function initBusHandlers() {
   // debounced (rapid zoom would otherwise cause I/O storms).
   let settingsSaveTimer = null;
   bus.on('settings:update', (changes) => {
+    log.at(3, `settings updated: ${Object.keys(changes).join(', ')}`);
     const updated = { ...getSettings(), ...changes };
     set('settings', updated);
     clearTimeout(settingsSaveTimer);
@@ -141,6 +142,9 @@ async function loadData() {
   await storageInit();
   const data = await load();
   initLogger(data.settings);
+  if (window.storageBackend?.isDebugMode?.()) {
+    setLevel('debug');
+  }
   log.info(`Calendorio v${APP_VERSION} starting — platform: ${getPlatform()}`);
   log.info(`Data loaded: ${data.events.length} events, ${data.calendars.length} calendars`);
   return data;

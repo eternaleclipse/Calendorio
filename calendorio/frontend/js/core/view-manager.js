@@ -6,10 +6,13 @@
 
 import { get, set } from '../state.js';
 import { bus } from '../util/event-bus.js';
+import { createLogger } from '../util/logger.js';
 import { createWeekView } from '../views/week.js';
 import { createDayView } from '../views/day.js';
 import { createNDayView } from '../views/nday.js';
 import { createMonthView } from '../views/month.js';
+
+const logView = createLogger('view');
 
 let currentViewInstance = null;
 let headerBar = null;
@@ -51,6 +54,7 @@ export function getCurrentView() {
 }
 
 export function renderView(callbacks) {
+  const t0 = performance.now();
   const container = document.getElementById('calendar-container');
   const viewType = get('currentView');
 
@@ -67,6 +71,7 @@ export function renderView(callbacks) {
     headerBar.updateTitle(currentViewInstance.getTitle());
   }
 
+  logView.at(3, `rendered "${viewType}" in ${(performance.now() - t0).toFixed(1)}ms`);
   bus.emit('view:rendered', { viewType, container });
 
   // Restore visual selection
@@ -80,10 +85,12 @@ export function renderView(callbacks) {
 
 export function refreshView() {
   if (currentViewInstance) {
+    const t0 = performance.now();
     currentViewInstance.update();
     if (headerBar && currentViewInstance.getTitle) {
       headerBar.updateTitle(currentViewInstance.getTitle());
     }
+    logView.debug(`refreshed in ${(performance.now() - t0).toFixed(1)}ms`);
   }
   const selId = get('selectedEventId');
   if (selId) {

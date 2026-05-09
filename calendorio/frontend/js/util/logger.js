@@ -161,6 +161,9 @@ const BUS_EVENT_LEVELS = {
   'data:reload':      3,
   'data:reloaded':    3,
   'navigate:refresh': 3,
+  'selection:changed': 3,
+  'view:rendered':    3,
+  'viewChange':       3,
 };
 
 /** Summarize bus event data for the log line. */
@@ -170,8 +173,14 @@ function summarizeBusData(eventName, data) {
   if (data.eventId) return `id: ${data.eventId}`;
   if (data.calendar?.name) return `"${data.calendar.name}" (${data.calendar.id ?? '?'})`;
   if (data.calendarId) return `id: ${data.calendarId}`;
+  if (data.selectedId) {
+    const multi = data.multiSelectedIds?.size > 1 ? ` (+${data.multiSelectedIds.size - 1} multi)` : '';
+    return `selected: ${data.selectedId.slice(0, 8)}${multi}`;
+  }
+  if (data.viewType) return `view: ${data.viewType}`;
   if (data.date) return `date: ${data.date}`;
-  if (data.title) return `"${data.title}"`;
+  if (data.title !== undefined) return `"${data.title}"`;
+  if (data.description) return data.description;
   return '';
 }
 

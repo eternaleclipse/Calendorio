@@ -8,6 +8,14 @@
 import { expandRecurrence } from './util/recurrence.js';
 import { resolveTime } from './util/time-calc.js';
 import { getDefault } from './settings-registry.js';
+import { createLogger } from './util/logger.js';
+
+const logState = createLogger('state');
+
+/** State keys worth logging — avoids logging bulk arrays (events, calendars, settings). */
+const LOGGED_KEYS = new Set([
+  'currentView', 'currentDate', 'activeZone', 'selectedEventId', 'ndayCount',
+]);
 
 const data = {
   events: [],
@@ -51,13 +59,14 @@ export function getSettings(key, defaultValue) {
 }
 
 export function set(key, value) {
+  if (LOGGED_KEYS.has(key)) logState.debug(`${key} = ${value instanceof Date ? value.toISOString() : value}`);
   data[key] = value;
   if (listeners[key]) {
     for (const cb of listeners[key]) {
       try {
         cb(value);
       } catch (err) {
-        console.error(`[state] Subscriber error for "${key}":`, err);
+        logState.error(`Subscriber error for "${key}": ${err.message}`, err);
       }
     }
   }
@@ -75,13 +84,15 @@ export function batchSet(updates) {
       changedKeys.push(key);
     }
   }
+  const logged = changedKeys.filter(k => LOGGED_KEYS.has(k));
+  if (logged.length > 0) logState.debug(`batchSet: ${logged.join(', ')}`);
   for (const key of changedKeys) {
     if (listeners[key]) {
       for (const cb of listeners[key]) {
         try {
           cb(data[key]);
         } catch (err) {
-          console.error(`[state] Subscriber error for "${key}":`, err);
+          logState.error(`Subscriber error for "${key}": ${err.message}`, err);
         }
       }
     }

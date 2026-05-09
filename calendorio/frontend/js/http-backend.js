@@ -116,6 +116,9 @@ if (!window.storageBackend) {
     // Notifications (browser Notification API)
     notify: (title, body) => browserNotify(title, body),
 
+    // Debug mode
+    isDebugMode: () => syncGet('/api/debug-mode') === '1',
+
     // Logging (fire-and-forget)
     appendLog: (line) => {
       try {

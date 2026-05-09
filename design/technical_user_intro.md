@@ -157,16 +157,17 @@ Calendorio writes structured logs to daily files (`calendorio-YYYY-MM-DD.log`) i
 | Level | What gets logged |
 |-------|-----------------|
 | Off | Nothing |
-| Minimal | App startup, loaded extensions, shutdown |
+| Minimal | App startup, loaded extensions (with total timing), shutdown |
 | Normal (default) | + Event create/edit/delete, navigation, undo/redo |
-| Verbose | + Event data details, file I/O, popup open/close |
-| Debug | + All bus events with full data |
+| Verbose | + Selection changes, view render timing, modal open/close, settings changes, per-extension load timing |
+| Debug | + Keyboard dispatch chain (combo, zone, matched/filtered actions, selection context), zone transitions, interceptor stack, modal key dispatch, state changes, view refresh timing, all bus events with full data |
 
 Errors and crashes are always logged regardless of level (unless Off).
 
 **Configuration:**
 - **Log level**: Settings > Logging > Log level
 - **Log directory**: Settings > Logging > Log directory (relative to data dir, or absolute path; default: `logs/`)
+- **Debug mode**: `npm start -- --debug` overrides log level to debug for the session (does not change saved settings)
 - Level changes take effect immediately; directory changes apply on next restart
 
 **For extension authors:**

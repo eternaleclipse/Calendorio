@@ -10,6 +10,9 @@ import { bus } from '../util/event-bus.js';
 import { eventToCombo, getShortcuts } from '../keyboard.js';
 import { createModalKeys } from './modal-keys.js';
 import { registerModalDefaults } from './modal-behaviors.js';
+import { createLogger } from '../util/logger.js';
+
+const logModal = createLogger('modal');
 
 /**
  * Open a modal dialog.
@@ -52,6 +55,7 @@ export function openModal(opts = {}) {
   modal.appendChild(body);
 
   overlay.appendChild(modal);
+  logModal.at(3, `opened: "${opts.title || '(untitled)'}"`);
 
   // ── Searchable filter input ──
   let searchInput = null;
@@ -106,6 +110,7 @@ export function openModal(opts = {}) {
   }
 
   function close() {
+    logModal.at(3, `closed: "${opts.title || '(untitled)'}"`);
     overlay.classList.add('hidden');
     clearChildren(overlay);
     document.removeEventListener('keydown', onKeyDown);

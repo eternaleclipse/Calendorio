@@ -412,12 +412,15 @@ export async function loadAllExtensions() {
   const extUrls = window.storageBackend?.getExtensionUrls?.() ?? [];
   const loaded = [];
   const failed = [];
+  const totalT0 = performance.now();
 
   for (const { entry, url } of extUrls) {
+    const t0 = performance.now();
     try {
       const mod = await import(url);
       await injectExtensionCSS(mod, entry, url);
       loadExtension(mod, entry);
+      log.debug(`loaded "${entry}" in ${(performance.now() - t0).toFixed(1)}ms`);
       loaded.push(entry);
     } catch (e) {
       log.error(`Extension failed to load: "${entry}" — ${e.message}`);
@@ -426,7 +429,7 @@ export async function loadAllExtensions() {
     }
   }
 
-  log.info(`Loaded ${loaded.length} extension(s): ${loaded.join(', ') || '(none)'}`);
+  log.info(`Loaded ${loaded.length} extension(s) in ${(performance.now() - totalT0).toFixed(0)}ms: ${loaded.join(', ') || '(none)'}`);
   if (failed.length > 0) {
     log.warn(`Failed extension(s): ${failed.join(', ')}`);
     showToast(

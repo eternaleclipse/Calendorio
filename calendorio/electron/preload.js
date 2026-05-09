@@ -50,4 +50,5 @@ contextBridge.exposeInMainWorld('storageBackend', {
 
   // Logging
   appendLog,
+  isDebugMode: () => process.env.CALENDORIO_DEBUG === '1',
 });

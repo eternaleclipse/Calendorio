@@ -27,7 +27,7 @@ import { safePath, readBody } from './http-helpers.js';
  * @param {string} ctx.appDir   - project root directory
  * @returns {Function} async (req, res, url) handler
  */
-export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir }) {
+export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir, debugMode = false }) {
 
   /**
    * Transform file:// extension URLs into HTTP-servable paths.
@@ -64,6 +64,13 @@ export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appD
     if (req.method === 'GET' && route === '/platform') {
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end(process.platform);
+      return;
+    }
+
+    // GET /api/debug-mode
+    if (req.method === 'GET' && route === '/debug-mode') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end(debugMode ? '1' : '0');
       return;
     }
 

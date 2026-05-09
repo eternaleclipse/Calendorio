@@ -9,6 +9,7 @@ import { el, clearChildren } from '../../util/dom.js';
 import { addDays, toDateISO } from '../../util/date.js';
 import { createDayColumn } from '../../components/day-column.js';
 import { makeDialog, promptDate } from '../../util/copy-helpers.js';
+import { createNavigableList } from '../../components/navigable-list.js';
 import { STORAGE_REFERENCE_DATE } from './ops.js';
 
 export function createStorageUI(calendar, ops) {
@@ -127,24 +128,38 @@ export function createStorageUI(calendar, ops) {
 	function addCopyMoveItems(items, tabId) {
 		const tab = tabs.find(t => t.id === tabId);
 		const name = tab?.name || 'Storage';
-		const today = new Date(); today.setHours(0, 0, 0, 0);
-		const tomorrow = addDays(today, 1);
+		const selectedDay = calendar.getState('currentDate');
+		const dayAfter = addDays(selectedDay, 1);
 
-		items.push({ label: `Copy / Move "${name}"\u2026`, children: [
-			{ label: 'Copy to Today', action: () => ops.copyStorageToDate(tabId, today) },
-			{ label: 'Copy to Tomorrow', action: () => ops.copyStorageToDate(tabId, tomorrow) },
+		const children = [
+			{ label: 'Copy to selected day', action: () => ops.copyStorageToDate(tabId, selectedDay) },
+			{ label: 'Copy to day after selected', action: () => ops.copyStorageToDate(tabId, dayAfter) },
 			{ label: 'Copy to Another Date\u2026', action: async () => {
-				const target = await promptDate(`Copy "${name}" to date`, today);
+				const target = await promptDate(`Copy "${name}" to date`, selectedDay);
 				if (target) await ops.copyStorageToDate(tabId, target);
 			}},
 			'separator',
-			{ label: 'Move to Today', action: () => ops.moveStorageToDate(tabId, today) },
-			{ label: 'Move to Tomorrow', action: () => ops.moveStorageToDate(tabId, tomorrow) },
+			{ label: 'Move to selected day', action: () => ops.moveStorageToDate(tabId, selectedDay) },
+			{ label: 'Move to day after selected', action: () => ops.moveStorageToDate(tabId, dayAfter) },
 			{ label: 'Move to Another Date\u2026', action: async () => {
-				const target = await promptDate(`Move "${name}" to date`, today);
+				const target = await promptDate(`Move "${name}" to date`, selectedDay);
 				if (target) await ops.moveStorageToDate(tabId, target);
 			}},
-		]});
+		];
+
+		if (tabs.length >= 2) {
+			children.push('separator');
+			children.push({ label: 'Copy to Tab\u2026', action: async () => {
+				const targetTabId = await promptTab(`Copy "${name}" to tab`, tabId);
+				if (targetTabId != null) await ops.copyStorageToTab(tabId, targetTabId);
+			}});
+			children.push({ label: 'Move to Tab\u2026', action: async () => {
+				const targetTabId = await promptTab(`Move "${name}" to tab`, tabId);
+				if (targetTabId != null) await ops.moveStorageToTab(tabId, targetTabId);
+			}});
+		}
+
+		items.push({ label: `Copy / Move "${name}"\u2026`, children });
 	}
 
 	// ── Tab management dialogs ────────────────────────────────────────────
@@ -272,6 +287,68 @@ export function createStorageUI(calendar, ops) {
 		calendar.reloadData();
 	}
 
+	// ── Tab picker dialog ─────────────────────────────────────────────────
+
+	function promptTab(title, excludeTabId) {
+		const available = tabs.filter(t => t.id !== excludeTabId);
+		if (available.length === 0) return Promise.resolve(null);
+
+		const d = makeDialog();
+		const h = document.createElement('h3');
+		h.textContent = title;
+
+		const list = el('div', { class: 'prompt-tab-list' });
+		const items = available.map(t => {
+			const count = ops.getStorageEvents(t.id).length;
+			const item = el('button', {
+				class: 'prompt-tab-item',
+				textContent: `${t.name} (${count})`,
+			});
+			item.dataset.tabId = String(t.id);
+			return item;
+		});
+		for (const item of items) list.appendChild(item);
+
+		const row = el('div', { class: 'prompt-actions' });
+		const cancel = document.createElement('button');
+		cancel.textContent = 'Cancel';
+		cancel.className = 'btn';
+
+		return new Promise(resolve => {
+			let navList;
+			const finish = (v) => { navList?.destroy(); d.close(); resolve(v); };
+
+			navList = createNavigableList({
+				scope: d.el,
+				focusClass: 'focused',
+				scrollIntoView: true,
+				wrap: calendar.getSettings('menu_wrap_navigation'),
+				onSelect(idx) {
+					const tab = available[idx];
+					if (tab) finish(tab.id);
+				},
+				onCancel: () => finish(null),
+			});
+			navList.setItems(items);
+			navList.setFocused(0);
+
+			for (const item of items) {
+				item.addEventListener('click', () => {
+					const tabId = parseInt(item.dataset.tabId);
+					finish(tabId);
+				});
+			}
+
+			cancel.addEventListener('click', () => finish(null));
+
+			row.appendChild(cancel);
+			d.el.appendChild(h);
+			d.el.appendChild(list);
+			d.el.appendChild(row);
+			d.open();
+		});
+	}
+
 	// ── Tab switching ─────────────────────────────────────────────────────
 
 	function switchTab(tabId, { select = true } = {}) {
@@ -372,6 +449,7 @@ export function createStorageUI(calendar, ops) {
 		switchTab,
 		refresh,
 		promptAndAddTab,
+		promptTab,
 		handleRenameTab,
 		handleDeleteTab,
 		showTabContextMenu,

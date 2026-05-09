@@ -117,3 +117,28 @@
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
+
+/* ── Tab picker dialog ── */
+
+.prompt-tab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.prompt-tab-item {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.prompt-tab-item:hover,
+.prompt-tab-item.focused {
+  background: var(--color-surface-hover);
+}

@@ -386,11 +386,13 @@ A persistent "parking lot" — a day-column on the right side that is not bound 
 - Tab state is persisted across restarts.
 
 **Storage Right-Click Menu:**
-- Right-click the storage panel header (or a tab) to copy/move all events in that tab to a calendar date:
-  - Copy/Move to Today
-  - Copy/Move to Tomorrow
+- Right-click the storage panel header (or a tab) to copy/move all events in that tab:
+  - Copy/Move to selected day (the day currently viewed in the main calendar)
+  - Copy/Move to day after selected
   - Copy/Move to Another Date (opens date picker)
-- Conflict checking applies when the target date already has events with the same title.
+  - Copy/Move to Tab (opens tab picker — only shown when 2+ tabs exist)
+- Right-click a storage event for single-event "Copy to Tab" / "Move to Tab" submenus (lists other tabs directly).
+- Conflict checking applies when the target already has events with the same title.
 
 ### Compact Event Display
 

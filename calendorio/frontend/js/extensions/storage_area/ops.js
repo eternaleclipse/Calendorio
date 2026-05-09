@@ -270,6 +270,117 @@ export function createStorageOps(calendar) {
 		};
 	}
 
+	async function copyStorageToTab(sourceTabId, targetTabId) {
+		const srcEvents = getStorageEvents(sourceTabId);
+		if (srcEvents.length === 0) {
+			calendar.showToast('No events to copy', { type: 'info', duration: 2000 });
+			return;
+		}
+		const destEvents = getStorageEvents(targetTabId);
+		const destTitles = new Set(destEvents.map(e => e.title));
+		let rememberedAction = null;
+
+		calendar.beginUndoGroup(`Copy storage tab (${srcEvents.length} event(s))`);
+		try {
+			for (const ev of srcEvents) {
+				const prepared = stripMeta(ev);
+				prepared.extra_data = { ...(prepared.extra_data || {}), storage: true, storage_day: targetTabId };
+
+				if (destTitles.has(ev.title)) {
+					let action;
+					if (rememberedAction) {
+						action = rememberedAction;
+					} else {
+						const res = await promptConflict(ev.title, 'target tab');
+						if (res.remember) rememberedAction = res.action;
+						action = res.action;
+					}
+					if (action === 'old') continue;
+					if (action === 'new') {
+						for (const existing of destEvents.filter(e => e.title === ev.title)) {
+							await calendar.deleteEvent(existing.id);
+						}
+					}
+				}
+
+				await calendar.addEvent(prepared);
+			}
+		} finally {
+			calendar.endUndoGroup();
+		}
+		await calendar.reloadData();
+		calendar.showToast(`Copied ${srcEvents.length} event(s) to tab`, { duration: 2500 });
+	}
+
+	async function moveStorageToTab(sourceTabId, targetTabId) {
+		const srcEvents = getStorageEvents(sourceTabId);
+		if (srcEvents.length === 0) {
+			calendar.showToast('No events to move', { type: 'info', duration: 2000 });
+			return;
+		}
+		const destEvents = getStorageEvents(targetTabId);
+		const destTitles = new Set(destEvents.map(e => e.title));
+		let rememberedAction = null;
+
+		calendar.beginUndoGroup(`Move storage tab (${srcEvents.length} event(s))`);
+		try {
+			for (const ev of srcEvents) {
+				if (destTitles.has(ev.title)) {
+					let action;
+					if (rememberedAction) {
+						action = rememberedAction;
+					} else {
+						const res = await promptConflict(ev.title, 'target tab');
+						if (res.remember) rememberedAction = res.action;
+						action = res.action;
+					}
+					if (action === 'old') continue;
+					if (action === 'new') {
+						for (const existing of destEvents.filter(e => e.title === ev.title)) {
+							await calendar.deleteEvent(existing.id);
+						}
+					}
+				}
+
+				await calendar.updateEvent(ev.id, {
+					extra_data: { ...(ev.extra_data || {}), storage_day: targetTabId },
+				});
+			}
+		} finally {
+			calendar.endUndoGroup();
+		}
+		await calendar.reloadData();
+		calendar.showToast(`Moved ${srcEvents.length} event(s) to tab`, { duration: 2500 });
+	}
+
+	async function copyEventToTab(eventId, targetTabId) {
+		const event = (calendar.getState('events') || []).find(e => e.id === eventId);
+		if (!event?.extra_data?.storage) return;
+		const prepared = stripMeta(event);
+		prepared.extra_data = { ...(prepared.extra_data || {}), storage: true, storage_day: targetTabId };
+		calendar.beginUndoGroup('Copy event to tab');
+		try {
+			await calendar.addEvent(prepared);
+		} finally {
+			calendar.endUndoGroup();
+		}
+		await calendar.reloadData();
+	}
+
+	async function moveEventToTab(eventId, targetTabId) {
+		const event = (calendar.getState('events') || []).find(e => e.id === eventId);
+		if (!event?.extra_data?.storage) return;
+		calendar.beginUndoGroup('Move event to tab');
+		try {
+			await calendar.updateEvent(eventId, {
+				extra_data: { ...(event.extra_data || {}), storage_day: targetTabId },
+			});
+		} finally {
+			calendar.endUndoGroup();
+		}
+		await calendar.reloadData();
+	}
+
 	return {
 		getStorageEvents,
 		getStorageEventsSorted,
@@ -281,6 +392,10 @@ export function createStorageOps(calendar) {
 		clearStorage,
 		copyStorageToDate,
 		moveStorageToDate,
+		copyStorageToTab,
+		moveStorageToTab,
+		copyEventToTab,
+		moveEventToTab,
 		makeEventsProvider,
 	};
 }

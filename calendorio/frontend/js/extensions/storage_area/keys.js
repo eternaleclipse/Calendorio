@@ -282,6 +282,50 @@ export function registerStorageActions(calendar, ops, ui) {
 		handler: () => ui.handleRenameTab(ui.getActiveTabId()),
 	});
 
+	calendar.registerAction('storage.copy-to-tab', {
+		name: 'Copy selected event to another storage tab',
+		category: 'Storage',
+		zone: ['storageArea'],
+		defaults: [],
+		handler: async () => {
+			const sel = calendar.getSelectedEvent();
+			if (!sel?.extra_data?.storage) return;
+			const targetTabId = await ui.promptTab('Copy event to tab', sel.extra_data.storage_day);
+			if (targetTabId == null) return;
+			const ids = [...calendar.getMultiSelectedIds()];
+			calendar.beginUndoGroup(`Copy ${ids.length} event(s) to tab`);
+			try {
+				for (const id of ids) {
+					await ops.copyEventToTab(id, targetTabId);
+				}
+			} finally {
+				calendar.endUndoGroup();
+			}
+		},
+	});
+
+	calendar.registerAction('storage.move-to-tab', {
+		name: 'Move selected event to another storage tab',
+		category: 'Storage',
+		zone: ['storageArea'],
+		defaults: [],
+		handler: async () => {
+			const sel = calendar.getSelectedEvent();
+			if (!sel?.extra_data?.storage) return;
+			const targetTabId = await ui.promptTab('Move event to tab', sel.extra_data.storage_day);
+			if (targetTabId == null) return;
+			const ids = [...calendar.getMultiSelectedIds()];
+			calendar.beginUndoGroup(`Move ${ids.length} event(s) to tab`);
+			try {
+				for (const id of ids) {
+					await ops.moveEventToTab(id, targetTabId);
+				}
+			} finally {
+				calendar.endUndoGroup();
+			}
+		},
+	});
+
 	calendar.registerAction('storage.delete-tab', {
 		name: 'Delete selected storage tab',
 		category: 'Storage',

@@ -90,6 +90,24 @@ export function activate(calendar) {
 		}
 	});
 
+	// ── Event context menu: copy/move to tab ─────────────────────────────
+
+	calendar.on('contextMenu:opening', ({ context, event, items }) => {
+		if (context !== 'event' || !event?.extra_data?.storage) return;
+		const allTabs = ui.tabs();
+		if (allTabs.length < 2) return;
+		const otherTabs = allTabs.filter(t => t.id !== event.extra_data.storage_day);
+		if (otherTabs.length === 0) return;
+		items.push({
+			label: 'Copy to Tab\u2026', children: otherTabs
+				.map(t => ({ label: t.name, action: () => ops.copyEventToTab(event.id, t.id) })),
+		});
+		items.push({
+			label: 'Move to Tab\u2026', children: otherTabs
+				.map(t => ({ label: t.name, action: () => ops.moveEventToTab(event.id, t.id) })),
+		});
+	});
+
 	// ── Search integration ────────────────────────────────────────────────
 
 	calendar.emit('search:registerScope', {

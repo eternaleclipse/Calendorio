@@ -106,50 +106,32 @@ export function activate(calendar) {
   calendar.registerAction('search.scope-title', {
     name: 'Toggle Title search scope', category: 'Search',
     zone: ['sidebar/searchPanel'],
-    defaults: ['Alt+Shift+t'],
+    defaults: ['Alt+t'],
     handler: () => panel.toggleScope('title'),
   });
   calendar.registerAction('search.scope-desc', {
     name: 'Toggle Description search scope', category: 'Search',
     zone: ['sidebar/searchPanel'],
-    defaults: ['Alt+Shift+s'],
+    defaults: ['Alt+s'],
     handler: () => panel.toggleScope('desc'),
   });
   calendar.registerAction('search.scope-date', {
     name: 'Toggle Date search scope', category: 'Search',
     zone: ['sidebar/searchPanel'],
-    defaults: ['Alt+Shift+d'],
+    defaults: ['Alt+d'],
     handler: () => panel.toggleScope('date'),
   });
   calendar.registerAction('search.scope-cal', {
     name: 'Toggle Calendar search scope', category: 'Search',
     zone: ['sidebar/searchPanel'],
-    defaults: ['Alt+Shift+c'],
+    defaults: ['Alt+c'],
     handler: () => panel.toggleScope('cal'),
   });
   calendar.registerAction('search.scope-trash', {
     name: 'Toggle Trash search scope', category: 'Search',
     zone: ['sidebar/searchPanel'],
-    defaults: ['Alt+Shift+r'],
+    defaults: ['Alt+r'],
     handler: () => panel.toggleScope('trash'),
-  });
-
-  calendar.registerAction('search.scope-chord', {
-    name: 'Search scope chord prefix', category: 'Search',
-    description: 'Then press T/S/D/C/R/O to toggle a search scope',
-    zone: ['sidebar/searchPanel'],
-    defaults: ['Ctrl+b'],
-    handler: () => {
-      calendar.startCapture((combo) => {
-        const ch = combo.toLowerCase();
-        if (ch === 't') panel.toggleScope('title');
-        else if (ch === 's') panel.toggleScope('desc');
-        else if (ch === 'd') panel.toggleScope('date');
-        else if (ch === 'c') panel.toggleScope('cal');
-        else if (ch === 'r') panel.toggleScope('trash');
-        else if (ch === 'o') panel.toggleScope('storage');
-      });
-    },
   });
 
   // ── Dynamic scope registration from extensions ──

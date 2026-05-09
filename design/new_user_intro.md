@@ -445,14 +445,14 @@ Search for events by title, description, date, or calendar.
 - `Calendar` — calendar names
 - Trash events — include deleted events
 
-Toggle scopes with chord shortcuts or direct shortcuts:
+Toggle scopes with shortcuts (when search panel is focused):
 | Shortcut | Action |
 |----------|--------|
-| `Ctrl+B` then `T` / `Alt+Shift+T` | Toggle Title scope |
-| `Ctrl+B` then `S` / `Alt+Shift+S` | Toggle Description scope |
-| `Ctrl+B` then `D` / `Alt+Shift+D` | Toggle Date scope |
-| `Ctrl+B` then `C` / `Alt+Shift+C` | Toggle Calendar scope |
-| `Ctrl+B` then `R` / `Alt+Shift+R` | Toggle Trash scope (include deleted events) |
+| `Alt+T` | Toggle Title scope |
+| `Alt+S` | Toggle Description scope |
+| `Alt+D` | Toggle Date scope |
+| `Alt+C` | Toggle Calendar scope |
+| `Alt+R` | Toggle Trash scope (include deleted events) |
 
 Trash results in search have their own right-click menu with "Restore" and "Permanently Delete".
 

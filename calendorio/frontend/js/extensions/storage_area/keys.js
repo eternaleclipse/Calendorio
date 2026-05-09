@@ -352,7 +352,7 @@ export function registerStorageActions(calendar, ops, ui) {
 		name: 'Toggle Storage search scope',
 		category: 'Search',
 		zone: ['sidebar/searchPanel'],
-		defaults: ['Alt+Shift+o'],
+		defaults: ['Alt+o'],
 		handler: () => {
 			const scopeCheckbox = document.querySelector('#scope-storage');
 			if (scopeCheckbox) {

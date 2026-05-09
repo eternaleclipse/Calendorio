@@ -649,7 +649,7 @@ Good examples to learn from — here's what each demonstrates:
 | **ui_shortcuts** | Component imports (`showShortcutsDialog`, `showSettingsDialog`); `reloadData`; DOM class toggling; `bus.emit` for cross-component triggering (`calendar:add`) |
 | **trash** | Sidebar footer widget via DOM; state subscription for reactive count; `restoreEvent`/`restoreCalendar`/`permanentlyDeleteEvent`; NavigableList |
 | **undo** | Listening to all data events; `restoreEvent`; undo grouping; header widgets; state subscription; `beginUndoGroup`/`endUndoGroup` |
-| **search_panel** | `registerSidebarPanel`; `registerAction` for search/scope shortcuts; `startCapture` for chord prefix; `selectEvent`; `showEventDialog` |
+| **search_panel** | `registerSidebarPanel`; `registerAction` for search/scope shortcuts; `selectEvent`; `showEventDialog` |
 | **command_palette** | Reading all actions (`getActions`); emitting `navigate`; settings-aware date parsing |
 | **event_modifiers** | Event block decorators; `extra_data` pattern; injecting SVG into `<body>`; capture-phase dialog keydown |
 | **reminders** | Event dialog field contribution (`eventDialog:buildFields` / `eventDialog:saving`); periodic scheduler; platform notifications |

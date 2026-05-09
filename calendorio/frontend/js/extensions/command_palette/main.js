@@ -177,7 +177,10 @@ export function activate(calendar) {
 
     // Initial render
     render(input.value.trim());
-    requestAnimationFrame(() => input.focus());
+    requestAnimationFrame(() => {
+      input.focus();
+      navList.setFocusedIndex(0);
+    });
   }
 }
 

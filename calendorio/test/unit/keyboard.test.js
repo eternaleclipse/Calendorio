@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   registerAction, getCollisions, normalizeCombo, init,
   zoneMatches, zonesOverlap, registerZone, getZones, getShortcuts,
-  addActionZone,
+  addActionZone, _resetForTesting,
 } from '../../frontend/js/keyboard.js';
 
 // keyboard.js registers actions in a module-level Map.
@@ -191,6 +191,7 @@ describe('addActionZone', () => {
 // ── Zone-aware collision detection ───────────────────────────────────────────
 
 describe('getCollisions (zone-aware)', () => {
+  beforeEach(() => _resetForTesting());
   it('returns empty when no collisions', () => {
     registerAction('test.a', { name: 'A', category: 'Test', defaults: ['Ctrl+a'], handler: () => {} });
     registerAction('test.b', { name: 'B', category: 'Test', defaults: ['Ctrl+b'], handler: () => {} });

@@ -67,7 +67,7 @@ describe('API endpoints', () => {
   });
 
   it('GET extension file returns 200', async () => {
-    const res = await fetch(`${server.baseUrl}/js/extensions/undo.js`);
+    const res = await fetch(`${server.baseUrl}/js/extensions/undo/main.js`);
     assert.equal(res.status, 200);
   });
 });

@@ -626,3 +626,9 @@ export function destroy() {
   document.removeEventListener('keydown', handleKeyDown, true);
   document.removeEventListener('focusin', handleFocusIn);
 }
+
+export function _resetForTesting() {
+  actions.clear();
+  comboToActions.clear();
+  initialized = false;
+}

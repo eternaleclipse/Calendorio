@@ -290,7 +290,10 @@ export function activate(calendar) {
       });
     } else {
       render('');
-      requestAnimationFrame(() => input.focus());
+      requestAnimationFrame(() => {
+        input.focus();
+        navList.setFocusedIndex(0);
+      });
     }
   }
 }

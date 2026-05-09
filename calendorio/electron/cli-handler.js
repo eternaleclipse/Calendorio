@@ -19,9 +19,6 @@ import { generateICS } from '../frontend/js/extensions/ical_generator.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
-/** True when `--debug` was passed on the command line. Session-only override. */
-export const debugMode = process.argv.includes('--debug');
-
 // ── Command handlers ──────────────────────────────────────────────────────────
 
 function showHelp() {
@@ -35,7 +32,6 @@ function showHelp() {
   console.log('  --list-extensions    Show extensions in load order');
   console.log('  --import FILE.ics    Import events from an .ics file');
   console.log('  --export FILE.ics    Export all events to an .ics file');
-  console.log('  --debug              Start with log level set to debug (session only)');
 }
 
 function listFiles() {

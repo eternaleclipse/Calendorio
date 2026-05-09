@@ -30,7 +30,7 @@ import { get as stateGet, set as stateSet, subscribe as stateSubscribe } from '.
 import { showToast } from './util/toast.js';
 import { createLogger } from './util/logger.js';
 
-const logKeyboard = createLogger('keyboard');
+const log = createLogger('keyboard');
 
 const actions = new Map();
 const comboToActions = new Map(); // combo string -> [action id, ...]
@@ -198,7 +198,7 @@ function handleFocusIn(e) {
   if (best && best !== stateGet('activeZone')) {
     const prev = stateGet('activeZone');
     stateSet('activeZone', best);
-    logKeyboard.debug(`zone: "${prev}" → "${best}"`);
+    log.debug(`zone: "${prev}" → "${best}"`);
   }
 }
 
@@ -274,13 +274,13 @@ function handleKeyDown(e) {
       captureCallback = null;
       const onCancel = captureOnCancel;
       captureOnCancel = null;
-      logKeyboard.debug('capture: cancelled');
+      log.debug('capture: cancelled');
       onCancel?.();
       return;
     }
     const combo = eventToCombo(e);
     if (combo) {
-      logKeyboard.debug(`capture: "${combo}"`);
+      log.debug(`capture: "${combo}"`);
       const cb = captureCallback;
       captureCallback = null;
       cb(combo);
@@ -289,26 +289,26 @@ function handleKeyDown(e) {
   }
 
   if (!enabled) {
-    logKeyboard.debug('disabled — key ignored');
+    log.debug('disabled — key ignored');
     return;
   }
 
   const modalOverlay = document.getElementById('modal-overlay');
   if (modalOverlay && !modalOverlay.classList.contains('hidden')) {
-    logKeyboard.debug(`modal open — yielding combo="${eventToCombo(e) ?? e.key}"`);
+    log.debug(`modal open — yielding combo="${eventToCombo(e) ?? e.key}"`);
     return;
   }
 
   // Let context menu handle keys when it's open (Escape, ArrowUp/Down, Enter)
   if (_contextMenuOpenFn?.()) {
-    logKeyboard.debug(`context menu open — yielding combo="${eventToCombo(e) ?? e.key}"`);
+    log.debug(`context menu open — yielding combo="${eventToCombo(e) ?? e.key}"`);
     return;
   }
 
   // Run interceptor stack (LIFO — most recently pushed has priority)
   for (let i = _keyInterceptors.length - 1; i >= 0; i--) {
     if (_keyInterceptors[i](e) === true) {
-      logKeyboard.debug(`interceptor [${i}/${_keyInterceptors.length}] consumed "${e.key}"`);
+      log.debug(`interceptor [${i}/${_keyInterceptors.length}] consumed "${e.key}"`);
       return;
     }
   }
@@ -319,7 +319,7 @@ function handleKeyDown(e) {
     if (e.key === 'Escape') {
       e.target.blur();
       e.preventDefault();
-      logKeyboard.debug('text input: Escape → blur');
+      log.debug('text input: Escape → blur');
       return;
     }
     // Bare keys in inputs → type normally, don't dispatch shortcuts
@@ -345,7 +345,7 @@ function handleKeyDown(e) {
   }
 
   if (matched.length === 0) {
-    logKeyboard.debug(
+    log.debug(
       `filtered: "${combo}" zone="${activeZone}" — candidates [${actionIds.join(', ')}] ${selectionSummary()}`,
       { candidates: actionIds.map(id => ({ id, zones: actions.get(id)?.zone })) },
     );
@@ -356,7 +356,7 @@ function handleKeyDown(e) {
   e.stopPropagation();
 
   const matchedIds = matched.map(a => a.id);
-  logKeyboard.debug(`dispatch: "${combo}" zone="${activeZone}" → [${matchedIds.join(', ')}] ${selectionSummary()}`);
+  log.debug(`dispatch: "${combo}" zone="${activeZone}" → [${matchedIds.join(', ')}] ${selectionSummary()}`);
 
   for (const action of matched) {
     action.handler();
@@ -586,7 +586,7 @@ export function enable()  { enabled = true; }
  */
 export function pushKeyInterceptor(fn) {
   _keyInterceptors.push(fn);
-  logKeyboard.debug(`interceptor pushed (depth: ${_keyInterceptors.length})`);
+  log.debug(`interceptor pushed (depth: ${_keyInterceptors.length})`);
   return () => removeKeyInterceptor(fn);
 }
 
@@ -594,7 +594,7 @@ export function removeKeyInterceptor(fn) {
   const idx = _keyInterceptors.indexOf(fn);
   if (idx !== -1) {
     _keyInterceptors.splice(idx, 1);
-    logKeyboard.debug(`interceptor removed (depth: ${_keyInterceptors.length})`);
+    log.debug(`interceptor removed (depth: ${_keyInterceptors.length})`);
   }
 }
 

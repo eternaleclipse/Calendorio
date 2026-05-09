@@ -85,6 +85,14 @@ export function createLogger(module) {
       console.error(`[${module}]`, message, data !== undefined ? data : '');
     },
 
+    /** Level 3 (verbose). Internal lifecycle, timing, state transitions. */
+    verbose(message, data) {
+      if (currentLevel < LEVELS.verbose) return;
+      const line = formatLine('DETAIL', module, message, data);
+      appendToFile(line);
+      console.log(`[${module}]`, message, data !== undefined ? data : '');
+    },
+
     /** Level 4 (debug). Detailed tracing. */
     debug(message, data) {
       if (currentLevel < LEVELS.debug) return;
@@ -128,6 +136,11 @@ export function setLevel(level) {
 /** @returns {number} Current numeric log level */
 export function getLevel() {
   return currentLevel;
+}
+
+/** @returns {boolean} True when log level is debug (useful for guarding expensive debug-only work) */
+export function isDebug() {
+  return currentLevel >= LEVELS.debug;
 }
 
 // ── Bus integration ──────────────────────────────────────────────────────────

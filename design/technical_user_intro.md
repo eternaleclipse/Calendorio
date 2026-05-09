@@ -167,12 +167,12 @@ Errors and crashes are always logged regardless of level (unless Off).
 **Configuration:**
 - **Log level**: Settings > Logging > Log level
 - **Log directory**: Settings > Logging > Log directory (relative to data dir, or absolute path; default: `logs/`)
-- **Debug mode**: `npm start -- --debug` overrides log level to debug for the session (does not change saved settings)
+- **Debug mode**: Start with `CALENDORIO_DEBUG=1` to override log level to debug for the session (does not change saved settings)
 - Level changes take effect immediately; directory changes apply on next restart
 
 **For extension authors:**
 - Use `calendar.createLogger('my-ext')` to get a scoped logger
-- Returns `{ info, warn, error, debug }` — each writes to the log file and console
+- Returns `{ info, warn, verbose, error, debug }` — each writes to the log file and console
 
 ---
 

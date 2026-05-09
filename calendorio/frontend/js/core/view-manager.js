@@ -12,7 +12,7 @@ import { createDayView } from '../views/day.js';
 import { createNDayView } from '../views/nday.js';
 import { createMonthView } from '../views/month.js';
 
-const logView = createLogger('view');
+const log = createLogger('view');
 
 let currentViewInstance = null;
 let headerBar = null;
@@ -71,7 +71,7 @@ export function renderView(callbacks) {
     headerBar.updateTitle(currentViewInstance.getTitle());
   }
 
-  logView.at(3, `rendered "${viewType}" in ${(performance.now() - t0).toFixed(1)}ms`);
+  log.verbose(`rendered "${viewType}" in ${(performance.now() - t0).toFixed(1)}ms`);
   bus.emit('view:rendered', { viewType, container });
 
   // Restore visual selection
@@ -90,7 +90,7 @@ export function refreshView() {
     if (headerBar && currentViewInstance.getTitle) {
       headerBar.updateTitle(currentViewInstance.getTitle());
     }
-    logView.debug(`refreshed in ${(performance.now() - t0).toFixed(1)}ms`);
+    log.verbose(`refreshed in ${(performance.now() - t0).toFixed(1)}ms`);
   }
   const selId = get('selectedEventId');
   if (selId) {

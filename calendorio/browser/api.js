@@ -15,6 +15,7 @@ import { getExtensionUrls, resolveUserExtDir } from '../utils/extensions-loader.
 import { notify } from '../utils/platform-notify.js';
 import { appendLog } from '../utils/log-ops.js';
 import { safePath, readBody } from './http-helpers.js';
+import { debugMode } from '../utils/debug.js';
 
 /**
  * Create the API request handler.
@@ -27,7 +28,7 @@ import { safePath, readBody } from './http-helpers.js';
  * @param {string} ctx.appDir   - project root directory
  * @returns {Function} async (req, res, url) handler
  */
-export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir, debugMode = false }) {
+export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir }) {
 
   /**
    * Transform file:// extension URLs into HTTP-servable paths.

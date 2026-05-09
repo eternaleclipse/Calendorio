@@ -86,7 +86,7 @@ function initBusHandlers() {
   // debounced (rapid zoom would otherwise cause I/O storms).
   let settingsSaveTimer = null;
   bus.on('settings:update', (changes) => {
-    log.at(3, `settings updated: ${Object.keys(changes).join(', ')}`);
+    log.verbose(`settings updated: ${Object.keys(changes).join(', ')}`);
     const updated = { ...getSettings(), ...changes };
     set('settings', updated);
     clearTimeout(settingsSaveTimer);

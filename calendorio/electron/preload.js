@@ -8,6 +8,7 @@ import { startWatching, onFileChanged, removeFileChangedListener } from '../util
 import { getExtensionUrls } from '../utils/extensions-loader.js';
 import { notify } from '../utils/platform-notify.js';
 import { initLog, appendLog } from '../utils/log-ops.js';
+import { debugMode } from '../utils/debug.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -50,5 +51,5 @@ contextBridge.exposeInMainWorld('storageBackend', {
 
   // Logging
   appendLog,
-  isDebugMode: () => process.env.CALENDORIO_DEBUG === '1',
+  isDebugMode: () => debugMode,
 });

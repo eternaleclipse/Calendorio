@@ -10,7 +10,7 @@ import { resolveTime } from './util/time-calc.js';
 import { getDefault } from './settings-registry.js';
 import { createLogger } from './util/logger.js';
 
-const logState = createLogger('state');
+const log = createLogger('state');
 
 /** State keys worth logging — avoids logging bulk arrays (events, calendars, settings). */
 const LOGGED_KEYS = new Set([
@@ -59,14 +59,14 @@ export function getSettings(key, defaultValue) {
 }
 
 export function set(key, value) {
-  if (LOGGED_KEYS.has(key)) logState.debug(`${key} = ${value instanceof Date ? value.toISOString() : value}`);
+  if (LOGGED_KEYS.has(key)) log.debug(`${key} = ${value instanceof Date ? value.toISOString() : value}`);
   data[key] = value;
   if (listeners[key]) {
     for (const cb of listeners[key]) {
       try {
         cb(value);
       } catch (err) {
-        logState.error(`Subscriber error for "${key}": ${err.message}`, err);
+        log.error(`Subscriber error for "${key}": ${err.message}`, err);
       }
     }
   }
@@ -85,14 +85,14 @@ export function batchSet(updates) {
     }
   }
   const logged = changedKeys.filter(k => LOGGED_KEYS.has(k));
-  if (logged.length > 0) logState.debug(`batchSet: ${logged.join(', ')}`);
+  if (logged.length > 0) log.debug(`batchSet: ${logged.join(', ')}`);
   for (const key of changedKeys) {
     if (listeners[key]) {
       for (const cb of listeners[key]) {
         try {
           cb(data[key]);
         } catch (err) {
-          logState.error(`Subscriber error for "${key}": ${err.message}`, err);
+          log.error(`Subscriber error for "${key}": ${err.message}`, err);
         }
       }
     }

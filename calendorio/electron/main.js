@@ -1,17 +1,13 @@
 import { app, BrowserWindow, Menu } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { handleCli, debugMode } from './cli-handler.js';
+import { handleCli } from './cli-handler.js';
 import { initConfig, resolveDataDir } from '../utils/config.js';
 import { resolveLogFilePath } from '../utils/log-ops.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 handleCli();
-if (debugMode) {
-  console.log('Debug mode enabled — log level set to debug');
-  process.env.CALENDORIO_DEBUG = '1';
-}
 
 function createWindow() {
   const config = initConfig();

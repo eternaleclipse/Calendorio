@@ -13,7 +13,7 @@
 import { eventToCombo } from '../keyboard.js';
 import { createLogger } from '../util/logger.js';
 
-const logModalKeys = createLogger('modal-keys');
+const log = createLogger('modal-keys');
 
 /**
  * @param {HTMLElement} el
@@ -51,11 +51,11 @@ export function createModalKeys() {
       if (h.key !== combo && h.key !== '*') continue;
       if (h.handler(e, ctx) !== false) {
         e.preventDefault();
-        logModalKeys.debug(`"${combo}" consumed by "${h.key}" handler`);
+        log.debug(`"${combo}" consumed by "${h.key}" handler`);
         return true;
       }
     }
-    logModalKeys.debug(`"${combo}" — no handler consumed`);
+    log.debug(`"${combo}" — no handler consumed`);
     return false;
   }
 

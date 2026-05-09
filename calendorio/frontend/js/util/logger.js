@@ -101,14 +101,6 @@ export function createLogger(module) {
       console.debug(`[${module}]`, message, data !== undefined ? data : '');
     },
 
-    /** Log at a specific numeric level. */
-    at(level, message, data) {
-      if (currentLevel < level) return;
-      const tag = level <= 1 ? 'INFO' : level <= 2 ? 'INFO' : level <= 3 ? 'DETAIL' : 'DEBUG';
-      const line = formatLine(tag, module, message, data);
-      appendToFile(line);
-      console.log(`[${module}]`, message, data !== undefined ? data : '');
-    },
   };
 }
 
@@ -214,9 +206,9 @@ export function setupBusLogging(bus) {
     const message = summary ? `${eventName} — ${summary}` : eventName;
 
     if (level <= 2) {
-      busLog.at(level, message);
+      busLog.info(message);
     } else if (level <= 3) {
-      busLog.at(level, message);
+      busLog.verbose(message);
     } else {
       busLog.debug(message, data);
     }

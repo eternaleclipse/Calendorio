@@ -1,0 +1,8 @@
+{
+  "name": "Command Palette",
+  "description": "Fuzzy-searchable command palette for actions and goto-date navigation",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

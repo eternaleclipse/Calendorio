@@ -1,0 +1,6 @@
+{
+  "name": "Location and Web Link",
+  "description": "Adds location and web link fields to the event dialog, stored in event.location and event.web_link",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0"
+}

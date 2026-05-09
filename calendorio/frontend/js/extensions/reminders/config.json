@@ -1,0 +1,6 @@
+{
+  "name": "Reminders",
+  "description": "Adds reminder and notification support to events with OS notifications, calendar defaults, and a scheduling engine",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0"
+}

@@ -14,8 +14,8 @@ import { findConfigPath, loadConfig, resolveDataDir } from '../utils/config.js';
 import { getSeedFiles, APP_VERSION, createEvent, DEFINED_BY } from '../utils/consts.js';
 import { readFile } from '../utils/file-ops.js';
 import { getExtensionUrls } from '../utils/extensions-loader.js';
-import { icsToEvents } from '../frontend/js/extensions/ical_parser.js';
-import { generateICS } from '../frontend/js/extensions/ical_generator.js';
+import { icsToEvents } from '../frontend/js/extensions/ical/parser.js';
+import { generateICS } from '../frontend/js/extensions/ical/generator.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 

@@ -5,32 +5,35 @@
  * load (typically just "meta_base"), and the dependency resolver pulls in
  * everything they depend on recursively.
  *
- * Built-in extensions are discovered from frontend/js/extensions/ to build
- * a name→path index. Only extensions reachable from the roots are loaded.
+ * Each extension is a folder under frontend/js/extensions/<name>/ containing:
+ *   config.json  — metadata: dependencies, optionalDependencies, name, etc.
+ *   main.js      — optional entry point (export function activate)
+ *   style.css    — optional stylesheet, auto-loaded if present
  *
  * Entry formats in extensions.json:
- *   "name"         → built-in: <appDir>/frontend/js/extensions/<name>.js
- *   "./rel.js"     → user extension relative to dataDir
- *   "/abs/path.js" → absolute path
+ *   "name"         → built-in: <appDir>/frontend/js/extensions/<name>/main.js
+ *   "./rel/"       → user extension folder relative to dataDir
+ *   "/abs/path/"   → absolute path to extension folder
  *
  * ES module.
  */
 
 import fs from 'fs';
 import path from 'path';
-import { EXTENSION_LOAD_ORDER, EXTENSION_DEFAULT_PRIORITY } from './consts.js';
+import { APP_VERSION, EXTENSION_LOAD_ORDER, EXTENSION_DEFAULT_PRIORITY } from './consts.js';
 import { expandTilde } from './config.js';
 
 /**
- * Discover all built-in extension names by scanning the extensions directory.
- * Returns bare names (without .js suffix).
+ * Discover all built-in extension names by scanning the extensions directory
+ * for subdirectories that contain a config.json file.
+ * Returns bare names (folder names).
  */
 function discoverBuiltInExtensions(appDir) {
   const extDir = path.join(appDir, 'frontend', 'js', 'extensions');
   try {
-    return fs.readdirSync(extDir)
-      .filter(f => f.endsWith('.js'))
-      .map(f => f.replace(/\.js$/, ''));
+    return fs.readdirSync(extDir, { withFileTypes: true })
+      .filter(d => d.isDirectory() && fs.existsSync(path.join(extDir, d.name, 'config.json')))
+      .map(d => d.name);
   } catch {
     return [];
   }
@@ -50,21 +53,38 @@ function sortByLoadOrder(names) {
 }
 
 /**
- * Parse `export const dependencies` and `export const optionalDependencies`
- * from an extension source file. Returns { dependencies, optionalDependencies }.
+ * Read extension metadata from config.json.
+ * Returns { name, description, version, minCalendorioVersion, dependencies, optionalDependencies }.
  */
-function parseExtensionMeta(absPath) {
+function readExtensionConfig(configPath) {
   try {
-    const src = fs.readFileSync(absPath, 'utf-8');
-    const depsMatch = src.match(/export\s+const\s+dependencies\s*=\s*\[(.*?)\]/s);
-    const optMatch = src.match(/export\s+const\s+optionalDependencies\s*=\s*\[(.*?)\]/s);
+    const raw = fs.readFileSync(configPath, 'utf-8');
+    const config = JSON.parse(raw);
     return {
-      dependencies: depsMatch ? [...depsMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]) : [],
-      optionalDependencies: optMatch ? [...optMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]) : [],
+      name: config.name ?? '',
+      description: config.description ?? '',
+      version: config.version ?? '0.0.0',
+      minCalendorioVersion: config.minCalendorioVersion ?? null,
+      dependencies: Array.isArray(config.dependencies) ? config.dependencies : [],
+      optionalDependencies: Array.isArray(config.optionalDependencies) ? config.optionalDependencies : [],
     };
-  } catch {
-    return { dependencies: [], optionalDependencies: [] };
+  } catch (e) {
+    console.warn(`[extensions-loader] Failed to read ${configPath}: ${e.message}`);
+    return { name: '', description: '', version: '0.0.0', minCalendorioVersion: null, dependencies: [], optionalDependencies: [] };
   }
+}
+
+/**
+ * Compare two semver-like version strings (e.g. "0.5.0" >= "0.2.0").
+ * Returns true if `current` satisfies `required`.
+ */
+function versionSatisfies(current, required) {
+  const parse = v => (v || '0.0.0').split('.').map(Number);
+  const [cMaj, cMin = 0, cPat = 0] = parse(current);
+  const [rMaj, rMin = 0, rPat = 0] = parse(required);
+  if (cMaj !== rMaj) return cMaj > rMaj;
+  if (cMin !== rMin) return cMin > rMin;
+  return cPat >= rPat;
 }
 
 /**
@@ -90,12 +110,19 @@ function resolveFromRoots(roots, available, appDir) {
       console.warn(`[extensions-loader] Extension "${name}" not found — skipping`);
       return;
     }
+
+    // Version check
+    const configPath = path.join(extDir, name, 'config.json');
+    const config = readExtensionConfig(configPath);
+    if (config.minCalendorioVersion && !versionSatisfies(APP_VERSION, config.minCalendorioVersion)) {
+      console.warn(`[extensions-loader] Extension "${name}" requires Calendorio v${config.minCalendorioVersion} (current: v${APP_VERSION}) — skipping`);
+      return;
+    }
+
     toLoad.add(name);
-    const absPath = path.join(extDir, name + '.js');
-    const { dependencies: depList, optionalDependencies: optDepList } = parseExtensionMeta(absPath);
-    deps.set(name, depList);
-    optDeps.set(name, optDepList);
-    for (const dep of depList) {
+    deps.set(name, config.dependencies);
+    optDeps.set(name, config.optionalDependencies);
+    for (const dep of config.dependencies) {
       collect(dep);
     }
   }
@@ -157,7 +184,7 @@ export function resolveUserExtDir(dataDir) {
 /**
  * @param {string} dataDir
  * @param {string} appDir  — directory of the app root (where main.js lives)
- * @returns {Array<{entry: string, url: string}>}
+ * @returns {Array<{entry: string, url: string|null, cssUrl: string|null}>}
  */
 export function getExtensionUrls(dataDir, appDir) {
   let entries = [];
@@ -169,6 +196,8 @@ export function getExtensionUrls(dataDir, appDir) {
   } catch (e) {
     console.warn('Could not read extensions.json:', e.message);
   }
+
+  const extDir = path.join(appDir, 'frontend', 'js', 'extensions');
 
   // Build index of available built-in extensions
   const available = new Set(discoverBuiltInExtensions(appDir));
@@ -184,32 +213,52 @@ export function getExtensionUrls(dataDir, appDir) {
   // Discover user extensions from the user extensions directory
   const userDirExtras = discoverUserExtensions(resolveUserExtDir(dataDir));
 
-  // Append user extensions after built-ins
-  const final = [...sorted, ...userExtras, ...userDirExtras];
-
-  return final.map((entry) => {
-    let absPath;
-    if (entry.startsWith('./') || entry.startsWith('../')) {
-      absPath = path.resolve(dataDir, entry);
-    } else if (path.isAbsolute(entry)) {
-      absPath = entry;
-    } else {
-      absPath = path.join(appDir, 'frontend', 'js', 'extensions', entry + '.js');
-    }
-    const url = 'file://' + absPath.replace(/\\/g, '/');
-    return { entry, url };
+  // Build result: built-ins from folders, then user extensions
+  const result = sorted.map(name => {
+    const folder = path.join(extDir, name);
+    const mainPath = path.join(folder, 'main.js');
+    const cssPath = path.join(folder, 'style.css');
+    const hasMain = fs.existsSync(mainPath);
+    const hasCss = fs.existsSync(cssPath);
+    return {
+      entry: name,
+      url: hasMain ? 'file://' + mainPath.replace(/\\/g, '/') : null,
+      cssUrl: hasCss ? 'file://' + cssPath.replace(/\\/g, '/') : null,
+    };
   });
+
+  // Append user extensions
+  for (const extFolder of [...userExtras, ...userDirExtras]) {
+    let absFolder;
+    if (extFolder.startsWith('./') || extFolder.startsWith('../')) {
+      absFolder = path.resolve(dataDir, extFolder);
+    } else {
+      absFolder = extFolder;
+    }
+    const mainPath = path.join(absFolder, 'main.js');
+    const cssPath = path.join(absFolder, 'style.css');
+    const hasMain = fs.existsSync(mainPath);
+    const hasCss = fs.existsSync(cssPath);
+    result.push({
+      entry: path.basename(absFolder),
+      url: hasMain ? 'file://' + mainPath.replace(/\\/g, '/') : null,
+      cssUrl: hasCss ? 'file://' + cssPath.replace(/\\/g, '/') : null,
+    });
+  }
+
+  return result;
 }
 
 /**
- * Discover .js files in a resolved user extensions directory.
- * Returns absolute paths. Silently returns [] if directory doesn't exist.
+ * Discover extension folders in a resolved user extensions directory.
+ * Returns absolute paths to folders containing config.json.
+ * Silently returns [] if directory doesn't exist.
  */
 function discoverUserExtensions(absDir) {
   try {
-    return fs.readdirSync(absDir)
-      .filter(f => f.endsWith('.js'))
-      .map(f => path.join(absDir, f));
+    return fs.readdirSync(absDir, { withFileTypes: true })
+      .filter(d => d.isDirectory() && fs.existsSync(path.join(absDir, d.name, 'config.json')))
+      .map(d => path.join(absDir, d.name));
   } catch {
     return [];
   }

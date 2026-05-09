@@ -1,0 +1,8 @@
+.shift-indicator {
+  cursor: pointer;
+  text-transform: none;
+}
+.shift-indicator:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}

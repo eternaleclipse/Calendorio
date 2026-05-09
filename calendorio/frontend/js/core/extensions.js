@@ -107,59 +107,33 @@ let reloadFn = null;
 const CSS_LOAD_TIMEOUT_MS = 5000;
 
 /**
- * Inject CSS from an extension module before activate() runs.
- * Handles two exports:
- *   css_code  — string of CSS injected as a <style> tag (synchronous)
- *   css_files — array of relative CSS paths loaded as <link> tags (async, waited on)
+ * Inject extension CSS from a cssUrl provided by the loader.
+ * Loads the stylesheet as a <link> tag and waits for it.
  *
- * @param {object} mod - imported extension module
  * @param {string} entry - extension entry name (used for data-extension attribute)
- * @param {string} url - URL the extension JS was imported from (base for relative resolution)
+ * @param {string} cssUrl - resolved URL to the extension's style.css
  */
-async function injectExtensionCSS(mod, entry, url) {
-  // css_code — inject inline <style>
-  if (typeof mod.css_code === 'string' && mod.css_code.length > 0) {
-    const style = document.createElement('style');
-    style.dataset.extension = entry;
-    style.textContent = mod.css_code;
-    document.head.appendChild(style);
-  }
+async function injectExtensionCSS(entry, cssUrl) {
+  if (!cssUrl) return;
 
-  // css_files — inject <link> stylesheet(s), wait for load
-  if (Array.isArray(mod.css_files) && mod.css_files.length > 0) {
-    const linkPromises = mod.css_files.map(cssPath => {
-      if (typeof cssPath !== 'string') {
-        log.warn(`Extension "${entry}": css_files entry is not a string — skipping`);
-        return Promise.resolve();
-      }
-      if (cssPath.startsWith('/') || cssPath.startsWith('http://') || cssPath.startsWith('https://') || cssPath.startsWith('//')) {
-        log.warn(`Extension "${entry}": css_files path "${cssPath}" must be relative — skipping`);
-        return Promise.resolve();
-      }
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = cssUrl;
+  link.dataset.extension = entry;
+  document.head.appendChild(link);
 
-      const resolved = new URL(cssPath, url).href;
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = resolved;
-      link.dataset.extension = entry;
-      document.head.appendChild(link);
-
-      return new Promise(resolve => {
-        const timeout = setTimeout(() => {
-          log.warn(`Extension "${entry}": CSS file "${cssPath}" timed out after ${CSS_LOAD_TIMEOUT_MS}ms`);
-          resolve();
-        }, CSS_LOAD_TIMEOUT_MS);
-        link.addEventListener('load', () => { clearTimeout(timeout); resolve(); });
-        link.addEventListener('error', () => {
-          clearTimeout(timeout);
-          log.warn(`Extension "${entry}": failed to load CSS file "${cssPath}"`);
-          resolve();
-        });
-      });
+  await new Promise(resolve => {
+    const timeout = setTimeout(() => {
+      log.warn(`Extension "${entry}": CSS timed out after ${CSS_LOAD_TIMEOUT_MS}ms`);
+      resolve();
+    }, CSS_LOAD_TIMEOUT_MS);
+    link.addEventListener('load', () => { clearTimeout(timeout); resolve(); });
+    link.addEventListener('error', () => {
+      clearTimeout(timeout);
+      log.warn(`Extension "${entry}": failed to load CSS`);
+      resolve();
     });
-
-    await Promise.allSettled(linkPromises);
-  }
+  });
 }
 
 export function setReloadFunction(fn) {
@@ -414,12 +388,14 @@ export async function loadAllExtensions() {
   const failed = [];
   const totalT0 = performance.now();
 
-  for (const { entry, url } of extUrls) {
+  for (const { entry, url, cssUrl } of extUrls) {
     const t0 = performance.now();
     try {
-      const mod = await import(url);
-      await injectExtensionCSS(mod, entry, url);
-      loadExtension(mod, entry);
+      await injectExtensionCSS(entry, cssUrl);
+      if (url) {
+        const mod = await import(url);
+        loadExtension(mod, entry);
+      }
       log.debug(`loaded "${entry}" in ${(performance.now() - t0).toFixed(1)}ms`);
       loaded.push(entry);
     } catch (e) {

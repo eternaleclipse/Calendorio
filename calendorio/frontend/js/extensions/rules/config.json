@@ -1,0 +1,8 @@
+{
+  "name": "Rules",
+  "description": "Automation rules that set event properties based on conditions when events are created",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

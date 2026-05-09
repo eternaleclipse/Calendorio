@@ -1,0 +1,8 @@
+{
+  "name": "Search Panel",
+  "description": "Sidebar search panel with fuzzy, regex, and scoped event search",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

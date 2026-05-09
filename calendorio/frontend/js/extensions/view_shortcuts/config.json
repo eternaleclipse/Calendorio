@@ -1,0 +1,6 @@
+{
+  "name": "View Shortcuts",
+  "description": "Keyboard shortcuts for switching views (day/nday/week/month), scrolling the calendar, and zooming the time grid",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0"
+}

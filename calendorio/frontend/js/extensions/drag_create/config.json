@@ -1,0 +1,8 @@
+{
+  "name": "Drag Create",
+  "description": "Click-and-drag on empty space in a day column to create a new event with live preview",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

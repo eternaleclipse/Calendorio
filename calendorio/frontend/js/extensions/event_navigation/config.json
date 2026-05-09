@@ -1,0 +1,6 @@
+{
+  "name": "Event Navigation",
+  "description": "Keyboard shortcuts for navigating between events: next/prev event, next/prev in same day, deselect, and multi-selection",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0"
+}

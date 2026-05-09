@@ -1,0 +1,8 @@
+{
+  "name": "Navigation",
+  "description": "Keyboard shortcuts for navigating between days, weeks, and months",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

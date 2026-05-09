@@ -1,0 +1,6 @@
+{
+  "name": "Event Operations",
+  "description": "Keyboard shortcuts for event CRUD: create, edit, delete, duplicate, copy-to-date, move-to-date, group, ungroup, and mass edit",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0"
+}

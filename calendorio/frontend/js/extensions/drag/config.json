@@ -1,0 +1,8 @@
+{
+  "name": "Drag",
+  "description": "Mouse drag interaction for events: move, resize-start, and resize-end with cross-day support",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

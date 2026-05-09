@@ -1,0 +1,6 @@
+{
+  "name": "Event Toggles",
+  "description": "Keyboard shortcuts to toggle event properties like break and all-day, including inside the edit dialog",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0"
+}

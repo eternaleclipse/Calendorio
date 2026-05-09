@@ -1,0 +1,7 @@
+{
+  "name": "Recurring Event Split",
+  "description": "Context menu options to split or delete individual occurrences of recurring events",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": ["context_menu", "undo"]
+}

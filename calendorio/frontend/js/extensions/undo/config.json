@@ -1,0 +1,8 @@
+{
+  "name": "Undo / Redo",
+  "description": "Hard undo/redo for data mutations and soft undo for navigation, with header buttons and age prompts",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

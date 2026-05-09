@@ -1,0 +1,8 @@
+{
+  "name": "Trash",
+  "description": "Soft-deleted events and calendars with restore and purge functionality",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": ["undo"],
+  "optionalDependencies": []
+}

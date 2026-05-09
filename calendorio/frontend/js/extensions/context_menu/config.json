@@ -1,0 +1,8 @@
+{
+  "name": "Context Menu",
+  "description": "Right-click menus for events, day headers, week rows, and time slots",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

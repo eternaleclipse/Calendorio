@@ -1,0 +1,8 @@
+{
+  "name": "Storage Area",
+  "description": "A persistent parking lot for events with tabbed storage panels",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": ["undo"],
+  "optionalDependencies": ["search_panel"]
+}

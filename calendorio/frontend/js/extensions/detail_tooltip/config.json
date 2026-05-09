@@ -1,0 +1,8 @@
+{
+  "name": "Detail Tooltip",
+  "description": "Shows title and time tooltip on compact or micro event selection",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

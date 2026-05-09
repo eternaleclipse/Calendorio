@@ -1,0 +1,7 @@
+{
+  "name": "View Switcher",
+  "description": "Fuzzy-searchable palette for switching between default and saved custom views, with save and delete support",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": ["command_palette"]
+}

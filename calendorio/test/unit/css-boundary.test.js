@@ -124,10 +124,10 @@ describe('CSS boundary: core CSS should not contain extension-only classes', () 
       const inExt = jsReferencesClass(extJsAll, cls);
 
       if (!inCore && inExt) {
-        it(`${relPath}: class ".${cls}" is only used by extensions — move to css_code/css_files`, () => {
+        it(`${relPath}: class ".${cls}" is only used by extensions — move to extension style.css`, () => {
           expect.unreachable(
             `CSS class ".${cls}" in ${relPath} is not referenced by any core JS file, ` +
-            `only by extension(s). Move it to the extension's css_code export or a css_files stylesheet.`
+            `only by extension(s). Move it to the extension's style.css.`
           );
         });
       }

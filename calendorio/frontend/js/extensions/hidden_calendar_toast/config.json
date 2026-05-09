@@ -1,0 +1,6 @@
+{
+  "name": "Hidden Calendar Toast",
+  "description": "Shows a toast notification when events are created on hidden calendars, with batching support for bulk operations",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0"
+}

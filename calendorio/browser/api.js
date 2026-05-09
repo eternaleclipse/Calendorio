@@ -32,30 +32,35 @@ export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appD
 
   /**
    * Transform file:// extension URLs into HTTP-servable paths.
-   * Built-in extensions under frontend/js/extensions/ -> /js/extensions/name.js
+   * Built-in extensions under frontend/ -> /js/extensions/name/main.js
    * User extensions -> /api/user-ext/<encoded-path>
    */
   function transformExtensionUrls(extUrls) {
     const frontendDir = path.join(appDir, 'frontend');
     const userExtDir = resolveUserExtDir(dataDir);
-    return extUrls.map(({ entry, url }) => {
+
+    function transformFileUrl(fileUrl) {
+      if (!fileUrl) return null;
       let absPath;
       try {
-        absPath = fileURLToPath(url);
+        absPath = fileURLToPath(fileUrl);
       } catch {
-        absPath = url;
+        absPath = fileUrl;
       }
 
-      // Built-in: under frontend/ directory -> relative web path
       if (absPath.startsWith(frontendDir)) {
-        const rel = absPath.slice(frontendDir.length).replace(/\\/g, '/');
-        return { entry, url: rel };
+        return absPath.slice(frontendDir.length).replace(/\\/g, '/');
       }
 
-      // User extension: encode as path relative to user extensions directory
       const relToExt = path.relative(userExtDir, absPath).replace(/\\/g, '/');
-      return { entry, url: `/api/user-ext/${encodeURIComponent(relToExt)}` };
-    });
+      return `/api/user-ext/${encodeURIComponent(relToExt)}`;
+    }
+
+    return extUrls.map(({ entry, url, cssUrl }) => ({
+      entry,
+      url: transformFileUrl(url),
+      cssUrl: transformFileUrl(cssUrl),
+    }));
   }
 
   return async function handleAPI(req, res, url) {

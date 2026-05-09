@@ -1,0 +1,8 @@
+{
+  "name": "Event Modifiers",
+  "description": "Visual event modifiers: uncertain (wobbly edges) and background (transparent) styles with toggle shortcuts",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": [],
+  "optionalDependencies": []
+}

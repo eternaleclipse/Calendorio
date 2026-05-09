@@ -1,0 +1,6 @@
+{
+  "name": "UI Shortcuts",
+  "description": "Keyboard shortcuts for UI operations: toggle sidebar, open settings/shortcuts dialogs, refresh view, and calendar list management",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0"
+}

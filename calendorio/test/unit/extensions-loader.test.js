@@ -5,9 +5,8 @@ import os from 'os';
 import { getExtensionUrls, resolveUserExtDir } from '../../utils/extensions-loader.js';
 
 /**
- * Tests for the extension dependency resolver and URL builder.
- * Uses temp directories with stub extension files to exercise the loader
- * without depending on the real extension set.
+ * Tests for the folder-based extension dependency resolver and URL builder.
+ * Uses temp directories with stub extension folders to exercise the loader.
  */
 
 let tmpDir;
@@ -15,17 +14,22 @@ let appDir;
 let dataDir;
 let extDir;
 
-function stubExtension(name, { dependencies = null, optionalDependencies = null } = {}) {
-  let src = 'export function activate() {}\n';
-  if (optionalDependencies) {
-    const optDepList = optionalDependencies.map(d => `'${d}'`).join(', ');
-    src = `export const optionalDependencies = [${optDepList}];\n` + src;
+function stubExtension(name, { dependencies = null, optionalDependencies = null, hasMain = true, hasCss = false, minCalendorioVersion = null } = {}) {
+  const folder = path.join(extDir, name);
+  fs.mkdirSync(folder, { recursive: true });
+
+  const config = { name };
+  if (dependencies) config.dependencies = dependencies;
+  if (optionalDependencies) config.optionalDependencies = optionalDependencies;
+  if (minCalendorioVersion) config.minCalendorioVersion = minCalendorioVersion;
+  fs.writeFileSync(path.join(folder, 'config.json'), JSON.stringify(config, null, 2));
+
+  if (hasMain) {
+    fs.writeFileSync(path.join(folder, 'main.js'), 'export function activate() {}\n');
   }
-  if (dependencies) {
-    const depList = dependencies.map(d => `'${d}'`).join(', ');
-    src = `export const dependencies = [${depList}];\n` + src;
+  if (hasCss) {
+    fs.writeFileSync(path.join(folder, 'style.css'), '.test { color: red; }\n');
   }
-  fs.writeFileSync(path.join(extDir, name + '.js'), src);
 }
 
 function writeExtensionsJson(entries) {
@@ -56,7 +60,7 @@ describe('getExtensionUrls', () => {
     const result = getExtensionUrls(dataDir, appDir);
     expect(result).toHaveLength(1);
     expect(result[0].entry).toBe('alpha');
-    expect(result[0].url).toContain('alpha.js');
+    expect(result[0].url).toContain('alpha/main.js');
   });
 
   it('resolves transitive dependencies in topological order', () => {
@@ -117,7 +121,6 @@ describe('getExtensionUrls', () => {
   });
 
   it('loads extensions in priority order for ties', () => {
-    // Extensions with no explicit priority sort alphabetically
     stubExtension('beta');
     stubExtension('alpha');
     stubExtension('gamma');
@@ -126,7 +129,6 @@ describe('getExtensionUrls', () => {
 
     const result = getExtensionUrls(dataDir, appDir);
     const entries = result.map(r => r.entry);
-    // alpha, beta, gamma are all at default priority, sorted alphabetically
     const alphaBetaGamma = entries.filter(e => e !== 'root');
     expect(alphaBetaGamma).toEqual(['alpha', 'beta', 'gamma']);
   });
@@ -136,18 +138,17 @@ describe('getExtensionUrls', () => {
     stubExtension('b', { dependencies: ['a'] });
     writeExtensionsJson(['a']);
 
-    // Should not throw — falls back to priority order
     const result = getExtensionUrls(dataDir, appDir);
     expect(result.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('returns file:// URLs', () => {
+  it('returns file:// URLs pointing to main.js', () => {
     stubExtension('ext');
     writeExtensionsJson(['ext']);
 
     const result = getExtensionUrls(dataDir, appDir);
     expect(result[0].url).toMatch(/^file:\/\//);
-    expect(result[0].url).toContain('ext.js');
+    expect(result[0].url).toContain('ext/main.js');
   });
 
   it('discovers user extensions from user ext directory', () => {
@@ -155,18 +156,19 @@ describe('getExtensionUrls', () => {
     writeExtensionsJson(['builtin']);
 
     const userExtDir = path.join(tmpDir, 'user-extensions');
-    fs.mkdirSync(userExtDir, { recursive: true });
-    fs.writeFileSync(path.join(userExtDir, 'custom.js'), 'export function activate() {}');
+    const customDir = path.join(userExtDir, 'custom');
+    fs.mkdirSync(customDir, { recursive: true });
+    fs.writeFileSync(path.join(customDir, 'config.json'), JSON.stringify({ name: 'Custom' }));
+    fs.writeFileSync(path.join(customDir, 'main.js'), 'export function activate() {}');
 
-    // Write settings.json with user_extensions_dir pointing to our temp dir
     fs.writeFileSync(
       path.join(dataDir, 'settings.json'),
       JSON.stringify({ user_extensions_dir: userExtDir }),
     );
 
     const result = getExtensionUrls(dataDir, appDir);
-    const urls = result.map(r => r.url);
-    expect(urls.some(u => u.includes('custom.js'))).toBe(true);
+    const entries = result.map(r => r.entry);
+    expect(entries).toContain('custom');
   });
 
   it('resolveUserExtDir returns configured directory', () => {
@@ -179,7 +181,6 @@ describe('getExtensionUrls', () => {
   });
 
   it('resolveUserExtDir falls back to sibling extensions dir', () => {
-    // No settings.json → default to <dataDir>/../extensions
     expect(resolveUserExtDir(dataDir)).toBe(path.join(path.dirname(dataDir), 'extensions'));
   });
 
@@ -234,8 +235,42 @@ describe('getExtensionUrls', () => {
 
     const result = getExtensionUrls(dataDir, appDir);
     const entries = result.map(r => r.entry);
-    expect(entries).toContain('hard_dep'); // auto-added by hard dep
+    expect(entries).toContain('hard_dep');
     expect(entries.indexOf('hard_dep')).toBeLessThan(entries.indexOf('main_ext'));
     expect(entries.indexOf('opt_dep')).toBeLessThan(entries.indexOf('main_ext'));
+  });
+
+  it('extension without main.js returns null url', () => {
+    stubExtension('meta', { hasMain: false, dependencies: ['leaf'] });
+    stubExtension('leaf');
+    writeExtensionsJson(['meta']);
+
+    const result = getExtensionUrls(dataDir, appDir);
+    const meta = result.find(r => r.entry === 'meta');
+    expect(meta.url).toBeNull();
+    expect(result.find(r => r.entry === 'leaf').url).toContain('leaf/main.js');
+  });
+
+  it('returns cssUrl when style.css exists', () => {
+    stubExtension('styled', { hasCss: true });
+    stubExtension('plain');
+    writeExtensionsJson(['styled', 'plain']);
+
+    const result = getExtensionUrls(dataDir, appDir);
+    const styled = result.find(r => r.entry === 'styled');
+    const plain = result.find(r => r.entry === 'plain');
+    expect(styled.cssUrl).toContain('styled/style.css');
+    expect(plain.cssUrl).toBeNull();
+  });
+
+  it('skips extension with unsatisfied minCalendorioVersion', () => {
+    stubExtension('future', { minCalendorioVersion: '99.0.0' });
+    stubExtension('current', { minCalendorioVersion: '0.1.0' });
+    writeExtensionsJson(['future', 'current']);
+
+    const result = getExtensionUrls(dataDir, appDir);
+    const entries = result.map(r => r.entry);
+    expect(entries).not.toContain('future');
+    expect(entries).toContain('current');
   });
 });

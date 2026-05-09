@@ -1,0 +1,12 @@
+.undo-btn,
+.redo-btn {
+  font-size: 16px;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+
+.undo-btn:hover,
+.redo-btn:hover { opacity: 1; }
+
+.undo-btn:disabled,
+.redo-btn:disabled { opacity: 0.25; cursor: not-allowed; }

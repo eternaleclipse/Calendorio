@@ -1,0 +1,6 @@
+{
+  "name": "Quick Edit",
+  "description": "Keyboard shortcuts for moving, extending, and shrinking events by configurable or fixed time steps",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0"
+}

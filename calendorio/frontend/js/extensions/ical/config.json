@@ -1,0 +1,8 @@
+{
+  "name": "iCal Import/Export",
+  "description": "Import and export events in iCalendar (.ics) format",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": ["context_menu", "undo"],
+  "optionalDependencies": ["search_panel"]
+}

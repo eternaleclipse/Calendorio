@@ -298,7 +298,55 @@ function parseVEvent({ tokens, alarms }) {
   return result;
 }
 
-// ── Main entry point ─────────────────────────────────────────────────────────
+// ── Parsed VEVENT → Calendorio event ────────────────────────────────────────
+
+function toLocalISO(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${d}T${hh}:${mm}`;
+}
+
+function toCalendorioEvent(parsed, { createEvent, DEFINED_BY }) {
+  if (!parsed.dtstart) return null;
+
+  const dt = parseDTValue(parsed.dtstart.value, parsed.dtstart.params);
+  const event = createEvent({
+    title: parsed.summary || '',
+    description: parsed.description || '',
+    all_day: dt.allDay,
+    start: dt.isoString,
+    location: parsed.location || null,
+    web_link: parsed.url || null,
+  });
+
+  if (parsed.dtend) {
+    const endDt = parseDTValue(parsed.dtend.value, parsed.dtend.params);
+    event.end = endDt.isoString;
+    event.duration_minutes = Math.round((new Date(event.end) - new Date(event.start)) / 60000);
+    event.defined_by = DEFINED_BY.START_END;
+  } else if (parsed.duration) {
+    event.duration_minutes = parseDuration(parsed.duration);
+    event.end = toLocalISO(new Date(new Date(event.start).getTime() + event.duration_minutes * 60000));
+  } else {
+    event.duration_minutes = dt.allDay ? 1440 : 60;
+    event.end = toLocalISO(new Date(new Date(event.start).getTime() + event.duration_minutes * 60000));
+  }
+
+  if (parsed.rrule) {
+    event.recurrence = parseRRule(parsed.rrule);
+    if (parsed.exdates.length) event.recurrence.exceptions = parsed.exdates;
+  }
+  if (parsed.valarms.length > 0) {
+    event.reminders = parsed.valarms.map(a => parseTrigger(a.trigger));
+  }
+
+  return event;
+}
+
+// ── Main entry points ────────────────────────────────────────────────────────
 
 /**
  * Parse an .ics string into an array of parsed VEVENT objects.
@@ -310,4 +358,16 @@ export function parseICS(icsText) {
   const tokens = tokenize(icsText);
   const rawEvents = extractVEvents(tokens);
   return rawEvents.map(parseVEvent);
+}
+
+/**
+ * Parse an .ics string directly into Calendorio event objects.
+ *
+ * @param {string} icsText - raw .ics file content
+ * @param {{ createEvent: Function, DEFINED_BY: Object }} eventFactory - event factory and constants
+ * @returns {Array<Object>} Calendorio events (skips entries without DTSTART)
+ */
+export function icsToEvents(icsText, eventFactory) {
+  const parsed = parseICS(icsText);
+  return parsed.map(p => toCalendorioEvent(p, eventFactory)).filter(Boolean);
 }

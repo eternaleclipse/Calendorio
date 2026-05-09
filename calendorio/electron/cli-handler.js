@@ -14,7 +14,7 @@ import { findConfigPath, loadConfig, resolveDataDir } from '../utils/config.js';
 import { getSeedFiles, APP_VERSION, createEvent, DEFINED_BY } from '../utils/consts.js';
 import { readFile } from '../utils/file-ops.js';
 import { getExtensionUrls } from '../utils/extensions-loader.js';
-import { parseICS, parseRRule, parseDuration, parseTrigger, parseDTValue } from '../frontend/js/extensions/ical_parser.js';
+import { icsToEvents } from '../frontend/js/extensions/ical_parser.js';
 import { generateICS } from '../frontend/js/extensions/ical_generator.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
@@ -72,15 +72,6 @@ function listExtensions() {
 
 // ── iCal import/export ───────────────────────────────────────────────────────
 
-function toLocalISO(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  return `${y}-${m}-${d}T${hh}:${mm}`;
-}
-
 function importICS() {
   const idx = process.argv.indexOf('--import');
   const filePath = process.argv[idx + 1];
@@ -96,49 +87,12 @@ function importICS() {
   const data = raw ? JSON.parse(raw) : { events: [], version: 1 };
 
   const icsText = fs.readFileSync(resolved, 'utf-8');
-  const parsed = parseICS(icsText);
-  let count = 0;
-
-  for (const p of parsed) {
-    if (!p.dtstart) continue;
-    const dt = parseDTValue(p.dtstart.value, p.dtstart.params);
-    const event = createEvent({
-      title: p.summary || '',
-      description: p.description || '',
-      all_day: dt.allDay,
-      start: dt.isoString,
-      location: p.location || null,
-      web_link: p.url || null,
-    });
-
-    if (p.dtend) {
-      const endDt = parseDTValue(p.dtend.value, p.dtend.params);
-      event.end = endDt.isoString;
-      event.duration_minutes = Math.round((new Date(event.end) - new Date(event.start)) / 60000);
-      event.defined_by = DEFINED_BY.START_END;
-    } else if (p.duration) {
-      event.duration_minutes = parseDuration(p.duration);
-      event.end = toLocalISO(new Date(new Date(event.start).getTime() + event.duration_minutes * 60000));
-    } else {
-      event.duration_minutes = dt.allDay ? 1440 : 60;
-      event.end = toLocalISO(new Date(new Date(event.start).getTime() + event.duration_minutes * 60000));
-    }
-
-    if (p.rrule) {
-      event.recurrence = parseRRule(p.rrule);
-      if (p.exdates.length) event.recurrence.exceptions = p.exdates;
-    }
-    if (p.valarms.length > 0) {
-      event.reminders = p.valarms.map(a => parseTrigger(a.trigger));
-    }
-
-    data.events.push(event);
-    count++;
-  }
+  const events = icsToEvents(icsText, { createEvent, DEFINED_BY });
+  data.events.push(...events);
 
   const fullPath = path.join(dataDir, eventsPath);
   fs.writeFileSync(fullPath, JSON.stringify(data, null, 2), 'utf-8');
-  console.log(`Imported ${count} event(s) from ${filePath}`);
+  console.log(`Imported ${events.length} event(s) from ${filePath}`);
 }
 
 function exportICS() {
@@ -149,7 +103,9 @@ function exportICS() {
   const config = loadConfig();
   const dataDir = resolveDataDir(config);
   const raw = readFile(dataDir, 'events.json');
-  const data = raw ? JSON.parse(raw) : { events: [] };
+  if (!raw) { console.error(`Cannot read ${path.join(dataDir, 'events.json')}`); process.exit(1); }
+  let data;
+  try { data = JSON.parse(raw); } catch (e) { console.error(`events.json is not valid JSON: ${e.message}`); process.exit(1); }
 
   const icsText = generateICS(data.events);
   fs.writeFileSync(path.resolve(filePath), icsText, 'utf-8');

@@ -136,8 +136,14 @@ export function activate(calendar) {
 
   // ── Dynamic scope registration from extensions ──
 
-  calendar.on('search:registerScope', ({ key, label, hoverText, defaultOn }) => {
+  calendar.on('search:registerScope', ({ key, label, hoverText, defaultOn, shortcuts }) => {
     panel.addScope?.(key, label, defaultOn ?? false, hoverText);
+    calendar.registerAction(`search.scope-${key}`, {
+      name: `Toggle ${label.replace(/\[|\]/g, '')} search scope`, category: 'Search',
+      zone: ['sidebar/searchPanel'],
+      defaults: shortcuts ?? [],
+      handler: () => panel.toggleScope(key),
+    });
   });
 
   // ── Date range shortcuts ──

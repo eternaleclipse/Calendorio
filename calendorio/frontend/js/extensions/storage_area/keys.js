@@ -441,20 +441,6 @@ export function registerStorageActions(calendar, ops, ui) {
 		},
 	});
 
-	calendar.registerAction('search.scope-storage', {
-		name: 'Toggle Storage search scope',
-		category: 'Search',
-		zone: ['sidebar/searchPanel'],
-		defaults: ['Alt+o'],
-		handler: () => {
-			const scopeCheckbox = document.querySelector('#scope-storage');
-			if (scopeCheckbox) {
-				scopeCheckbox.checked = !scopeCheckbox.checked;
-				scopeCheckbox.dispatchEvent(new Event('change'));
-			}
-		},
-	});
-
 	// ── Extend core actions into storageArea zone ────────────────────────
 	// Core extensions register their actions with zone: ['mainView']. The storage
 	// extension adds 'storageArea' so they fire here too — without core depending

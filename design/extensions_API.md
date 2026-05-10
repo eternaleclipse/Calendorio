@@ -141,7 +141,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | Event | Payload | Purpose |
 |---|---|---|
 | `drag:drop` | `{ eventId, event, mode, snappedDelta, dayDelta, targetColumn, originColumn, handled }` | Emitted before a drag operation is applied. Set `handled = true` to intercept (e.g., storage area cross-panel drops). |
-| `search:registerScope` | `{ key, label, hoverText, defaultOn }` | Register a dynamic search scope checkbox from an extension. |
+| `search:registerScope` | `{ key, label, hoverText, defaultOn, shortcuts }` | Register a dynamic search scope checkbox and its toggle shortcut from an extension. |
 
 Extensions can also emit their own events — use a namespaced prefix (`myExt:eventName`) to avoid collisions.
 

@@ -142,3 +142,8 @@
 .prompt-tab-item.focused {
   background: var(--color-surface-hover);
 }
+
+.prompt-tab-new {
+  color: var(--color-text-muted);
+  font-style: italic;
+}

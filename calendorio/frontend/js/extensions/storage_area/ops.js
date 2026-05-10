@@ -40,6 +40,14 @@ export function createStorageOps(calendar) {
 		return allEvents.filter(ev => ev.start && ev.start.slice(0, 10) === ymd && !ev.extra_data?.storage);
 	}
 
+	async function copyToStorage(eventId, tabId) {
+		const event = (calendar.getState('events') || []).find(e => e.id === eventId);
+		if (!event || event.extra_data?.storage) return;
+		const prepared = stripMeta(event);
+		prepared.extra_data = { ...(prepared.extra_data || {}), storage: true, storage_day: tabId };
+		await calendar.addEvent(prepared);
+	}
+
 	async function moveToStorage(eventId, tabId) {
 		const event = (calendar.getState('events') || []).find(e => e.id === eventId);
 		if (!event || event.extra_data?.storage) return;
@@ -381,10 +389,99 @@ export function createStorageOps(calendar) {
 		await calendar.reloadData();
 	}
 
+	async function copyDayToTab(day, tabId) {
+		const allEvents = calendar.getState('events') || [];
+		const srcEvents = eventsForDay(allEvents, day);
+		if (srcEvents.length === 0) {
+			calendar.showToast('No events to copy', { type: 'info', duration: 2000 });
+			return;
+		}
+		const destEvents = getStorageEvents(tabId);
+		const destTitles = new Set(destEvents.map(e => e.title));
+		const label = toDateISO(day);
+		let rememberedAction = null;
+
+		calendar.beginUndoGroup(`Copy day ${label} to storage (${srcEvents.length} event(s))`);
+		try {
+			for (const ev of srcEvents) {
+				const prepared = stripMeta(ev);
+				prepared.extra_data = { ...(prepared.extra_data || {}), storage: true, storage_day: tabId };
+
+				if (destTitles.has(ev.title)) {
+					let action;
+					if (rememberedAction) {
+						action = rememberedAction;
+					} else {
+						const res = await promptConflict(ev.title, 'target tab');
+						if (res.remember) rememberedAction = res.action;
+						action = res.action;
+					}
+					if (action === 'old') continue;
+					if (action === 'new') {
+						for (const existing of destEvents.filter(e => e.title === ev.title)) {
+							await calendar.deleteEvent(existing.id);
+						}
+					}
+				}
+
+				await calendar.addEvent(prepared);
+			}
+		} finally {
+			calendar.endUndoGroup();
+		}
+		await calendar.reloadData();
+		calendar.showToast(`Copied ${srcEvents.length} event(s) to storage`, { duration: 2500 });
+	}
+
+	async function moveDayToTab(day, tabId) {
+		const allEvents = calendar.getState('events') || [];
+		const srcEvents = eventsForDay(allEvents, day);
+		if (srcEvents.length === 0) {
+			calendar.showToast('No events to move', { type: 'info', duration: 2000 });
+			return;
+		}
+		const destEvents = getStorageEvents(tabId);
+		const destTitles = new Set(destEvents.map(e => e.title));
+		const label = toDateISO(day);
+		let rememberedAction = null;
+
+		calendar.beginUndoGroup(`Move day ${label} to storage (${srcEvents.length} event(s))`);
+		try {
+			for (const ev of srcEvents) {
+				if (destTitles.has(ev.title)) {
+					let action;
+					if (rememberedAction) {
+						action = rememberedAction;
+					} else {
+						const res = await promptConflict(ev.title, 'target tab');
+						if (res.remember) rememberedAction = res.action;
+						action = res.action;
+					}
+					if (action === 'old') continue;
+					if (action === 'new') {
+						for (const existing of destEvents.filter(e => e.title === ev.title)) {
+							await calendar.deleteEvent(existing.id);
+						}
+					}
+				}
+
+				const existing = ev.extra_data ?? {};
+				await calendar.updateEvent(ev.id, {
+					extra_data: { ...existing, storage: true, storage_day: tabId },
+				});
+			}
+		} finally {
+			calendar.endUndoGroup();
+		}
+		await calendar.reloadData();
+		calendar.showToast(`Moved ${srcEvents.length} event(s) to storage`, { duration: 2500 });
+	}
+
 	return {
 		getStorageEvents,
 		getStorageEventsSorted,
 		stripStorageFlags,
+		copyToStorage,
 		moveToStorage,
 		moveToStorageAtTime,
 		restoreFromStorage,
@@ -396,6 +493,8 @@ export function createStorageOps(calendar) {
 		moveStorageToTab,
 		copyEventToTab,
 		moveEventToTab,
+		copyDayToTab,
+		moveDayToTab,
 		makeEventsProvider,
 	};
 }

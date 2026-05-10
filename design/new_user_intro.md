@@ -390,8 +390,11 @@ A persistent "parking lot" — a day-column on the right side that is not bound 
   - Copy/Move to selected day (the day currently viewed in the main calendar)
   - Copy/Move to day after selected
   - Copy/Move to Another Date (opens date picker)
-  - Copy/Move to Tab (opens tab picker — only shown when 2+ tabs exist)
+  - Copy/Move to Tab (opens tab picker with "New tab" option — only shown when 2+ tabs exist)
 - Right-click a storage event for single-event "Copy to Tab" / "Move to Tab" submenus (lists other tabs directly).
+- Right-click a main-view event for "Copy to Storage" / "Move to Storage" submenus (lists storage tabs).
+- Right-click a day header for "Copy day to Storage" / "Move day to Storage" submenus.
+- The tab picker always includes a "+ New tab" option to create a tab on the fly.
 - Conflict checking applies when the target already has events with the same title.
 
 ### Compact Event Display

@@ -90,22 +90,48 @@ export function activate(calendar) {
 		}
 	});
 
-	// ── Event context menu: copy/move to tab ─────────────────────────────
+	// ── Context menu: copy/move to storage tab ───────────────────────────
 
-	calendar.on('contextMenu:opening', ({ context, event, items }) => {
-		if (context !== 'event' || !event?.extra_data?.storage) return;
-		const allTabs = ui.tabs();
-		if (allTabs.length < 2) return;
-		const otherTabs = allTabs.filter(t => t.id !== event.extra_data.storage_day);
-		if (otherTabs.length === 0) return;
-		items.push({
-			label: 'Copy to Tab\u2026', children: otherTabs
-				.map(t => ({ label: t.name, action: () => ops.copyEventToTab(event.id, t.id) })),
-		});
-		items.push({
-			label: 'Move to Tab\u2026', children: otherTabs
-				.map(t => ({ label: t.name, action: () => ops.moveEventToTab(event.id, t.id) })),
-		});
+	calendar.on('contextMenu:opening', ({ context, event, day, items }) => {
+		if (context === 'event') {
+			if (event?.extra_data?.storage) {
+				// Storage event → copy/move to another storage tab
+				const allTabs = ui.tabs();
+				if (allTabs.length < 2) return;
+				const otherTabs = allTabs.filter(t => t.id !== event.extra_data.storage_day);
+				if (otherTabs.length === 0) return;
+				items.push({
+					label: 'Copy to Tab\u2026', children: otherTabs
+						.map(t => ({ label: t.name, action: () => ops.copyEventToTab(event.id, t.id) })),
+				});
+				items.push({
+					label: 'Move to Tab\u2026', children: otherTabs
+						.map(t => ({ label: t.name, action: () => ops.moveEventToTab(event.id, t.id) })),
+				});
+			} else {
+				// Main-view event → copy/move to storage tab
+				const allTabs = ui.tabs();
+				const tabItems = allTabs
+					.map(t => ({ label: t.name, action: () => ops.copyToStorage(event.id, t.id) }));
+				items.push({ label: 'Copy to Storage\u2026', children: tabItems });
+				const moveItems = allTabs
+					.map(t => ({ label: t.name, action: () => ops.moveToStorage(event.id, t.id) }));
+				items.push({ label: 'Move to Storage\u2026', children: moveItems });
+			}
+		}
+
+		if (context === 'day' && day) {
+			// Day → copy/move all events to storage tab
+			const allTabs = ui.tabs();
+			items.push({
+				label: 'Copy day to Storage\u2026', children: allTabs
+					.map(t => ({ label: t.name, action: () => ops.copyDayToTab(day, t.id) })),
+			});
+			items.push({
+				label: 'Move day to Storage\u2026', children: allTabs
+					.map(t => ({ label: t.name, action: () => ops.moveDayToTab(day, t.id) })),
+			});
+		}
 	});
 
 	// ── Search integration ────────────────────────────────────────────────

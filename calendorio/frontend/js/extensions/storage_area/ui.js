@@ -291,22 +291,31 @@ export function createStorageUI(calendar, ops) {
 
 	function promptTab(title, excludeTabId) {
 		const available = tabs.filter(t => t.id !== excludeTabId);
-		if (available.length === 0) return Promise.resolve(null);
 
 		const d = makeDialog();
 		const h = document.createElement('h3');
 		h.textContent = title;
 
 		const list = el('div', { class: 'prompt-tab-list' });
+		const allChoices = [];
+
 		const items = available.map(t => {
 			const count = ops.getStorageEvents(t.id).length;
 			const item = el('button', {
 				class: 'prompt-tab-item',
 				textContent: `${t.name} (${count})`,
 			});
-			item.dataset.tabId = String(t.id);
+			allChoices.push({ type: 'existing', tabId: t.id });
 			return item;
 		});
+
+		const newTabItem = el('button', {
+			class: 'prompt-tab-item prompt-tab-new',
+			textContent: '+ New tab\u2026',
+		});
+		items.push(newTabItem);
+		allChoices.push({ type: 'new' });
+
 		for (const item of items) list.appendChild(item);
 
 		const row = el('div', { class: 'prompt-actions' });
@@ -318,25 +327,38 @@ export function createStorageUI(calendar, ops) {
 			let navList;
 			const finish = (v) => { navList?.destroy(); d.close(); resolve(v); };
 
+			async function handleSelect(idx) {
+				const choice = allChoices[idx];
+				if (!choice) return;
+				if (choice.type === 'existing') {
+					finish(choice.tabId);
+				} else {
+					navList?.destroy();
+					d.close();
+					const id = nextTabId();
+					const nameResult = await promptNewTabName();
+					if (!nameResult) { resolve(null); return; }
+					tabs.push({ id, name: nameResult });
+					await saveTabs();
+					renderTabBar();
+					resolve(id);
+				}
+			}
+
 			navList = createNavigableList({
 				scope: d.el,
 				focusClass: 'focused',
 				scrollIntoView: true,
 				wrap: calendar.getSettings('menu_wrap_navigation'),
-				onSelect(idx) {
-					const tab = available[idx];
-					if (tab) finish(tab.id);
-				},
+				onSelect: handleSelect,
 				onCancel: () => finish(null),
 			});
 			navList.setItems(items);
 			navList.setFocused(0);
 
-			for (const item of items) {
-				item.addEventListener('click', () => {
-					const tabId = parseInt(item.dataset.tabId);
-					finish(tabId);
-				});
+			for (let i = 0; i < items.length; i++) {
+				const idx = i;
+				items[i].addEventListener('click', () => handleSelect(idx));
 			}
 
 			cancel.addEventListener('click', () => finish(null));
@@ -346,6 +368,45 @@ export function createStorageUI(calendar, ops) {
 			d.el.appendChild(list);
 			d.el.appendChild(row);
 			d.open();
+		});
+	}
+
+	function promptNewTabName() {
+		const d = makeDialog();
+		const h = document.createElement('h3');
+		h.textContent = 'New storage tab';
+		const input = document.createElement('input');
+		input.type = 'text';
+		input.className = 'input prompt-input';
+		input.placeholder = 'Tab name';
+		const row = document.createElement('div');
+		row.className = 'prompt-actions';
+		const cancel = document.createElement('button');
+		cancel.textContent = 'Cancel';
+		cancel.className = 'btn';
+		const ok = document.createElement('button');
+		ok.textContent = 'Create';
+		ok.className = 'btn btn-primary';
+
+		return new Promise(resolve => {
+			const finish = (v) => { d.close(); resolve(v); };
+			cancel.addEventListener('click', () => finish(null));
+			ok.addEventListener('click', () => {
+				const v = input.value.trim();
+				if (!v) return;
+				finish(v);
+			});
+			input.addEventListener('keydown', e => {
+				if (e.key === 'Enter') ok.click();
+				if (e.key === 'Escape') cancel.click();
+			});
+			row.appendChild(cancel);
+			row.appendChild(ok);
+			d.el.appendChild(h);
+			d.el.appendChild(input);
+			d.el.appendChild(row);
+			d.open();
+			input.focus();
 		});
 	}
 

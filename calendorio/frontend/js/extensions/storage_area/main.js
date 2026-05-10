@@ -102,20 +102,20 @@ export function activate(calendar) {
 				if (otherTabs.length === 0) return;
 				items.push({
 					label: 'Copy to Tab\u2026', children: otherTabs
-						.map(t => ({ label: t.name, action: () => ops.copyEventToTab(event.id, t.id) })),
+						.map(t => ({ label: t.name, action: async () => { await ops.copyEventToTab(event.id, t.id); calendar.reloadData(); } })),
 				});
 				items.push({
 					label: 'Move to Tab\u2026', children: otherTabs
-						.map(t => ({ label: t.name, action: () => ops.moveEventToTab(event.id, t.id) })),
+						.map(t => ({ label: t.name, action: async () => { await ops.moveEventToTab(event.id, t.id); calendar.reloadData(); } })),
 				});
 			} else {
 				// Main-view event → copy/move to storage tab
 				const allTabs = ui.tabs();
 				const tabItems = allTabs
-					.map(t => ({ label: t.name, action: () => ops.copyToStorage(event.id, t.id) }));
+					.map(t => ({ label: t.name, action: async () => { await ops.copyToStorage(event.id, t.id); calendar.reloadData(); } }));
 				items.push({ label: 'Copy to Storage\u2026', children: tabItems });
 				const moveItems = allTabs
-					.map(t => ({ label: t.name, action: () => ops.moveToStorage(event.id, t.id) }));
+					.map(t => ({ label: t.name, action: async () => { await ops.moveToStorage(event.id, t.id); calendar.reloadData(); } }));
 				items.push({ label: 'Move to Storage\u2026', children: moveItems });
 			}
 		}

@@ -28,6 +28,51 @@ export function makeDialog() {
 
 // ── Prompts ───────────────────────────────────────────────────────────────────
 
+/** Prompt for a text value. Resolves to a trimmed string or null (cancelled). */
+export function promptInput(title, { okLabel = 'OK', placeholder = '', defaultValue = '' } = {}) {
+  return new Promise(resolve => {
+    const d = makeDialog();
+
+    const h = document.createElement('h3');
+    h.textContent = title;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'input prompt-input';
+    input.placeholder = placeholder;
+    input.value = defaultValue;
+
+    const row = document.createElement('div');
+    row.className = 'prompt-actions';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancel';
+    cancel.className = 'btn';
+    const ok = document.createElement('button');
+    ok.textContent = okLabel;
+    ok.className = 'btn btn-primary';
+
+    const finish = (v) => { d.close(); resolve(v); };
+    cancel.addEventListener('click', () => finish(null));
+    ok.addEventListener('click', () => {
+      const v = input.value.trim();
+      if (!v) return;
+      finish(v);
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') ok.click();
+      if (e.key === 'Escape') cancel.click();
+    });
+
+    row.appendChild(cancel);
+    row.appendChild(ok);
+    d.el.appendChild(h);
+    d.el.appendChild(input);
+    d.el.appendChild(row);
+    d.open();
+    if (defaultValue) input.select(); else input.focus();
+  });
+}
+
 /** Prompt for a date. Resolves to a Date or null (cancelled). */
 export function promptDate(title, defaultDate = new Date()) {
   return new Promise(resolve => {
@@ -168,41 +213,3 @@ export function daysBetween(from, to) {
   return Math.round((b - a) / 86400000);
 }
 
-// ── Copy logic ────────────────────────────────────────────────────────────────
-
-/**
- * Copy a list of source events to a target day/week, applying a day delta.
- * Runs a conflict check against destEvents (events already on the target).
- */
-export async function copyEvents(calendar, sourceEvents, destEvents, delta) {
-  const destTitles = new Set(destEvents.map(e => e.title));
-  let rememberedAction = null;
-
-  for (const ev of sourceEvents) {
-    const shifted = shiftEvent(stripMeta(ev), delta);
-
-    if (destTitles.has(ev.title)) {
-      let action;
-      if (rememberedAction) {
-        action = rememberedAction;
-      } else {
-        const target = new Date(ev.start);
-        target.setDate(target.getDate() + delta);
-        const res = await promptConflict(ev.title, toDateISO(target));
-        if (res.remember) rememberedAction = res.action;
-        action = res.action;
-      }
-
-      if (action === 'old') continue;
-      if (action === 'new') {
-        // Remove existing events on the target with the same title
-        for (const existing of destEvents.filter(e => e.title === ev.title)) {
-          await calendar.deleteEvent(existing.id);
-        }
-      }
-      // 'both' or 'new' after removal: fall through and add
-    }
-
-    await calendar.addEvent(shifted);
-  }
-}

@@ -133,39 +133,19 @@ export function createStorageOps(calendar) {
 		calendar.reloadData();
 	}
 
-	async function copyStorageToDate(tabId, targetDate) {
-		const srcEvents = getStorageEvents(tabId);
+	// ── Batch transfer with conflict resolution ──────────────────────────
+
+	async function batchTransfer({ srcEvents, destEvents, label, undoLabel, toastLabel, applyOne }) {
 		if (srcEvents.length === 0) {
-			calendar.showToast('No events to copy', { type: 'info', duration: 2000 });
+			calendar.showToast('No events to transfer', { type: 'info', duration: 2000 });
 			return;
 		}
-		const allEvents = calendar.getState('events') || [];
-		const destEvents = eventsForDay(allEvents, targetDate);
 		const destTitles = new Set(destEvents.map(e => e.title));
-		const label = toDateISO(targetDate);
 		let rememberedAction = null;
 
-		calendar.beginUndoGroup(`Copy storage to ${label} (${srcEvents.length} event(s))`);
+		calendar.beginUndoGroup(`${undoLabel} (${srcEvents.length} event(s))`);
 		try {
 			for (const ev of srcEvents) {
-				const prepared = stripMeta(ev);
-				const { storage, storage_day, ...cleanExtra } = prepared.extra_data || {};
-				prepared.extra_data = Object.keys(cleanExtra).length > 0 ? cleanExtra : undefined;
-
-				const resolved = resolveTime(ev);
-				const startMin = minutesSinceMidnight(resolved.start);
-				const newStart = new Date(targetDate);
-				newStart.setHours(0, 0, 0, 0);
-				newStart.setMinutes(startMin);
-				prepared.start = toLocalISO(newStart);
-				if (ev.end && !ev.all_day) {
-					const endMin = minutesSinceMidnight(resolved.end);
-					const newEnd = new Date(targetDate);
-					newEnd.setHours(0, 0, 0, 0);
-					newEnd.setMinutes(endMin);
-					prepared.end = toLocalISO(newEnd);
-				}
-
 				if (destTitles.has(ev.title)) {
 					let action;
 					if (rememberedAction) {
@@ -182,71 +162,77 @@ export function createStorageOps(calendar) {
 						}
 					}
 				}
-
-				await calendar.addEvent(prepared);
+				await applyOne(ev);
 			}
 		} finally {
 			calendar.endUndoGroup();
 		}
 		await calendar.reloadData();
-		calendar.showToast(`Copied ${srcEvents.length} event(s) to ${label}`, { duration: 2500 });
+		calendar.showToast(`${toastLabel} ${srcEvents.length} event(s)`, { duration: 2500 });
+	}
+
+	function prepareForDate(ev, targetDate) {
+		const prepared = stripMeta(ev);
+		prepared.extra_data = stripStorageFlags(prepared.extra_data);
+
+		const resolved = resolveTime(ev);
+		const startMin = minutesSinceMidnight(resolved.start);
+		const newStart = new Date(targetDate);
+		newStart.setHours(0, 0, 0, 0);
+		newStart.setMinutes(startMin);
+		prepared.start = toLocalISO(newStart);
+		if (ev.end && !ev.all_day) {
+			const endMin = minutesSinceMidnight(resolved.end);
+			const newEnd = new Date(targetDate);
+			newEnd.setHours(0, 0, 0, 0);
+			newEnd.setMinutes(endMin);
+			prepared.end = toLocalISO(newEnd);
+		}
+		return prepared;
+	}
+
+	function changesForDate(ev, targetDate) {
+		const resolved = resolveTime(ev);
+		const startMin = minutesSinceMidnight(resolved.start);
+		const newStart = new Date(targetDate);
+		newStart.setHours(0, 0, 0, 0);
+		newStart.setMinutes(startMin);
+		const changes = {
+			start: toLocalISO(newStart),
+			extra_data: stripStorageFlags(ev.extra_data),
+		};
+		if (ev.end && !ev.all_day) {
+			const endMin = minutesSinceMidnight(resolved.end);
+			const newEnd = new Date(targetDate);
+			newEnd.setHours(0, 0, 0, 0);
+			newEnd.setMinutes(endMin);
+			changes.end = toLocalISO(newEnd);
+		}
+		return changes;
+	}
+
+	// ── Batch operations ──────────────────────────────────────────────────
+
+	async function copyStorageToDate(tabId, targetDate) {
+		const label = toDateISO(targetDate);
+		const allEvents = calendar.getState('events') || [];
+		await batchTransfer({
+			srcEvents: getStorageEvents(tabId),
+			destEvents: eventsForDay(allEvents, targetDate),
+			label, undoLabel: `Copy storage to ${label}`, toastLabel: `Copied`,
+			applyOne: async (ev) => calendar.addEvent(prepareForDate(ev, targetDate)),
+		});
 	}
 
 	async function moveStorageToDate(tabId, targetDate) {
-		const srcEvents = getStorageEvents(tabId);
-		if (srcEvents.length === 0) {
-			calendar.showToast('No events to move', { type: 'info', duration: 2000 });
-			return;
-		}
-		const allEvents = calendar.getState('events') || [];
-		const destEvents = eventsForDay(allEvents, targetDate);
-		const destTitles = new Set(destEvents.map(e => e.title));
 		const label = toDateISO(targetDate);
-		let rememberedAction = null;
-
-		calendar.beginUndoGroup(`Move storage to ${label} (${srcEvents.length} event(s))`);
-		try {
-			for (const ev of srcEvents) {
-				if (destTitles.has(ev.title)) {
-					let action;
-					if (rememberedAction) {
-						action = rememberedAction;
-					} else {
-						const res = await promptConflict(ev.title, label);
-						if (res.remember) rememberedAction = res.action;
-						action = res.action;
-					}
-					if (action === 'old') continue;
-					if (action === 'new') {
-						for (const existing of destEvents.filter(e => e.title === ev.title)) {
-							await calendar.deleteEvent(existing.id);
-						}
-					}
-				}
-
-				const resolved = resolveTime(ev);
-				const startMin = minutesSinceMidnight(resolved.start);
-				const newStart = new Date(targetDate);
-				newStart.setHours(0, 0, 0, 0);
-				newStart.setMinutes(startMin);
-				const changes = {
-					start: toLocalISO(newStart),
-					extra_data: stripStorageFlags(ev.extra_data),
-				};
-				if (ev.end && !ev.all_day) {
-					const endMin = minutesSinceMidnight(resolved.end);
-					const newEnd = new Date(targetDate);
-					newEnd.setHours(0, 0, 0, 0);
-					newEnd.setMinutes(endMin);
-					changes.end = toLocalISO(newEnd);
-				}
-				await calendar.updateEvent(ev.id, changes);
-			}
-		} finally {
-			calendar.endUndoGroup();
-		}
-		await calendar.reloadData();
-		calendar.showToast(`Moved ${srcEvents.length} event(s) to ${label}`, { duration: 2500 });
+		const allEvents = calendar.getState('events') || [];
+		await batchTransfer({
+			srcEvents: getStorageEvents(tabId),
+			destEvents: eventsForDay(allEvents, targetDate),
+			label, undoLabel: `Move storage to ${label}`, toastLabel: `Moved`,
+			applyOne: async (ev) => calendar.updateEvent(ev.id, changesForDate(ev, targetDate)),
+		});
 	}
 
 	function makeEventsProvider(storageDay, referenceDate) {
@@ -279,86 +265,29 @@ export function createStorageOps(calendar) {
 	}
 
 	async function copyStorageToTab(sourceTabId, targetTabId) {
-		const srcEvents = getStorageEvents(sourceTabId);
-		if (srcEvents.length === 0) {
-			calendar.showToast('No events to copy', { type: 'info', duration: 2000 });
-			return;
-		}
-		const destEvents = getStorageEvents(targetTabId);
-		const destTitles = new Set(destEvents.map(e => e.title));
-		let rememberedAction = null;
-
-		calendar.beginUndoGroup(`Copy storage tab (${srcEvents.length} event(s))`);
-		try {
-			for (const ev of srcEvents) {
+		await batchTransfer({
+			srcEvents: getStorageEvents(sourceTabId),
+			destEvents: getStorageEvents(targetTabId),
+			label: 'target tab', undoLabel: 'Copy storage tab', toastLabel: 'Copied',
+			applyOne: async (ev) => {
 				const prepared = stripMeta(ev);
 				prepared.extra_data = { ...(prepared.extra_data || {}), storage: true, storage_day: targetTabId };
-
-				if (destTitles.has(ev.title)) {
-					let action;
-					if (rememberedAction) {
-						action = rememberedAction;
-					} else {
-						const res = await promptConflict(ev.title, 'target tab');
-						if (res.remember) rememberedAction = res.action;
-						action = res.action;
-					}
-					if (action === 'old') continue;
-					if (action === 'new') {
-						for (const existing of destEvents.filter(e => e.title === ev.title)) {
-							await calendar.deleteEvent(existing.id);
-						}
-					}
-				}
-
 				await calendar.addEvent(prepared);
-			}
-		} finally {
-			calendar.endUndoGroup();
-		}
-		await calendar.reloadData();
-		calendar.showToast(`Copied ${srcEvents.length} event(s) to tab`, { duration: 2500 });
+			},
+		});
 	}
 
 	async function moveStorageToTab(sourceTabId, targetTabId) {
-		const srcEvents = getStorageEvents(sourceTabId);
-		if (srcEvents.length === 0) {
-			calendar.showToast('No events to move', { type: 'info', duration: 2000 });
-			return;
-		}
-		const destEvents = getStorageEvents(targetTabId);
-		const destTitles = new Set(destEvents.map(e => e.title));
-		let rememberedAction = null;
-
-		calendar.beginUndoGroup(`Move storage tab (${srcEvents.length} event(s))`);
-		try {
-			for (const ev of srcEvents) {
-				if (destTitles.has(ev.title)) {
-					let action;
-					if (rememberedAction) {
-						action = rememberedAction;
-					} else {
-						const res = await promptConflict(ev.title, 'target tab');
-						if (res.remember) rememberedAction = res.action;
-						action = res.action;
-					}
-					if (action === 'old') continue;
-					if (action === 'new') {
-						for (const existing of destEvents.filter(e => e.title === ev.title)) {
-							await calendar.deleteEvent(existing.id);
-						}
-					}
-				}
-
+		await batchTransfer({
+			srcEvents: getStorageEvents(sourceTabId),
+			destEvents: getStorageEvents(targetTabId),
+			label: 'target tab', undoLabel: 'Move storage tab', toastLabel: 'Moved',
+			applyOne: async (ev) => {
 				await calendar.updateEvent(ev.id, {
 					extra_data: { ...(ev.extra_data || {}), storage_day: targetTabId },
 				});
-			}
-		} finally {
-			calendar.endUndoGroup();
-		}
-		await calendar.reloadData();
-		calendar.showToast(`Moved ${srcEvents.length} event(s) to tab`, { duration: 2500 });
+			},
+		});
 	}
 
 	async function copyEventToTab(eventId, targetTabId) {
@@ -366,115 +295,45 @@ export function createStorageOps(calendar) {
 		if (!event?.extra_data?.storage) return;
 		const prepared = stripMeta(event);
 		prepared.extra_data = { ...(prepared.extra_data || {}), storage: true, storage_day: targetTabId };
-		calendar.beginUndoGroup('Copy event to tab');
-		try {
-			await calendar.addEvent(prepared);
-		} finally {
-			calendar.endUndoGroup();
-		}
-		await calendar.reloadData();
+		await calendar.addEvent(prepared);
 	}
 
 	async function moveEventToTab(eventId, targetTabId) {
 		const event = (calendar.getState('events') || []).find(e => e.id === eventId);
 		if (!event?.extra_data?.storage) return;
-		calendar.beginUndoGroup('Move event to tab');
-		try {
-			await calendar.updateEvent(eventId, {
-				extra_data: { ...(event.extra_data || {}), storage_day: targetTabId },
-			});
-		} finally {
-			calendar.endUndoGroup();
-		}
-		await calendar.reloadData();
+		await calendar.updateEvent(eventId, {
+			extra_data: { ...(event.extra_data || {}), storage_day: targetTabId },
+		});
 	}
 
 	async function copyDayToTab(day, tabId) {
 		const allEvents = calendar.getState('events') || [];
-		const srcEvents = eventsForDay(allEvents, day);
-		if (srcEvents.length === 0) {
-			calendar.showToast('No events to copy', { type: 'info', duration: 2000 });
-			return;
-		}
-		const destEvents = getStorageEvents(tabId);
-		const destTitles = new Set(destEvents.map(e => e.title));
 		const label = toDateISO(day);
-		let rememberedAction = null;
-
-		calendar.beginUndoGroup(`Copy day ${label} to storage (${srcEvents.length} event(s))`);
-		try {
-			for (const ev of srcEvents) {
+		await batchTransfer({
+			srcEvents: eventsForDay(allEvents, day),
+			destEvents: getStorageEvents(tabId),
+			label: 'target tab', undoLabel: `Copy day ${label} to storage`, toastLabel: 'Copied',
+			applyOne: async (ev) => {
 				const prepared = stripMeta(ev);
 				prepared.extra_data = { ...(prepared.extra_data || {}), storage: true, storage_day: tabId };
-
-				if (destTitles.has(ev.title)) {
-					let action;
-					if (rememberedAction) {
-						action = rememberedAction;
-					} else {
-						const res = await promptConflict(ev.title, 'target tab');
-						if (res.remember) rememberedAction = res.action;
-						action = res.action;
-					}
-					if (action === 'old') continue;
-					if (action === 'new') {
-						for (const existing of destEvents.filter(e => e.title === ev.title)) {
-							await calendar.deleteEvent(existing.id);
-						}
-					}
-				}
-
 				await calendar.addEvent(prepared);
-			}
-		} finally {
-			calendar.endUndoGroup();
-		}
-		await calendar.reloadData();
-		calendar.showToast(`Copied ${srcEvents.length} event(s) to storage`, { duration: 2500 });
+			},
+		});
 	}
 
 	async function moveDayToTab(day, tabId) {
 		const allEvents = calendar.getState('events') || [];
-		const srcEvents = eventsForDay(allEvents, day);
-		if (srcEvents.length === 0) {
-			calendar.showToast('No events to move', { type: 'info', duration: 2000 });
-			return;
-		}
-		const destEvents = getStorageEvents(tabId);
-		const destTitles = new Set(destEvents.map(e => e.title));
 		const label = toDateISO(day);
-		let rememberedAction = null;
-
-		calendar.beginUndoGroup(`Move day ${label} to storage (${srcEvents.length} event(s))`);
-		try {
-			for (const ev of srcEvents) {
-				if (destTitles.has(ev.title)) {
-					let action;
-					if (rememberedAction) {
-						action = rememberedAction;
-					} else {
-						const res = await promptConflict(ev.title, 'target tab');
-						if (res.remember) rememberedAction = res.action;
-						action = res.action;
-					}
-					if (action === 'old') continue;
-					if (action === 'new') {
-						for (const existing of destEvents.filter(e => e.title === ev.title)) {
-							await calendar.deleteEvent(existing.id);
-						}
-					}
-				}
-
-				const existing = ev.extra_data ?? {};
+		await batchTransfer({
+			srcEvents: eventsForDay(allEvents, day),
+			destEvents: getStorageEvents(tabId),
+			label: 'target tab', undoLabel: `Move day ${label} to storage`, toastLabel: 'Moved',
+			applyOne: async (ev) => {
 				await calendar.updateEvent(ev.id, {
-					extra_data: { ...existing, storage: true, storage_day: tabId },
+					extra_data: { ...(ev.extra_data ?? {}), storage: true, storage_day: tabId },
 				});
-			}
-		} finally {
-			calendar.endUndoGroup();
-		}
-		await calendar.reloadData();
-		calendar.showToast(`Moved ${srcEvents.length} event(s) to storage`, { duration: 2500 });
+			},
+		});
 	}
 
 	return {

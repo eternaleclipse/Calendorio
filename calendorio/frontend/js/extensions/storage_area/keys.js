@@ -301,6 +301,7 @@ export function registerStorageActions(calendar, ops, ui) {
 			} finally {
 				calendar.endUndoGroup();
 			}
+			await calendar.reloadData();
 		},
 	});
 
@@ -323,6 +324,7 @@ export function registerStorageActions(calendar, ops, ui) {
 			} finally {
 				calendar.endUndoGroup();
 			}
+			await calendar.reloadData();
 		},
 	});
 

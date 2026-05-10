@@ -8,7 +8,7 @@
 import { el, clearChildren } from '../../util/dom.js';
 import { addDays, toDateISO } from '../../util/date.js';
 import { createDayColumn } from '../../components/day-column.js';
-import { makeDialog, promptDate } from '../../util/copy-helpers.js';
+import { makeDialog, promptInput, promptDate } from '../../util/copy-helpers.js';
 import { createNavigableList } from '../../components/navigable-list.js';
 import { STORAGE_REFERENCE_DATE } from './ops.js';
 
@@ -165,46 +165,10 @@ export function createStorageUI(calendar, ops) {
 	// ── Tab management dialogs ────────────────────────────────────────────
 
 	async function promptAndAddTab() {
-		const d = makeDialog();
-		const h = document.createElement('h3');
-		h.textContent = 'New storage tab';
-		const input = document.createElement('input');
-		input.type = 'text';
-		input.className = 'input prompt-input';
-		input.placeholder = 'Tab name';
-		const row = document.createElement('div');
-		row.className = 'prompt-actions';
-		const cancel = document.createElement('button');
-		cancel.textContent = 'Cancel';
-		cancel.className = 'btn';
-		const ok = document.createElement('button');
-		ok.textContent = 'Create';
-		ok.className = 'btn btn-primary';
-
-		const result = await new Promise(resolve => {
-			const finish = (v) => { d.close(); resolve(v); };
-			cancel.addEventListener('click', () => finish(null));
-			ok.addEventListener('click', () => {
-				const v = input.value.trim();
-				if (!v) return;
-				finish(v);
-			});
-			input.addEventListener('keydown', e => {
-				if (e.key === 'Enter') ok.click();
-				if (e.key === 'Escape') cancel.click();
-			});
-			row.appendChild(cancel);
-			row.appendChild(ok);
-			d.el.appendChild(h);
-			d.el.appendChild(input);
-			d.el.appendChild(row);
-			d.open();
-			input.focus();
-		});
-
-		if (!result) return;
+		const name = await promptInput('New storage tab', { okLabel: 'Create', placeholder: 'Tab name' });
+		if (!name) return;
 		const id = nextTabId();
-		tabs.push({ id, name: result });
+		tabs.push({ id, name });
 		await saveTabs();
 		switchTab(id);
 	}
@@ -212,46 +176,9 @@ export function createStorageUI(calendar, ops) {
 	async function handleRenameTab(tabId) {
 		const tab = tabs.find(t => t.id === tabId);
 		if (!tab) return;
-
-		const d = makeDialog();
-		const h = document.createElement('h3');
-		h.textContent = 'Rename tab';
-		const input = document.createElement('input');
-		input.type = 'text';
-		input.className = 'input prompt-input';
-		input.value = tab.name;
-		const row = document.createElement('div');
-		row.className = 'prompt-actions';
-		const cancel = document.createElement('button');
-		cancel.textContent = 'Cancel';
-		cancel.className = 'btn';
-		const ok = document.createElement('button');
-		ok.textContent = 'Rename';
-		ok.className = 'btn btn-primary';
-
-		const result = await new Promise(resolve => {
-			const finish = (v) => { d.close(); resolve(v); };
-			cancel.addEventListener('click', () => finish(null));
-			ok.addEventListener('click', () => {
-				const v = input.value.trim();
-				if (!v) return;
-				finish(v);
-			});
-			input.addEventListener('keydown', e => {
-				if (e.key === 'Enter') ok.click();
-				if (e.key === 'Escape') cancel.click();
-			});
-			row.appendChild(cancel);
-			row.appendChild(ok);
-			d.el.appendChild(h);
-			d.el.appendChild(input);
-			d.el.appendChild(row);
-			d.open();
-			input.select();
-		});
-
-		if (!result || result === tab.name) return;
-		tab.name = result;
+		const name = await promptInput('Rename tab', { okLabel: 'Rename', defaultValue: tab.name });
+		if (!name || name === tab.name) return;
+		tab.name = name;
 		await saveTabs();
 		renderTabBar();
 	}
@@ -335,9 +262,9 @@ export function createStorageUI(calendar, ops) {
 				} else {
 					navList?.destroy();
 					d.close();
-					const id = nextTabId();
-					const nameResult = await promptNewTabName();
+					const nameResult = await promptInput('New storage tab', { okLabel: 'Create', placeholder: 'Tab name' });
 					if (!nameResult) { resolve(null); return; }
+					const id = nextTabId();
 					tabs.push({ id, name: nameResult });
 					await saveTabs();
 					renderTabBar();
@@ -368,45 +295,6 @@ export function createStorageUI(calendar, ops) {
 			d.el.appendChild(list);
 			d.el.appendChild(row);
 			d.open();
-		});
-	}
-
-	function promptNewTabName() {
-		const d = makeDialog();
-		const h = document.createElement('h3');
-		h.textContent = 'New storage tab';
-		const input = document.createElement('input');
-		input.type = 'text';
-		input.className = 'input prompt-input';
-		input.placeholder = 'Tab name';
-		const row = document.createElement('div');
-		row.className = 'prompt-actions';
-		const cancel = document.createElement('button');
-		cancel.textContent = 'Cancel';
-		cancel.className = 'btn';
-		const ok = document.createElement('button');
-		ok.textContent = 'Create';
-		ok.className = 'btn btn-primary';
-
-		return new Promise(resolve => {
-			const finish = (v) => { d.close(); resolve(v); };
-			cancel.addEventListener('click', () => finish(null));
-			ok.addEventListener('click', () => {
-				const v = input.value.trim();
-				if (!v) return;
-				finish(v);
-			});
-			input.addEventListener('keydown', e => {
-				if (e.key === 'Enter') ok.click();
-				if (e.key === 'Escape') cancel.click();
-			});
-			row.appendChild(cancel);
-			row.appendChild(ok);
-			d.el.appendChild(h);
-			d.el.appendChild(input);
-			d.el.appendChild(row);
-			d.open();
-			input.focus();
 		});
 	}
 

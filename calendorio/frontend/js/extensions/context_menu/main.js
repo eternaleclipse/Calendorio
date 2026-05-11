@@ -90,19 +90,14 @@ export function activate(calendar) {
     calendar.emit('contextMenu:buildCopyMove', payload);
 
     const results = [];
-    const hasDates = payload.dateTargets.copy.length > 0 || payload.dateTargets.move.length > 0;
-    const hasStorage = payload.storageTargets.copy.length > 0 || payload.storageTargets.move.length > 0;
 
-    const copyChildren = [
-      ...payload.dateTargets.copy,
-      ...(hasDates && hasStorage ? ['separator'] : []),
-      ...payload.storageTargets.copy,
-    ];
-    const moveChildren = [
-      ...payload.dateTargets.move,
-      ...(hasDates && hasStorage ? ['separator'] : []),
-      ...payload.storageTargets.move,
-    ];
+    function joinWithSeparator(a, b) {
+      if (a.length > 0 && b.length > 0) return [...a, 'separator', ...b];
+      return [...a, ...b];
+    }
+
+    const copyChildren = joinWithSeparator(payload.dateTargets.copy, payload.storageTargets.copy);
+    const moveChildren = joinWithSeparator(payload.dateTargets.move, payload.storageTargets.move);
 
     const isMulti = (data.multiSelectedIds?.size || 0) >= 2;
     const count = data.multiSelectedIds?.size || 0;

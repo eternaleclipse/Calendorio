@@ -125,39 +125,43 @@ export function activate(calendar) {
 		const selectedYMD = toDateISO(selectedDay);
 		const showSelected = selectedYMD !== todayYMD && selectedYMD !== tomorrowYMD;
 
-		function copyTo(target) {
+		function copyTo(target, label) {
 			return async () => {
-				await calendar.addEvent(ops.prepareForDate(event, target));
+				calendar.beginUndoGroup(`Copy "${event.title || '(no title)'}" to ${label}`);
+				try { await calendar.addEvent(ops.prepareForDate(event, target)); }
+				finally { calendar.endUndoGroup(); }
 				await calendar.reloadData();
 			};
 		}
 
-		function moveTo(target) {
+		function moveTo(target, label) {
 			return async () => {
-				await calendar.updateEvent(event.id, ops.changesForDate(event, target));
+				calendar.beginUndoGroup(`Move "${event.title || '(no title)'}" to ${label}`);
+				try { await calendar.updateEvent(event.id, ops.changesForDate(event, target)); }
+				finally { calendar.endUndoGroup(); }
 				await calendar.reloadData();
 			};
 		}
 
-		dateTargets.copy.push({ label: 'Today', action: copyTo(today) });
-		dateTargets.copy.push({ label: 'Tomorrow', action: copyTo(tomorrow) });
-		if (showSelected) dateTargets.copy.push({ label: 'Selected day', action: copyTo(selectedDay) });
+		dateTargets.copy.push({ label: 'Today', action: copyTo(today, 'today') });
+		dateTargets.copy.push({ label: 'Tomorrow', action: copyTo(tomorrow, 'tomorrow') });
+		if (showSelected) dateTargets.copy.push({ label: 'Selected day', action: copyTo(selectedDay, selectedYMD) });
 		dateTargets.copy.push({
 			label: 'Choose date\u2026',
 			action: async () => {
 				const target = await promptDate('Copy event to date', today);
-				if (target) await copyTo(target)();
+				if (target) await copyTo(target, toDateISO(target))();
 			},
 		});
 
-		dateTargets.move.push({ label: 'Today', action: moveTo(today) });
-		dateTargets.move.push({ label: 'Tomorrow', action: moveTo(tomorrow) });
-		if (showSelected) dateTargets.move.push({ label: 'Selected day', action: moveTo(selectedDay) });
+		dateTargets.move.push({ label: 'Today', action: moveTo(today, 'today') });
+		dateTargets.move.push({ label: 'Tomorrow', action: moveTo(tomorrow, 'tomorrow') });
+		if (showSelected) dateTargets.move.push({ label: 'Selected day', action: moveTo(selectedDay, selectedYMD) });
 		dateTargets.move.push({
 			label: 'Choose date\u2026',
 			action: async () => {
 				const target = await promptDate('Move event to date', today);
-				if (target) await moveTo(target)();
+				if (target) await moveTo(target, toDateISO(target))();
 			},
 		});
 	}

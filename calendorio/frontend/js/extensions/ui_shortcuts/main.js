@@ -65,7 +65,7 @@ export function activate(calendar) {
     name: 'Reset popup position', category: 'UI',
     description: 'Reset the currently open popup to its default centered position',
     zone: ['global'],
-    defaults: ['Ctrl+r'],
+    defaults: ['Ctrl+Shift+r'],
     handler: () => {
       const overlay = document.getElementById('modal-overlay');
       if (overlay && !overlay.classList.contains('hidden')) {

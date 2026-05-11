@@ -2,13 +2,16 @@
  * context_menu extension
  *
  * Handles right-click menus for the calendar:
- *   - Event blocks: Edit, Duplicate, Group/Ungroup, Delete
+ *   - Event blocks: Edit, Group/Ungroup, Duplicate, Copy to/Move to, Delete
  *   - Day headers: delegates to contextMenu:opening (day context)
  *   - Week rows: delegates to contextMenu:opening (week context)
  *   - Time slots: New event here, New all-day event
  *
+ * Emits contextMenu:buildCopyMove on the bus so extensions can contribute
+ * copy/move destinations (date targets, storage tab targets).
+ *
  * Emits contextMenu:opening on the bus so other extensions
- * (templates, recurring_split, etc.) can inject their own items.
+ * (templates, recurring_split, clipboard, etc.) can inject their own items.
  */
 
 import { pickAfterDelete } from '../../util/after-delete.js';
@@ -73,6 +76,48 @@ export function activate(calendar) {
   const rightPanel = document.getElementById('right-panel');
   if (rightPanel) rightPanel.addEventListener('contextmenu', onContextMenu);
 
+  // ── Copy/Move sub-menu assembly ────────────────────────────────────
+
+  function buildCopyMoveSubMenus(context, data) {
+    const payload = {
+      context,
+      event: data.event || null,
+      day: data.day || null,
+      multiSelectedIds: data.multiSelectedIds || new Set(),
+      dateTargets: { copy: [], move: [] },
+      storageTargets: { copy: [], move: [] },
+    };
+    calendar.emit('contextMenu:buildCopyMove', payload);
+
+    const results = [];
+    const hasDates = payload.dateTargets.copy.length > 0 || payload.dateTargets.move.length > 0;
+    const hasStorage = payload.storageTargets.copy.length > 0 || payload.storageTargets.move.length > 0;
+
+    const copyChildren = [
+      ...payload.dateTargets.copy,
+      ...(hasDates && hasStorage ? ['separator'] : []),
+      ...payload.storageTargets.copy,
+    ];
+    const moveChildren = [
+      ...payload.dateTargets.move,
+      ...(hasDates && hasStorage ? ['separator'] : []),
+      ...payload.storageTargets.move,
+    ];
+
+    const isMulti = (data.multiSelectedIds?.size || 0) >= 2;
+    const count = data.multiSelectedIds?.size || 0;
+
+    if (copyChildren.length > 0) {
+      results.push({ label: isMulti ? `Copy ${count} to\u2026` : 'Copy to\u2026', children: copyChildren });
+    }
+    if (moveChildren.length > 0) {
+      results.push({ label: isMulti ? `Move ${count} to\u2026` : 'Move to\u2026', children: moveChildren });
+    }
+    return results;
+  }
+
+  // ── Event context menu ─────────────────────────────────────────────
+
   function handleEventContextMenu(e, block, fromKeyboard = false) {
     const eventId = block.dataset.eventId;
     const recurrenceDate = block.dataset.recurrenceDate || null;
@@ -94,12 +139,56 @@ export function activate(calendar) {
     const menuItems = [];
 
     if (isMulti) {
-      // Multi-selection: bulk actions replace single-event ones
-      appendBulkItems(menuItems, multiSelectedIds);
+      const count = multiSelectedIds.size;
+
+      // ── Multi-selection menu ──
+      menuItems.push({ label: `Mass Edit (${count})`, action: () => {
+        calendar.fireAction('event.mass-edit');
+      }});
+
       appendGroupingItems(menuItems, event, multiSelectedIds);
+
+      menuItems.push('separator');
+
+      menuItems.push({ label: `Duplicate All (${count})`, action: async () => {
+        const suffix = calendar.getSettings('duplicate_suffix_copy') !== false ? ` ${calendar.getSettings('duplicate_suffix_text')}` : '';
+        await calendar.forEachSelected(async (event) => {
+          const { id, created_at, updated_at, deleted_at, ...rest } = event;
+          await calendar.addEvent({ ...rest, title: (event.title || '') + suffix });
+        }, `Duplicate ${count} events`);
+        await calendar.reloadData();
+      }});
+
+      const copyMove = buildCopyMoveSubMenus('event', { event, multiSelectedIds });
+      if (copyMove.length > 0) menuItems.push(...copyMove);
+
+      appendExtensionItems(menuItems, 'event', { event, recurrenceDate, recurrenceIndex });
+
+      menuItems.push('separator');
+
+      menuItems.push({ label: `Delete All (${count})`, danger: true, action: async () => {
+        if (calendar.getSettings('confirm_delete')) {
+          if (!confirm(`Delete ${count} events?`)) return;
+        }
+        const mode = calendar.getSettings('after_delete_select');
+        const sorted = calendar.getVisibleEventsSorted();
+        const primary = calendar.getSelectedEvent();
+        const ids = new Set([...multiSelectedIds]);
+        await calendar.forEachSelected(async (event) => {
+          await calendar.deleteEvent(event.id);
+        }, `Delete ${count} events`);
+        const pick = pickAfterDelete(sorted, ids, primary, mode);
+        calendar.selectEvent(pick?.id || null, { recurrenceDate: pick?._recurrenceDate || null });
+        await calendar.reloadData();
+      }});
     } else {
-      // Single event: standard actions
+      // ── Single event menu ──
       menuItems.push({ label: 'Edit', action: () => calendar.showEventDialog(event, {}, () => calendar.reloadData()) });
+
+      appendGroupingItems(menuItems, event, multiSelectedIds);
+
+      menuItems.push('separator');
+
       menuItems.push({ label: 'Duplicate', action: async () => {
         const suffix = calendar.getSettings('duplicate_suffix_copy') !== false ? ` ${calendar.getSettings('duplicate_suffix_text')}` : '';
         const { id, created_at, updated_at, deleted_at, ...rest } = event;
@@ -109,13 +198,14 @@ export function activate(calendar) {
           calendar.selectEvent(dup.id);
         } catch (err) { calendar.showErrorToast('Failed to duplicate event', err); }
       }});
-      appendGroupingItems(menuItems, event, multiSelectedIds);
-    }
 
-    appendExtensionItems(menuItems, 'event', { event, recurrenceDate, recurrenceIndex });
+      const copyMove = buildCopyMoveSubMenus('event', { event, multiSelectedIds });
+      if (copyMove.length > 0) menuItems.push(...copyMove);
 
-    if (!isMulti) {
+      appendExtensionItems(menuItems, 'event', { event, recurrenceDate, recurrenceIndex });
+
       menuItems.push('separator');
+
       menuItems.push({ label: 'Delete', danger: true, action: async () => {
         try {
           const mode = calendar.getSettings('after_delete_select');
@@ -130,41 +220,6 @@ export function activate(calendar) {
     }
 
     calendar.showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean), { fromKeyboard });
-  }
-
-  function appendBulkItems(menuItems, multiSelectedIds) {
-    if (multiSelectedIds.size < 2) return;
-    const count = multiSelectedIds.size;
-    menuItems.push('separator');
-
-    menuItems.push({ label: `Mass Edit (${count})`, action: () => {
-      calendar.fireAction('event.mass-edit');
-    }});
-
-    menuItems.push({ label: `Duplicate All (${count})`, action: async () => {
-      const suffix = calendar.getSettings('duplicate_suffix_copy') !== false ? ` ${calendar.getSettings('duplicate_suffix_text')}` : '';
-      await calendar.forEachSelected(async (event) => {
-        const { id, created_at, updated_at, deleted_at, ...rest } = event;
-        await calendar.addEvent({ ...rest, title: (event.title || '') + suffix });
-      }, `Duplicate ${count} events`);
-      await calendar.reloadData();
-    }});
-
-    menuItems.push({ label: `Delete All (${count})`, danger: true, action: async () => {
-      if (calendar.getSettings('confirm_delete')) {
-        if (!confirm(`Delete ${count} events?`)) return;
-      }
-      const mode = calendar.getSettings('after_delete_select');
-      const sorted = calendar.getVisibleEventsSorted();
-      const primary = calendar.getSelectedEvent();
-      const ids = new Set([...multiSelectedIds]);
-      await calendar.forEachSelected(async (event) => {
-        await calendar.deleteEvent(event.id);
-      }, `Delete ${count} events`);
-      const pick = pickAfterDelete(sorted, ids, primary, mode);
-      calendar.selectEvent(pick?.id || null, { recurrenceDate: pick?._recurrenceDate || null });
-      await calendar.reloadData();
-    }});
   }
 
   function appendGroupingItems(menuItems, event, multiSelectedIds) {
@@ -207,6 +262,32 @@ export function activate(calendar) {
       menuItems.push(...extensionItems);
     }
   }
+
+  // ── Day context menu ───────────────────────────────────────────────
+
+  function handleDayContextMenu(e, day) {
+    const menuItems = [];
+
+    const copyMove = buildCopyMoveSubMenus('day', { day });
+    if (copyMove.length > 0) menuItems.push(...copyMove);
+
+    calendar.emit('contextMenu:opening', { context: 'day', day, items: menuItems });
+    if (menuItems.length > 0) {
+      calendar.showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
+    }
+  }
+
+  // ── Week context menu ──────────────────────────────────────────────
+
+  function handleWeekContextMenu(e, weekStart) {
+    const menuItems = [];
+    calendar.emit('contextMenu:opening', { context: 'week', weekStart, items: menuItems });
+    if (menuItems.length > 0) {
+      calendar.showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
+    }
+  }
+
+  // ── Slot context menu ──────────────────────────────────────────────
 
   function handleSlotContextMenu(e) {
     const column = e.target.closest('.day-column');
@@ -256,22 +337,6 @@ export function activate(calendar) {
         }},
       ];
       appendSlotExtensionItems(menuItems, { day, start });
-      calendar.showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
-    }
-  }
-
-  function handleDayContextMenu(e, day) {
-    const menuItems = [];
-    calendar.emit('contextMenu:opening', { context: 'day', day, items: menuItems });
-    if (menuItems.length > 0) {
-      calendar.showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
-    }
-  }
-
-  function handleWeekContextMenu(e, weekStart) {
-    const menuItems = [];
-    calendar.emit('contextMenu:opening', { context: 'week', weekStart, items: menuItems });
-    if (menuItems.length > 0) {
       calendar.showContextMenu(e.clientX, e.clientY, menuItems.filter(Boolean));
     }
   }

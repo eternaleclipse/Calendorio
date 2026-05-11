@@ -128,10 +128,11 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
   - **Duplicate to a later day**: With an event selected, **press `Ctrl+Shift+D`**
   - **Right-click context menu**:
     - Edit event
+    - Group / Ungroup (when applicable)
     - Duplicate event
-    - Copy / Cut event details (clipboard)
-    - Copy / Move to tomorrow (same time)
-    - Copy / Move to another date (date picker ; keeps the same time)
+    - Copy to... → sub-menu: Today, Tomorrow, Selected day, Choose date, active storage tab, Storage tab... → nested sub-menu
+    - Move to... → same structure as Copy to
+    - Copy event details (clipboard), Paste event details (when clipboard has data)
     - Save as template (stored in `templates.json`)
     - Delete
 - **Event Clipboard**:

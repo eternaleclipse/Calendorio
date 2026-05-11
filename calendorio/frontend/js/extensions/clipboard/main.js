@@ -360,7 +360,6 @@ export function activate(calendar) {
     if (context === 'event') {
       const multiSelectedIds = calendar.getMultiSelectedIds();
       if (multiSelectedIds.size >= 2) {
-        const count = multiSelectedIds.size;
         items.push({
           label: 'Copy event details',
           action: () => {
@@ -368,19 +367,6 @@ export function activate(calendar) {
             if (!primary) return;
             setEventClipboard(stripMeta(primary));
             calendar.showToast('Copied event details', { type: 'success', duration: 2000 });
-          },
-        });
-        items.push({
-          label: `Cut ${count} events`,
-          action: async () => {
-            const primary = calendar.getSelectedEvent();
-            if (primary) setEventClipboard(stripMeta(primary));
-            await calendar.forEachSelected(async (ev) => {
-              await calendar.deleteEvent(ev.id);
-            }, `Cut ${count} events`);
-            calendar.selectEvent(null);
-            await calendar.reloadData();
-            calendar.showToast(`Cut ${count} event(s)`, { type: 'success', duration: 2000 });
           },
         });
       } else {
@@ -391,14 +377,15 @@ export function activate(calendar) {
             calendar.showToast('Copied event details', { type: 'success', duration: 2000 });
           },
         });
+      }
+
+      if (eventClipboard) {
         items.push({
-          label: 'Cut event details',
-          action: async () => {
-            setEventClipboard(stripMeta(event));
-            await calendar.deleteEvent(event.id);
-            calendar.selectEvent(null);
-            await calendar.reloadData();
-            calendar.showToast('Cut event details', { type: 'success', duration: 2000 });
+          label: 'Paste event details',
+          action: () => {
+            const pasteDay = event.start ? new Date(event.start) : calendar.getState('currentDate');
+            const pasteStart = computePasteStart(pasteDay, true);
+            doPaste(pasteStart);
           },
         });
       }

@@ -347,6 +347,8 @@ export function createStorageOps(calendar) {
 		restoreFromStorage,
 		moveFromStorageToDay,
 		clearStorage,
+		prepareForDate,
+		changesForDate,
 		copyStorageToDate,
 		moveStorageToDate,
 		copyStorageToTab,

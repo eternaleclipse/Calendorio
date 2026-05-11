@@ -5,6 +5,9 @@
  *   { label, action, danger? }  — actionable item
  *   { label, children: [...] }  — sub-menu parent (opens child menu on hover / ArrowRight)
  *   'separator'                 — horizontal divider
+ *
+ * Sub-menus can be nested to any depth — a child item can itself have
+ * a `children` array, producing a sub-sub-menu and so on.
  */
 
 import { el } from '../util/dom.js';
@@ -13,10 +16,46 @@ import { createNavigableList } from './navigable-list.js';
 import { getSettings } from '../state.js';
 
 let activeMenu = null;
-let menuItems = [];   // flat list of { el, action?, childrenItems? } for actionable items
 
 // Register the open-check with keyboard so it can yield when menu is open
 setContextMenuOpenFn(() => activeMenu !== null);
+
+/**
+ * Build menu-item objects from a list of item definitions.
+ *
+ * Handles separators, danger class, and the `has-children` arrow indicator
+ * at every level. Returns `[{ el, action?, childrenItems? }]`.
+ */
+function buildMenuLevel(container, itemDefs) {
+  const items = [];
+
+  for (const item of itemDefs) {
+    if (item === 'separator') {
+      container.appendChild(el('div', { class: 'context-menu-separator' }));
+      continue;
+    }
+
+    const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+
+    const row = el('div', {
+      class: ['context-menu-item', item.danger ? 'danger' : '', hasChildren ? 'has-children' : ''].filter(Boolean).join(' '),
+    });
+    row.textContent = item.label;
+    if (hasChildren) {
+      row.appendChild(el('span', { class: 'submenu-arrow', textContent: '\u25B8' }));
+    }
+
+    if (hasChildren) {
+      items.push({ el: row, childrenItems: item.children });
+    } else {
+      items.push({ el: row, action: item.action });
+    }
+
+    container.appendChild(row);
+  }
+
+  return items;
+}
 
 /**
  * Show a context menu at the given position.
@@ -31,122 +70,99 @@ export function showContextMenu(x, y, items, opts = {}) {
   closeContextMenu();
 
   const menu = el('div', { class: 'context-menu' });
-  menuItems = [];
 
-  // ── Sub-menu state ──
-  let activeSubMenu = null;   // DOM element of open sub-menu
-  let activeSubParentIdx = -1; // index in menuItems of the parent that opened it
-  let subMenuItems = [];      // flat { el, action } list for the sub-menu
-  let parentFocusIdx = -1;    // remembered parent focus when entering sub-menu
-  let inSubMenu = false;
+  // ── Sub-menu stack ──
+  // Each entry: { element, items, parentFocusIdx }
+  // subStack[0] is the first sub-menu, [1] is sub-sub, etc.
+  // The root level lives in `menu` / `menuItems`.
+  const subStack = [];
   let hoverTimer = null;
   let closeTimer = null;
 
+  function getCurrentItems() {
+    return subStack.length === 0 ? menuItems : subStack[subStack.length - 1].items;
+  }
+
   const navList = createNavigableList({
-    // Context menus are focus-less — activeElement stays on the triggering
-    // element (e.g. search input), never inside the menu. We use document.body
-    // as scope so every caller follows the same API (scope is always truthy).
     scope: document.body,
     focusClass: 'focused',
     wrap: getSettings('menu_wrap_navigation'),
     onSelect(idx) {
-      if (inSubMenu) {
-        const item = subMenuItems[idx];
-        if (item?.action) {
-          closeContextMenu();
-          item.action();
-        }
-      } else {
-        const item = menuItems[idx];
-        if (item?.childrenItems) {
-          openSubMenu(idx);
-        } else if (item?.action) {
-          closeContextMenu();
-          item.action();
-        }
+      const item = getCurrentItems()[idx];
+      if (item?.childrenItems) {
+        openSubAt(subStack.length, idx);
+      } else if (item?.action) {
+        closeContextMenu();
+        item.action();
       }
     },
     onCancel() {
-      if (inSubMenu) {
-        closeSubMenu();
+      if (subStack.length > 0) {
+        closeTopSub();
       } else {
         closeContextMenu();
       }
     },
   });
 
-  // ── Build menu items ──
+  // ── Build root menu items ──
 
-  for (const item of items) {
-    if (item === 'separator') {
-      menu.appendChild(el('div', { class: 'context-menu-separator' }));
-      continue;
-    }
+  const menuItems = buildMenuLevel(menu, items);
 
-    const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+  function attachHandlers(levelItems, depth) {
+    for (let i = 0; i < levelItems.length; i++) {
+      const item = levelItems[i];
 
-    const row = el('div', {
-      class: ['context-menu-item', item.danger ? 'danger' : '', hasChildren ? 'has-children' : ''].filter(Boolean).join(' '),
-    });
-    row.textContent = item.label;
-    if (hasChildren) {
-      row.appendChild(el('span', { class: 'submenu-arrow', textContent: '\u25B8' }));
-    }
-
-    const idx = menuItems.length;
-
-    if (hasChildren) {
-      menuItems.push({ el: row, childrenItems: item.children });
-      row.addEventListener('click', () => openSubMenu(idx));
-      row.addEventListener('mouseenter', () => {
-        navList.setFocusedIndex(idx);
-        clearTimeout(closeTimer);
-        hoverTimer = setTimeout(() => openSubMenu(idx), 150);
-      });
-      row.addEventListener('mouseleave', () => {
-        clearTimeout(hoverTimer);
-        closeTimer = setTimeout(() => {
-          if (activeSubParentIdx === idx) closeSubMenu();
-        }, 200);
-      });
-    } else {
-      menuItems.push({ el: row, action: item.action });
-      row.addEventListener('click', () => {
-        closeContextMenu();
-        item.action();
-      });
-      row.addEventListener('mouseenter', () => {
-        if (!inSubMenu) navList.setFocusedIndex(idx);
-        // Close any open sub-menu when hovering a non-parent item
-        if (activeSubMenu) {
+      if (item.childrenItems) {
+        item.el.addEventListener('click', () => openSubAt(depth, i));
+        item.el.addEventListener('mouseenter', () => {
+          if (subStack.length === depth) navList.setFocusedIndex(i);
+          clearTimeout(closeTimer);
           clearTimeout(hoverTimer);
-          closeSubMenu();
-        }
-      });
+          hoverTimer = setTimeout(() => openSubAt(depth, i), 150);
+        });
+        item.el.addEventListener('mouseleave', () => {
+          clearTimeout(hoverTimer);
+          closeTimer = setTimeout(() => {
+            while (subStack.length > depth) closeTopSub();
+          }, 200);
+        });
+      } else {
+        item.el.addEventListener('click', () => {
+          closeContextMenu();
+          item.action?.();
+        });
+        item.el.addEventListener('mouseenter', () => {
+          // Close deeper sub-menus when hovering a leaf item
+          clearTimeout(hoverTimer);
+          if (subStack.length > depth) {
+            while (subStack.length > depth) closeTopSub();
+          }
+          navList.setFocusedIndex(i);
+        });
+      }
     }
-
-    menu.appendChild(row);
   }
 
+  attachHandlers(menuItems, 0);
   navList.setItems(menuItems.map(m => m.el));
 
   // ── ArrowRight / ArrowLeft for sub-menu navigation ──
 
   function onSubMenuKey(e) {
     if (e.key === 'ArrowRight') {
-      if (!inSubMenu) {
-        const idx = navList.getFocusedIndex();
-        if (idx >= 0 && menuItems[idx]?.childrenItems) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          openSubMenu(idx);
-        }
-      }
-    } else if (e.key === 'ArrowLeft') {
-      if (inSubMenu) {
+      const currentItems = getCurrentItems();
+      const idx = navList.getFocusedIndex();
+      if (idx >= 0 && currentItems[idx]?.childrenItems) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        closeSubMenu();
+        openSubAt(subStack.length, idx);
+      }
+    } else if (e.key === 'ArrowLeft') {
+      if (subStack.length > 0) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeTopSub();
       }
     }
   }
@@ -154,50 +170,37 @@ export function showContextMenu(x, y, items, opts = {}) {
 
   // ── Sub-menu open / close ──
 
-  function openSubMenu(parentIdx) {
-    if (activeSubParentIdx === parentIdx && activeSubMenu) return; // already open
-    closeSubMenu();
-
-    const parentItem = menuItems[parentIdx];
+  function openSubAt(depth, parentIdx) {
+    // Get the items at the requested depth
+    const parentItems = depth === 0 ? menuItems : subStack[depth - 1].items;
+    const parentItem = parentItems[parentIdx];
     if (!parentItem?.childrenItems) return;
+
+    // If this exact sub-menu is already open at this depth, do nothing
+    if (subStack.length > depth && subStack[depth]._parentIdx === parentIdx) return;
+
+    // Close everything deeper than the requested depth
+    while (subStack.length > depth) closeTopSub();
 
     // Build sub-menu DOM
     const sub = el('div', { class: 'context-menu context-submenu' });
-    subMenuItems = [];
-
-    for (const child of parentItem.childrenItems) {
-      if (child === 'separator') {
-        sub.appendChild(el('div', { class: 'context-menu-separator' }));
-        continue;
-      }
-      const childRow = el('div', {
-        class: ['context-menu-item', child.danger ? 'danger' : ''].filter(Boolean).join(' '),
-        textContent: child.label,
-      });
-      const childIdx = subMenuItems.length;
-      childRow.addEventListener('click', () => {
-        closeContextMenu();
-        child.action();
-      });
-      childRow.addEventListener('mouseenter', () => {
-        clearTimeout(closeTimer);
-        if (inSubMenu) navList.setFocusedIndex(childIdx);
-      });
-      subMenuItems.push({ el: childRow, action: child.action });
-      sub.appendChild(childRow);
-    }
+    const subItems = buildMenuLevel(sub, parentItem.childrenItems);
+    attachHandlers(subItems, depth + 1);
 
     // Keep sub-menu open when mouse is over it
     sub.addEventListener('mouseenter', () => clearTimeout(closeTimer));
     sub.addEventListener('mouseleave', () => {
-      closeTimer = setTimeout(() => closeSubMenu(), 200);
+      closeTimer = setTimeout(() => {
+        while (subStack.length > depth) closeTopSub();
+      }, 200);
     });
 
     // Position sub-menu next to parent row
     document.body.appendChild(sub);
     const parentRect = parentItem.el.getBoundingClientRect();
+    const parentMenu = depth === 0 ? menu : subStack[depth - 1].element;
+    const menuRect = parentMenu.getBoundingClientRect();
     const subRect = sub.getBoundingClientRect();
-    const menuRect = menu.getBoundingClientRect();
 
     let subX = menuRect.right - 2;
     let subY = parentRect.top;
@@ -214,30 +217,27 @@ export function showContextMenu(x, y, items, opts = {}) {
     sub.style.left = `${Math.max(0, subX)}px`;
     sub.style.top = `${Math.max(0, subY)}px`;
 
-    activeSubMenu = sub;
-    activeSubParentIdx = parentIdx;
+    // Push onto stack
+    const prevFocusIdx = navList.getFocusedIndex();
+    subStack.push({ element: sub, items: subItems, parentFocusIdx: prevFocusIdx, _parentIdx: parentIdx });
 
-    // Swap NavigableList to sub-menu items
-    parentFocusIdx = parentIdx;
-    inSubMenu = true;
-    navList.setItems(subMenuItems.map(m => m.el));
+    // Switch NavigableList to sub-menu items
+    navList.setItems(subItems.map(m => m.el));
     navList.setFocusedIndex(0);
   }
 
-  function closeSubMenu() {
+  function closeTopSub() {
     clearTimeout(hoverTimer);
     clearTimeout(closeTimer);
-    if (!activeSubMenu) return;
+    if (subStack.length === 0) return;
 
-    activeSubMenu.remove();
-    activeSubMenu = null;
-    activeSubParentIdx = -1;
-    subMenuItems = [];
-    inSubMenu = false;
+    const top = subStack.pop();
+    top.element.remove();
 
-    // Restore NavigableList to parent items
-    navList.setItems(menuItems.map(m => m.el));
-    navList.setFocusedIndex(parentFocusIdx);
+    // Restore NavigableList to the new top level
+    const newItems = subStack.length === 0 ? menuItems : subStack[subStack.length - 1].items;
+    navList.setItems(newItems.map(m => m.el));
+    navList.setFocusedIndex(top.parentFocusIdx);
   }
 
   // ── Position parent menu ──
@@ -257,7 +257,9 @@ export function showContextMenu(x, y, items, opts = {}) {
   }
 
   function onDocClick(e) {
-    if (!menu.contains(e.target) && !activeSubMenu?.contains(e.target)) closeContextMenu();
+    if (!menu.contains(e.target) && !subStack.some(s => s.element.contains(e.target))) {
+      closeContextMenu();
+    }
   }
   // Defer click listeners to avoid the same click closing the menu.
   requestAnimationFrame(() => {
@@ -268,7 +270,7 @@ export function showContextMenu(x, y, items, opts = {}) {
   menu._cleanup = () => {
     clearTimeout(hoverTimer);
     clearTimeout(closeTimer);
-    if (activeSubMenu) { activeSubMenu.remove(); activeSubMenu = null; }
+    while (subStack.length > 0) { subStack.pop().element.remove(); }
     navList.destroy();
     document.removeEventListener('keydown', onSubMenuKey, true);
     document.removeEventListener('click', onDocClick);
@@ -285,6 +287,5 @@ export function closeContextMenu() {
     activeMenu._cleanup?.();
     activeMenu.remove();
     activeMenu = null;
-    menuItems = [];
   }
 }

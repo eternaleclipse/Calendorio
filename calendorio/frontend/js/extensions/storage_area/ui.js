@@ -129,38 +129,62 @@ export function createStorageUI(calendar, ops) {
 	function addCopyMoveItems(items, tabId) {
 		const tab = tabs.find(t => t.id === tabId);
 		const name = tab?.name || 'Storage';
+		const today = new Date(); today.setHours(0, 0, 0, 0);
+		const tomorrow = addDays(today, 1);
 		const selectedDay = calendar.getState('currentDate');
-		const dayAfter = addDays(selectedDay, 1);
+		const selectedDayDate = new Date(selectedDay); selectedDayDate.setHours(0, 0, 0, 0);
+		const todayYMD = toDateISO(today);
+		const tomorrowYMD = toDateISO(tomorrow);
+		const selectedYMD = toDateISO(selectedDayDate);
+		const showSelected = selectedYMD !== todayYMD && selectedYMD !== tomorrowYMD;
 
-		const children = [
-			{ label: 'Copy to selected day', action: () => ops.copyStorageToDate(tabId, selectedDay) },
-			{ label: 'Copy to day after selected', action: () => ops.copyStorageToDate(tabId, dayAfter) },
-			{ label: 'Copy to Another Date\u2026', action: async () => {
-				const target = await promptDate(`Copy "${name}" to date`, selectedDay);
-				if (target) await ops.copyStorageToDate(tabId, target);
-			}},
-			'separator',
-			{ label: 'Move to selected day', action: () => ops.moveStorageToDate(tabId, selectedDay) },
-			{ label: 'Move to day after selected', action: () => ops.moveStorageToDate(tabId, dayAfter) },
-			{ label: 'Move to Another Date\u2026', action: async () => {
-				const target = await promptDate(`Move "${name}" to date`, selectedDay);
-				if (target) await ops.moveStorageToDate(tabId, target);
-			}},
+		const otherTabs = tabs.filter(t => t.id !== tabId);
+
+		// ── Copy sub-menu ──
+		const copyChildren = [
+			{ label: 'Today', action: () => ops.copyStorageToDate(tabId, today) },
+			{ label: 'Tomorrow', action: () => ops.copyStorageToDate(tabId, tomorrow) },
 		];
-
-		if (tabs.length >= 2) {
-			children.push('separator');
-			children.push({ label: 'Copy to Tab\u2026', action: async () => {
-				const targetTabId = await promptTab(`Copy "${name}" to tab`, tabId);
-				if (targetTabId != null) await ops.copyStorageToTab(tabId, targetTabId);
-			}});
-			children.push({ label: 'Move to Tab\u2026', action: async () => {
-				const targetTabId = await promptTab(`Move "${name}" to tab`, tabId);
-				if (targetTabId != null) await ops.moveStorageToTab(tabId, targetTabId);
-			}});
+		if (showSelected) copyChildren.push(
+			{ label: 'Selected day', action: () => ops.copyStorageToDate(tabId, selectedDayDate) },
+		);
+		copyChildren.push({ label: 'Choose date\u2026', action: async () => {
+			const target = await promptDate(`Copy "${name}" to date`, selectedDayDate);
+			if (target) await ops.copyStorageToDate(tabId, target);
+		}});
+		if (otherTabs.length > 0) {
+			copyChildren.push('separator');
+			copyChildren.push({
+				label: 'Storage tab\u2026', children: otherTabs
+					.map(t => ({ label: t.name, action: async () => {
+						await ops.copyStorageToTab(tabId, t.id);
+					}})),
+			});
 		}
+		items.push({ label: `Copy "${name}" to\u2026`, children: copyChildren });
 
-		items.push({ label: `Copy / Move "${name}"\u2026`, children });
+		// ── Move sub-menu ──
+		const moveChildren = [
+			{ label: 'Today', action: () => ops.moveStorageToDate(tabId, today) },
+			{ label: 'Tomorrow', action: () => ops.moveStorageToDate(tabId, tomorrow) },
+		];
+		if (showSelected) moveChildren.push(
+			{ label: 'Selected day', action: () => ops.moveStorageToDate(tabId, selectedDayDate) },
+		);
+		moveChildren.push({ label: 'Choose date\u2026', action: async () => {
+			const target = await promptDate(`Move "${name}" to date`, selectedDayDate);
+			if (target) await ops.moveStorageToDate(tabId, target);
+		}});
+		if (otherTabs.length > 0) {
+			moveChildren.push('separator');
+			moveChildren.push({
+				label: 'Storage tab\u2026', children: otherTabs
+					.map(t => ({ label: t.name, action: async () => {
+						await ops.moveStorageToTab(tabId, t.id);
+					}})),
+			});
+		}
+		items.push({ label: `Move "${name}" to\u2026`, children: moveChildren });
 	}
 
 	// ── Tab management dialogs ────────────────────────────────────────────

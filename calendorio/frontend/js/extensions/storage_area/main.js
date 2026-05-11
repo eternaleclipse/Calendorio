@@ -21,6 +21,8 @@
 import { createStorageOps } from './ops.js';
 import { createStorageUI } from './ui.js';
 import { registerStorageActions } from './keys.js';
+import { addDays, toDateISO } from '../../util/date.js';
+import { promptDate } from '../../util/copy-helpers.js';
 
 export function activate(calendar) {
 
@@ -90,49 +92,181 @@ export function activate(calendar) {
 		}
 	});
 
-	// ── Context menu: copy/move to storage tab ───────────────────────────
+	// ── Context menu: copy/move targets ──────────────────────────────────
 
-	calendar.on('contextMenu:opening', ({ context, event, day, items }) => {
+	calendar.on('contextMenu:buildCopyMove', ({ context, event, day, multiSelectedIds, dateTargets, storageTargets }) => {
+		const allTabs = ui.tabs();
+		const activeTabId = ui.getActiveTabId();
+		const activeTab = allTabs.find(t => t.id === activeTabId);
+
 		if (context === 'event') {
 			if (event?.extra_data?.storage) {
-				// Storage event → copy/move to another storage tab
-				const allTabs = ui.tabs();
-				if (allTabs.length < 2) return;
-				const otherTabs = allTabs.filter(t => t.id !== event.extra_data.storage_day);
-				if (otherTabs.length === 0) return;
-				items.push({
-					label: 'Copy to Tab\u2026', children: otherTabs
-						.map(t => ({ label: t.name, action: async () => { await ops.copyEventToTab(event.id, t.id); calendar.reloadData(); } })),
-				});
-				items.push({
-					label: 'Move to Tab\u2026', children: otherTabs
-						.map(t => ({ label: t.name, action: async () => { await ops.moveEventToTab(event.id, t.id); calendar.reloadData(); } })),
-				});
+				// Storage event → date targets + other-tab targets
+				pushStorageEventDateTargets(dateTargets, event);
+				pushStorageEventTabTargets(storageTargets, event, allTabs);
 			} else {
-				// Main-view event → copy/move to storage tab
-				const allTabs = ui.tabs();
-				const tabItems = allTabs
-					.map(t => ({ label: t.name, action: async () => { await ops.copyToStorage(event.id, t.id); calendar.reloadData(); } }));
-				items.push({ label: 'Copy to Storage\u2026', children: tabItems });
-				const moveItems = allTabs
-					.map(t => ({ label: t.name, action: async () => { await ops.moveToStorage(event.id, t.id); calendar.reloadData(); } }));
-				items.push({ label: 'Move to Storage\u2026', children: moveItems });
+				// Main-view event → storage tab targets
+				pushMainEventTabTargets(storageTargets, event, allTabs, activeTab, multiSelectedIds);
 			}
 		}
 
 		if (context === 'day' && day) {
-			// Day → copy/move all events to storage tab
-			const allTabs = ui.tabs();
-			items.push({
-				label: 'Copy day to Storage\u2026', children: allTabs
+			pushDayTabTargets(storageTargets, day, allTabs, activeTab);
+		}
+	});
+
+	function pushStorageEventDateTargets(dateTargets, event) {
+		const today = new Date(); today.setHours(0, 0, 0, 0);
+		const tomorrow = addDays(today, 1);
+		const selectedDay = new Date(calendar.getState('currentDate'));
+		selectedDay.setHours(0, 0, 0, 0);
+		const todayYMD = toDateISO(today);
+		const tomorrowYMD = toDateISO(tomorrow);
+		const selectedYMD = toDateISO(selectedDay);
+		const showSelected = selectedYMD !== todayYMD && selectedYMD !== tomorrowYMD;
+
+		function copyTo(target) {
+			return async () => {
+				await calendar.addEvent(ops.prepareForDate(event, target));
+				await calendar.reloadData();
+			};
+		}
+
+		function moveTo(target) {
+			return async () => {
+				await calendar.updateEvent(event.id, ops.changesForDate(event, target));
+				await calendar.reloadData();
+			};
+		}
+
+		dateTargets.copy.push({ label: 'Today', action: copyTo(today) });
+		dateTargets.copy.push({ label: 'Tomorrow', action: copyTo(tomorrow) });
+		if (showSelected) dateTargets.copy.push({ label: 'Selected day', action: copyTo(selectedDay) });
+		dateTargets.copy.push({
+			label: 'Choose date\u2026',
+			action: async () => {
+				const target = await promptDate('Copy event to date', today);
+				if (target) await copyTo(target)();
+			},
+		});
+
+		dateTargets.move.push({ label: 'Today', action: moveTo(today) });
+		dateTargets.move.push({ label: 'Tomorrow', action: moveTo(tomorrow) });
+		if (showSelected) dateTargets.move.push({ label: 'Selected day', action: moveTo(selectedDay) });
+		dateTargets.move.push({
+			label: 'Choose date\u2026',
+			action: async () => {
+				const target = await promptDate('Move event to date', today);
+				if (target) await moveTo(target)();
+			},
+		});
+	}
+
+	function pushStorageEventTabTargets(storageTargets, event, allTabs) {
+		const eventTabId = event.extra_data.storage_day;
+		const activeTabId = ui.getActiveTabId();
+		const activeTab = allTabs.find(t => t.id === activeTabId);
+		const otherTabs = allTabs.filter(t => t.id !== eventTabId);
+
+		// Direct action: copy/move to active tab (if it's not the event's own tab)
+		if (activeTab && activeTabId !== eventTabId) {
+			storageTargets.copy.push({
+				label: activeTab.name,
+				action: async () => { await ops.copyEventToTab(event.id, activeTabId); calendar.reloadData(); },
+			});
+			storageTargets.move.push({
+				label: activeTab.name,
+				action: async () => { await ops.moveEventToTab(event.id, activeTabId); calendar.reloadData(); },
+			});
+		}
+
+		// Nested sub-menu: choose from other tabs
+		const tabsForMenu = otherTabs.filter(t => t.id !== activeTabId);
+		if (tabsForMenu.length > 0) {
+			storageTargets.copy.push({
+				label: 'Storage tab\u2026', children: tabsForMenu
+					.map(t => ({ label: t.name, action: async () => { await ops.copyEventToTab(event.id, t.id); calendar.reloadData(); } })),
+			});
+			storageTargets.move.push({
+				label: 'Storage tab\u2026', children: tabsForMenu
+					.map(t => ({ label: t.name, action: async () => { await ops.moveEventToTab(event.id, t.id); calendar.reloadData(); } })),
+			});
+		}
+	}
+
+	function pushMainEventTabTargets(storageTargets, event, allTabs, activeTab, multiSelectedIds) {
+		const isMulti = multiSelectedIds.size >= 2;
+
+		function copyAction(tabId) {
+			if (isMulti) {
+				return async () => {
+					const ids = [...multiSelectedIds];
+					for (const id of ids) await ops.copyToStorage(id, tabId);
+					calendar.reloadData();
+				};
+			}
+			return async () => { await ops.copyToStorage(event.id, tabId); calendar.reloadData(); };
+		}
+
+		function moveAction(tabId) {
+			if (isMulti) {
+				return async () => {
+					const ids = [...multiSelectedIds];
+					for (const id of ids) await ops.moveToStorage(id, tabId);
+					calendar.reloadData();
+				};
+			}
+			return async () => { await ops.moveToStorage(event.id, tabId); calendar.reloadData(); };
+		}
+
+		// Direct action: copy/move to active tab
+		if (activeTab) {
+			storageTargets.copy.push({ label: activeTab.name, action: copyAction(activeTab.id) });
+			storageTargets.move.push({ label: activeTab.name, action: moveAction(activeTab.id) });
+		}
+
+		// Nested sub-menu: choose from other tabs
+		const otherTabs = allTabs.filter(t => t.id !== activeTab?.id);
+		if (otherTabs.length > 0) {
+			storageTargets.copy.push({
+				label: 'Storage tab\u2026', children: otherTabs
+					.map(t => ({ label: t.name, action: copyAction(t.id) })),
+			});
+			storageTargets.move.push({
+				label: 'Storage tab\u2026', children: otherTabs
+					.map(t => ({ label: t.name, action: moveAction(t.id) })),
+			});
+		}
+	}
+
+	function pushDayTabTargets(storageTargets, day, allTabs, activeTab) {
+		// Direct action: copy/move day to active tab
+		if (activeTab) {
+			storageTargets.copy.push({
+				label: activeTab.name,
+				action: () => ops.copyDayToTab(day, activeTab.id),
+			});
+			storageTargets.move.push({
+				label: activeTab.name,
+				action: () => ops.moveDayToTab(day, activeTab.id),
+			});
+		}
+
+		// Nested sub-menu: choose from other tabs
+		const otherTabs = allTabs.filter(t => t.id !== activeTab?.id);
+		if (otherTabs.length > 0) {
+			storageTargets.copy.push({
+				label: 'Storage tab\u2026', children: otherTabs
 					.map(t => ({ label: t.name, action: () => ops.copyDayToTab(day, t.id) })),
 			});
-			items.push({
-				label: 'Move day to Storage\u2026', children: allTabs
+			storageTargets.move.push({
+				label: 'Storage tab\u2026', children: otherTabs
 					.map(t => ({ label: t.name, action: () => ops.moveDayToTab(day, t.id) })),
 			});
 		}
-	});
+	}
+
+	// Copy/Move to storage items are now in contextMenu:buildCopyMove above.
 
 	// ── Search integration ────────────────────────────────────────────────
 

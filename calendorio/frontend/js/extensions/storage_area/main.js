@@ -141,7 +141,7 @@ export function activate(calendar) {
 		label: 'S[t]orage',
 		hoverText: 'Include storage events',
 		defaultOn: false,
-		shortcuts: ['Alt+o'],
+		shortcuts: ['Ctrl+o'],
 	});
 
 	// ── Keyboard ──────────────────────────────────────────────────────────

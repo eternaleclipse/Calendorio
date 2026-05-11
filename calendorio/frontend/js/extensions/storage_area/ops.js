@@ -23,7 +23,7 @@ export function createStorageOps(calendar) {
 
 	function getStorageEventsSorted(storageDay) {
 		return getStorageEvents(storageDay)
-			.sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+			.sort((a, b) => minutesSinceMidnight(resolveTime(a).start) - minutesSinceMidnight(resolveTime(b).start));
 	}
 
 	function hasReferenceDate(event) {

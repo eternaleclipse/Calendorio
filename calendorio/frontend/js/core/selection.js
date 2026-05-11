@@ -78,7 +78,7 @@ export function selectEvent(id, { addToMulti = false, forceAdd = false, preserve
     if (ev?.start && !ev.extra_data?.storage) {
       const eventDate = recurrenceDate ? new Date(recurrenceDate + 'T00:00:00') : new Date(ev.start);
       const current = get('currentDate');
-      if (current && !isSameDay(eventDate, current)) set('currentDate', eventDate);
+      if (current && !isSameDay(eventDate, current)) bus.emit('navigate', { date: eventDate });
     }
   }
   bus.emit('selection:changed', { selectedId: id, multiSelectedIds: new Set(multiSelectedIds) });

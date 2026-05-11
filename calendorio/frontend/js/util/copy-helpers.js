@@ -167,6 +167,43 @@ export function promptConflict(title, targetLabel) {
   });
 }
 
+// ── Copy logic ───────────────────────────────────────────────────────────────
+
+/**
+ * Copy a list of source events to a target day/week, applying a day delta.
+ * Runs a conflict check against destEvents (events already on the target).
+ */
+export async function copyEvents(calendar, sourceEvents, destEvents, delta) {
+  const destTitles = new Set(destEvents.map(e => e.title));
+  let rememberedAction = null;
+
+  for (const ev of sourceEvents) {
+    const shifted = shiftEvent(stripMeta(ev), delta);
+
+    if (destTitles.has(ev.title)) {
+      let action;
+      if (rememberedAction) {
+        action = rememberedAction;
+      } else {
+        const target = new Date(ev.start);
+        target.setDate(target.getDate() + delta);
+        const res = await promptConflict(ev.title, toDateISO(target));
+        if (res.remember) rememberedAction = res.action;
+        action = res.action;
+      }
+
+      if (action === 'old') continue;
+      if (action === 'new') {
+        for (const existing of destEvents.filter(e => e.title === ev.title)) {
+          await calendar.deleteEvent(existing.id);
+        }
+      }
+    }
+
+    await calendar.addEvent(shifted);
+  }
+}
+
 // ── Event manipulation helpers ────────────────────────────────────────────────
 
 /** Strip id and timestamps from an event, leaving only the data fields. */

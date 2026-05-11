@@ -431,21 +431,19 @@ export function activate(calendar) {
 
   // ── Context menu: day export ──
 
-  calendar.on('contextMenu:opening', ({ context, day, items }) => {
-    if (context !== 'day') return;
-    items.push({
-      label: 'Export day to .ics',
-      action: () => exportDay(day),
-    });
-  });
-
-  // ── Event dialog hamburger menu ──
-
-  calendar.on('eventDialog:hamburger', ({ event, items }) => {
-    items.push({
-      label: 'Export to .ics',
-      action: () => exportSingle(event),
-    });
+  calendar.on('contextMenu:opening', ({ context, event, day, items }) => {
+    if (context === 'event') {
+      items.push({
+        label: 'Export to .ics',
+        action: () => exportSingle(event),
+      });
+    }
+    if (context === 'day') {
+      items.push({
+        label: 'Export day to .ics',
+        action: () => exportDay(day),
+      });
+    }
   });
 
   // ── Search panel export button ──

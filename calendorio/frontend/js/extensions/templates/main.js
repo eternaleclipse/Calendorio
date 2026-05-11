@@ -155,88 +155,6 @@ function buildWeekItems(calendar, items, wkStart) {
 
 export function activate(calendar) {
 
-  // -- Shared event items builder (used by context menu and dialog hamburger) --
-
-  function buildEventItems(event, items, { afterAction, flat } = {}) {
-    const done = afterAction || (() => calendar.reloadData());
-
-    const copyMoveChildren = [
-      {
-        label: 'Copy to Tomorrow',
-        action: async () => {
-          calendar.beginUndoGroup(`Copy "${event.title || '(no title)'}" to tomorrow`);
-          try {
-            const shifted = shiftEvent(stripMeta(event), 1);
-            await calendar.addEvent(shifted);
-          } finally {
-            calendar.endUndoGroup();
-          }
-          await done();
-        },
-      },
-      {
-        label: 'Copy to Another Date\u2026',
-        action: async () => {
-          const currentDate = event.start ? new Date(event.start) : new Date();
-          const target = await promptDate('Copy event to date', currentDate);
-          if (!target) return;
-          const delta = daysBetween(currentDate, target);
-          const shifted = shiftEvent(stripMeta(event), delta);
-          calendar.showEventDialog(null, shifted, () => calendar.reloadData());
-        },
-      },
-      'separator',
-      {
-        label: 'Move to Tomorrow',
-        action: async () => {
-          calendar.beginUndoGroup(`Move "${event.title || '(no title)'}" to tomorrow`);
-          try {
-            await calendar.updateEvent(event.id, shiftChanges(event, 1));
-          } finally {
-            calendar.endUndoGroup();
-          }
-          await done();
-        },
-      },
-      {
-        label: 'Move to Another Date\u2026',
-        action: async () => {
-          const currentDate = event.start ? new Date(event.start) : new Date();
-          const target = await promptDate('Move event to date', currentDate);
-          if (!target) return;
-          const delta = daysBetween(currentDate, target);
-          if (delta === 0) return;
-          calendar.beginUndoGroup(`Move "${event.title || '(no title)'}" to ${toDateISO(target)}`);
-          try {
-            await calendar.updateEvent(event.id, shiftChanges(event, delta));
-          } finally {
-            calendar.endUndoGroup();
-          }
-          await done();
-        },
-      },
-    ];
-
-    // Hamburger menu uses flat layout (no sub-menus in modals)
-    if (flat) {
-      items.push(...copyMoveChildren.filter(c => c !== 'separator'));
-    } else {
-      items.push({ label: 'Copy / Move\u2026', children: copyMoveChildren });
-    }
-
-    items.push({
-      label: 'Save as Template\u2026',
-      action: async () => {
-        const name = await promptName('Save event as template');
-        if (!name) return;
-        const data = loadTemplates(calendar);
-        data.templates.events.push({ name, data: stripMeta(event) });
-        await saveTemplates(calendar, data);
-        calendar.showToast(`Template "${name}" saved`, { type: 'success', duration: 2500 });
-      },
-    });
-  }
-
   // -- Copy/Move date targets (for contextMenu:buildCopyMove) --
 
   function dateVisibility(sourceDate) {
@@ -465,12 +383,6 @@ export function activate(calendar) {
         calendar.showToast(`Template "${name}" saved`, { type: 'success', duration: 2500 });
       },
     });
-  });
-
-  // -- Event dialog hamburger menu --
-
-  calendar.on('eventDialog:hamburger', ({ event, items, closeDialog }) => {
-    buildEventItems(event, items, { afterAction: closeDialog, flat: true });
   });
 
   // -- Day context menu items (guideline 14) --

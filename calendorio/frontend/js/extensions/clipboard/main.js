@@ -389,6 +389,8 @@ export function activate(calendar) {
           },
         });
       }
+
+      items.push('separator');
     }
 
     if (context === 'slot' && eventClipboard) {
@@ -421,11 +423,22 @@ export function activate(calendar) {
 
   calendar.on('eventDialog:hamburger', ({ event, items }) => {
     items.push({
-      label: 'Copy event details to clipboard',
+      label: 'Copy event details',
       action: () => {
         setEventClipboard(stripMeta(event));
         calendar.showToast('Copied event details', { type: 'success', duration: 2000 });
       },
     });
+
+    if (eventClipboard) {
+      items.push({
+        label: 'Paste event details',
+        action: () => {
+          const pasteDay = event.start ? new Date(event.start) : calendar.getState('currentDate');
+          const pasteStart = computePasteStart(pasteDay, true);
+          doPaste(pasteStart);
+        },
+      });
+    }
   });
 }

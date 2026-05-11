@@ -222,7 +222,7 @@ export function buildHamburgerItems(event, modal, formData, close, onDone) {
 
 	const items = [
 		{
-			label: 'Copy (current edits)',
+			label: 'New from edits',
 			action: async () => {
 				const copyData = collectFormValues(modal, formData);
 				copyData.title = (copyData.title || event.title) + suffix;
@@ -230,18 +230,7 @@ export function buildHamburgerItems(event, modal, formData, close, onDone) {
 					await addEvent(copyData);
 					close();
 					onDone?.();
-				} catch (err) { showErrorToast('Failed to copy event', err); }
-			},
-		},
-		{
-			label: 'Duplicate (saved)',
-			action: async () => {
-				const { id, created_at, updated_at, deleted_at, ...rest } = event;
-				try {
-					await addEvent({ ...rest, title: event.title + suffix });
-					close();
-					onDone?.();
-				} catch (err) { showErrorToast('Failed to duplicate event', err); }
+				} catch (err) { showErrorToast('Failed to create event', err); }
 			},
 		},
 	];

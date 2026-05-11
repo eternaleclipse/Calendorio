@@ -137,7 +137,7 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
     - Delete
 - **Event Clipboard**:
   - An internal clipboard for events. Copy an event's details, paste it somewhere else. All event properties are preserved except the ID (paste creates a new event) and recurrence (paste creates a single instance).
-  - **Copy**: **`Ctrl+C`** when event is selected, or "Copy event details" in right-click menu, or "Copy event details to clipboard" in the 3-dots menu of the edit dialog.
+  - **Copy**: **`Ctrl+C`** when event is selected, or "Copy event details" in right-click menu or the edit dialog's ⋮ menu.
   - **Cut**: **`Ctrl+X`** — copies the event details to clipboard and deletes the selected event(s).
   - **Paste**: **`Ctrl+V`** pastes to the currently selected day (at current clock time, snapped to grid), or right-click an empty slot → "Paste event details here" (pastes at clicked time), or right-click a day → "Paste event details here".
   - **Copy calendar + color**: **`Ctrl+Shift+C`** copies the event's calendar assignment and color. **`Ctrl+Shift+V`** pastes both onto selected event(s). **`Ctrl+Shift+X`** copies and resets to default calendar and inherited color.
@@ -274,8 +274,7 @@ Calendorio supports the iCalendar (.ics) standard for exchanging events with oth
 - All imported events are added as a single undoable action
 
 **Export:**
-- Right-click a day → "Export day to .ics"
-- Event dialog hamburger menu → "Export to .ics"
+- Right-click an event → "Export to .ics", or right-click a day → "Export day to .ics"
 - Command palette → "Export selected events to .ics" or "Export all events to .ics"
 - Search panel → "Export Results to .ics" button (appears when search results exist)
 

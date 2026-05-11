@@ -7,7 +7,7 @@
 
 import { get, set, getSettings, getVisibleEvents } from '../state.js';
 import { bus } from '../util/event-bus.js';
-import { startOfWeek, addDays, ndayWindowStart } from '../util/date.js';
+import { startOfWeek, addDays, ndayWindowStart, isSameDay } from '../util/date.js';
 
 function getOffsetFromContainer(el, container) {
   let top = 0;
@@ -71,6 +71,16 @@ export function selectEvent(id, { addToMulti = false, forceAdd = false, preserve
   }
   set('selectedRecurrenceDate', recurrenceDate);
   updateSelectionVisuals();
+  // Keep currentDate in sync with the selected event's day so that
+  // day-navigation (left/right arrow) is relative to the event's actual position.
+  if (id) {
+    const ev = get('events').find(e => e.id === id);
+    if (ev?.start && !ev.extra_data?.storage) {
+      const eventDate = recurrenceDate ? new Date(recurrenceDate + 'T00:00:00') : new Date(ev.start);
+      const current = get('currentDate');
+      if (current && !isSameDay(eventDate, current)) set('currentDate', eventDate);
+    }
+  }
   bus.emit('selection:changed', { selectedId: id, multiSelectedIds: new Set(multiSelectedIds) });
 }
 

@@ -13,12 +13,11 @@ import { openModal } from '../components/modal.js';
 /** Prompt for a text value. Resolves to a trimmed string or null (cancelled). */
 export function promptInput(title, { okLabel = 'OK', placeholder = '', defaultValue = '' } = {}) {
   return new Promise(resolve => {
-    let resolved = false;
+    let result = null;
 
     const { modal, body, close } = openModal({
       title,
-      enterSubmits: false,
-      onClose: () => { if (!resolved) resolve(null); },
+      onClose: () => resolve(result),
     });
 
     const input = el('input', {
@@ -30,24 +29,13 @@ export function promptInput(title, { okLabel = 'OK', placeholder = '', defaultVa
     });
     body.appendChild(input);
 
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        const v = input.value.trim();
-        if (!v) return;
-        resolved = true;
-        close();
-        resolve(v);
-      }
-    });
-
     modal.appendChild(el('div', { class: 'modal-actions' }, [
       el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
       el('button', { class: 'btn btn-primary', textContent: okLabel, onClick: () => {
         const v = input.value.trim();
         if (!v) return;
-        resolved = true;
+        result = v;
         close();
-        resolve(v);
       }}),
     ]));
 
@@ -58,12 +46,11 @@ export function promptInput(title, { okLabel = 'OK', placeholder = '', defaultVa
 /** Prompt for a date. Resolves to a Date or null (cancelled). */
 export function promptDate(title, defaultDate = new Date()) {
   return new Promise(resolve => {
-    let resolved = false;
+    let result = null;
 
     const { modal, body, close } = openModal({
       title,
-      enterSubmits: false,
-      onClose: () => { if (!resolved) resolve(null); },
+      onClose: () => resolve(result),
     });
 
     let selectedDate = new Date(defaultDate);
@@ -73,21 +60,11 @@ export function promptDate(title, defaultDate = new Date()) {
     });
     body.appendChild(picker);
 
-    picker.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        resolved = true;
-        close();
-        resolve(selectedDate);
-      }
-    });
-
     modal.appendChild(el('div', { class: 'modal-actions' }, [
       el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
       el('button', { class: 'btn btn-primary', textContent: 'OK', onClick: () => {
-        resolved = true;
+        result = selectedDate;
         close();
-        resolve(selectedDate);
       }}),
     ]));
 
@@ -101,12 +78,12 @@ export function promptDate(title, defaultDate = new Date()) {
  */
 export function promptConflict(title, targetLabel) {
   return new Promise(resolve => {
-    let resolved = false;
+    let result = null;
 
     const { modal, body, close } = openModal({
       title: 'Conflict',
       enterSubmits: false,
-      onClose: () => { if (!resolved) resolve(null); },
+      onClose: () => resolve(result),
     });
 
     body.appendChild(el('p', {
@@ -121,9 +98,8 @@ export function promptConflict(title, targetLabel) {
     ]));
 
     const finish = (action) => {
-      resolved = true;
+      result = { action, remember: rememberCheck.checked };
       close();
-      resolve({ action, remember: rememberCheck.checked });
     };
 
     modal.appendChild(el('div', { class: 'modal-actions' }, [

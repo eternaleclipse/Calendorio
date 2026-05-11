@@ -61,12 +61,12 @@ const CREATE_NEW_VALUE = '__create_new__';
  */
 function promptCalendar(calendars, addCalendarFn) {
   return new Promise(resolve => {
-    let resolved = false;
+    let result = null;
 
     const { modal, body, close } = openModal({
       title: 'Import to calendar',
       enterSubmits: false,
-      onClose: () => { if (!resolved) resolve(null); },
+      onClose: () => resolve(result),
     });
 
     const select = el('select', { class: 'input', style: { width: '100%' } }, [
@@ -95,14 +95,11 @@ function promptCalendar(calendars, addCalendarFn) {
         const name = nameInput.value.trim();
         if (!name) { nameInput.focus(); return; }
         const newCal = await addCalendarFn({ name });
-        resolved = true;
-        close();
-        resolve(newCal.id);
+        result = newCal.id;
       } else {
-        resolved = true;
-        close();
-        resolve(select.value);
+        result = select.value;
       }
+      close();
     }
 
     const onKey = e => {
@@ -123,11 +120,11 @@ function promptCalendar(calendars, addCalendarFn) {
 /** Simple confirm dialog. Resolves to true/false. */
 function promptConfirm(message) {
   return new Promise(resolve => {
-    let resolved = false;
+    let result = false;
 
     const { modal, body, close } = openModal({
       title: 'Confirm',
-      onClose: () => { if (!resolved) resolve(false); },
+      onClose: () => resolve(result),
     });
 
     body.appendChild(el('p', { class: 'prompt-message', textContent: message }));
@@ -135,9 +132,8 @@ function promptConfirm(message) {
     modal.appendChild(el('div', { class: 'modal-actions' }, [
       el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
       el('button', { class: 'btn btn-primary', textContent: 'Continue', onClick: () => {
-        resolved = true;
+        result = true;
         close();
-        resolve(true);
       }}),
     ]));
   });
@@ -149,12 +145,12 @@ function promptConfirm(message) {
  */
 function promptConflict(title, startStr) {
   return new Promise(resolve => {
-    let resolved = false;
+    let result = null;
 
     const { modal, body, close } = openModal({
       title: 'Conflict',
       enterSubmits: false,
-      onClose: () => { if (!resolved) resolve(null); },
+      onClose: () => resolve(result),
     });
 
     body.appendChild(el('p', {
@@ -169,9 +165,8 @@ function promptConflict(title, startStr) {
     ]));
 
     const finish = (action) => {
-      resolved = true;
+      result = { action, remember: rememberCheck.checked };
       close();
-      resolve({ action, remember: rememberCheck.checked });
     };
 
     modal.appendChild(el('div', { class: 'modal-actions' }, [

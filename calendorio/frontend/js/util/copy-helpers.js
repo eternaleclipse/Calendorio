@@ -4,166 +4,135 @@
  */
 
 import { toDateISO, toLocalISO } from './date.js';
+import { el } from './dom.js';
 import { createDatePicker } from '../components/date-picker.js';
-
-// ── Dialog factory ────────────────────────────────────────────────────────────
-
-/** Minimal floating dialog helper — returns a { el, open, close } object. */
-export function makeDialog() {
-  const overlay = document.createElement('div');
-  overlay.className = 'prompt-overlay';
-
-  const box = document.createElement('div');
-  box.className = 'prompt-dialog';
-
-  overlay.appendChild(box);
-
-  return {
-    el: box,
-    overlay,
-    open() { document.body.appendChild(overlay); },
-    close() { document.body.removeChild(overlay); },
-  };
-}
+import { openModal } from '../components/modal.js';
 
 // ── Prompts ───────────────────────────────────────────────────────────────────
 
 /** Prompt for a text value. Resolves to a trimmed string or null (cancelled). */
 export function promptInput(title, { okLabel = 'OK', placeholder = '', defaultValue = '' } = {}) {
   return new Promise(resolve => {
-    const d = makeDialog();
+    let resolved = false;
 
-    const h = document.createElement('h3');
-    h.textContent = title;
-
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'input prompt-input';
-    input.placeholder = placeholder;
-    input.value = defaultValue;
-
-    const row = document.createElement('div');
-    row.className = 'prompt-actions';
-    const cancel = document.createElement('button');
-    cancel.textContent = 'Cancel';
-    cancel.className = 'btn';
-    const ok = document.createElement('button');
-    ok.textContent = okLabel;
-    ok.className = 'btn btn-primary';
-
-    const finish = (v) => { d.close(); resolve(v); };
-    cancel.addEventListener('click', () => finish(null));
-    ok.addEventListener('click', () => {
-      const v = input.value.trim();
-      if (!v) return;
-      finish(v);
+    const { modal, body, close } = openModal({
+      title,
+      enterSubmits: false,
+      onClose: () => { if (!resolved) resolve(null); },
     });
+
+    const input = el('input', {
+      type: 'text',
+      class: 'input prompt-input',
+      placeholder,
+      value: defaultValue,
+      autocomplete: 'off',
+    });
+    body.appendChild(input);
+
     input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') ok.click();
-      if (e.key === 'Escape') cancel.click();
+      if (e.key === 'Enter') {
+        const v = input.value.trim();
+        if (!v) return;
+        resolved = true;
+        close();
+        resolve(v);
+      }
     });
 
-    row.appendChild(cancel);
-    row.appendChild(ok);
-    d.el.appendChild(h);
-    d.el.appendChild(input);
-    d.el.appendChild(row);
-    d.open();
-    if (defaultValue) input.select(); else input.focus();
+    modal.appendChild(el('div', { class: 'modal-actions' }, [
+      el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
+      el('button', { class: 'btn btn-primary', textContent: okLabel, onClick: () => {
+        const v = input.value.trim();
+        if (!v) return;
+        resolved = true;
+        close();
+        resolve(v);
+      }}),
+    ]));
+
+    requestAnimationFrame(() => { if (defaultValue) input.select(); else input.focus(); });
   });
 }
 
 /** Prompt for a date. Resolves to a Date or null (cancelled). */
 export function promptDate(title, defaultDate = new Date()) {
   return new Promise(resolve => {
-    const d = makeDialog();
+    let resolved = false;
 
-    const h = document.createElement('h3');
-    h.textContent = title;
+    const { modal, body, close } = openModal({
+      title,
+      enterSubmits: false,
+      onClose: () => { if (!resolved) resolve(null); },
+    });
 
     let selectedDate = new Date(defaultDate);
     const picker = createDatePicker({
       value: defaultDate,
       onChange: (date) => { selectedDate = date; },
     });
+    body.appendChild(picker);
 
-    const row = document.createElement('div');
-    row.className = 'prompt-actions';
-
-    const cancel = document.createElement('button');
-    cancel.textContent = 'Cancel';
-    cancel.className = 'btn';
-    const ok = document.createElement('button');
-    ok.textContent = 'OK';
-    ok.className = 'btn btn-primary';
-
-    const finish = (result) => { d.close(); resolve(result); };
-    cancel.addEventListener('click', () => finish(null));
-    ok.addEventListener('click', () => finish(selectedDate));
     picker.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); ok.click(); }
-      if (e.key === 'Escape') { e.preventDefault(); cancel.click(); }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        resolved = true;
+        close();
+        resolve(selectedDate);
+      }
     });
 
-    row.appendChild(cancel);
-    row.appendChild(ok);
-    d.el.appendChild(h);
-    d.el.appendChild(picker);
-    d.el.appendChild(row);
-    d.open();
-    picker.focus();
+    modal.appendChild(el('div', { class: 'modal-actions' }, [
+      el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
+      el('button', { class: 'btn btn-primary', textContent: 'OK', onClick: () => {
+        resolved = true;
+        close();
+        resolve(selectedDate);
+      }}),
+    ]));
+
+    requestAnimationFrame(() => picker.focus());
   });
 }
 
 /**
  * Conflict resolution dialog.
- * Resolves to { action: 'new'|'old'|'both', remember: boolean }.
+ * Resolves to { action: 'new'|'old'|'both', remember: boolean } or null (cancelled).
  */
 export function promptConflict(title, targetLabel) {
   return new Promise(resolve => {
-    const d = makeDialog();
+    let resolved = false;
 
-    const msg = document.createElement('p');
-    msg.className = 'prompt-message';
-    msg.textContent =
-      `"${title}" already exists on ${targetLabel}. What should be done?`;
+    const { modal, body, close } = openModal({
+      title: 'Conflict',
+      enterSubmits: false,
+      onClose: () => { if (!resolved) resolve(null); },
+    });
 
-    const rememberLabel = document.createElement('label');
-    rememberLabel.className = 'prompt-remember';
-    const rememberCheck = document.createElement('input');
-    rememberCheck.type = 'checkbox';
-    rememberLabel.appendChild(rememberCheck);
-    rememberLabel.appendChild(document.createTextNode('Remember for this copy'));
+    body.appendChild(el('p', {
+      class: 'prompt-message',
+      textContent: `"${title}" already exists on ${targetLabel}. What should be done?`,
+    }));
 
-    const row = document.createElement('div');
-    row.className = 'prompt-actions';
+    const rememberCheck = el('input', { type: 'checkbox' });
+    body.appendChild(el('label', { class: 'prompt-remember' }, [
+      rememberCheck,
+      document.createTextNode('Remember for this copy'),
+    ]));
 
     const finish = (action) => {
-      d.close();
+      resolved = true;
+      close();
       resolve({ action, remember: rememberCheck.checked });
     };
 
-    const both = document.createElement('button');
-    both.textContent = 'Keep both';
-    both.className = 'btn';
-    const old = document.createElement('button');
-    old.textContent = 'Keep old';
-    old.className = 'btn';
-    const newB = document.createElement('button');
-    newB.textContent = 'Keep new';
-    newB.className = 'btn';
-    both.addEventListener('click', () => finish('both'));
-    old.addEventListener('click',  () => finish('old'));
-    newB.addEventListener('click', () => finish('new'));
+    modal.appendChild(el('div', { class: 'modal-actions' }, [
+      el('button', { class: 'btn', textContent: 'Keep both', onClick: () => finish('both') }),
+      el('button', { class: 'btn', textContent: 'Keep old', onClick: () => finish('old') }),
+      el('button', { class: 'btn', textContent: 'Keep new', onClick: () => finish('new') }),
+    ]));
 
-    row.appendChild(both);
-    row.appendChild(old);
-    row.appendChild(newB);
-    d.el.appendChild(msg);
-    d.el.appendChild(rememberLabel);
-    d.el.appendChild(row);
-    d.open();
-    both.focus();
+    requestAnimationFrame(() => modal.querySelector('.modal-actions button')?.focus());
   });
 }
 
@@ -188,6 +157,7 @@ export async function copyEvents(calendar, sourceEvents, destEvents, delta) {
         const target = new Date(ev.start);
         target.setDate(target.getDate() + delta);
         const res = await promptConflict(ev.title, toDateISO(target));
+        if (!res) break;
         if (res.remember) rememberedAction = res.action;
         action = res.action;
       }

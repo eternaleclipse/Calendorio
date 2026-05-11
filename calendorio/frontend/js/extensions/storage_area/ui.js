@@ -8,7 +8,8 @@
 import { el, clearChildren } from '../../util/dom.js';
 import { addDays, toDateISO } from '../../util/date.js';
 import { createDayColumn } from '../../components/day-column.js';
-import { makeDialog, promptInput, promptDate } from '../../util/copy-helpers.js';
+import { promptInput, promptDate } from '../../util/copy-helpers.js';
+import { openModal } from '../../components/modal.js';
 import { createNavigableList } from '../../components/navigable-list.js';
 import { STORAGE_REFERENCE_DATE } from './ops.js';
 
@@ -219,49 +220,56 @@ export function createStorageUI(calendar, ops) {
 	function promptTab(title, excludeTabId) {
 		const available = tabs.filter(t => t.id !== excludeTabId);
 
-		const d = makeDialog();
-		const h = document.createElement('h3');
-		h.textContent = title;
-
-		const list = el('div', { class: 'prompt-tab-list' });
-		const allChoices = [];
-
-		const items = available.map(t => {
-			const count = ops.getStorageEvents(t.id).length;
-			const item = el('button', {
-				class: 'prompt-tab-item',
-				textContent: `${t.name} (${count})`,
-			});
-			allChoices.push({ type: 'existing', tabId: t.id });
-			return item;
-		});
-
-		const newTabItem = el('button', {
-			class: 'prompt-tab-item prompt-tab-new',
-			textContent: '+ New tab\u2026',
-		});
-		items.push(newTabItem);
-		allChoices.push({ type: 'new' });
-
-		for (const item of items) list.appendChild(item);
-
-		const row = el('div', { class: 'prompt-actions' });
-		const cancel = document.createElement('button');
-		cancel.textContent = 'Cancel';
-		cancel.className = 'btn';
-
 		return new Promise(resolve => {
+			let resolved = false;
 			let navList;
-			const finish = (v) => { navList?.destroy(); d.close(); resolve(v); };
+
+			const { modal, body, close } = openModal({
+				title,
+				enterSubmits: false,
+				onClose: () => {
+					navList?.destroy();
+					if (!resolved) resolve(null);
+				},
+			});
+
+			const list = el('div', { class: 'prompt-tab-list' });
+			const allChoices = [];
+
+			const items = available.map(t => {
+				const count = ops.getStorageEvents(t.id).length;
+				const item = el('button', {
+					class: 'prompt-tab-item',
+					textContent: `${t.name} (${count})`,
+				});
+				allChoices.push({ type: 'existing', tabId: t.id });
+				return item;
+			});
+
+			const newTabItem = el('button', {
+				class: 'prompt-tab-item prompt-tab-new',
+				textContent: '+ New tab\u2026',
+			});
+			items.push(newTabItem);
+			allChoices.push({ type: 'new' });
+
+			for (const item of items) list.appendChild(item);
+			body.appendChild(list);
+
+			modal.appendChild(el('div', { class: 'modal-actions' }, [
+				el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
+			]));
 
 			async function handleSelect(idx) {
 				const choice = allChoices[idx];
 				if (!choice) return;
 				if (choice.type === 'existing') {
-					finish(choice.tabId);
+					resolved = true;
+					close();
+					resolve(choice.tabId);
 				} else {
-					navList?.destroy();
-					d.close();
+					resolved = true;
+					close();
 					const nameResult = await promptInput('New storage tab', { okLabel: 'Create', placeholder: 'Tab name' });
 					if (!nameResult) { resolve(null); return; }
 					const id = nextTabId();
@@ -273,28 +281,20 @@ export function createStorageUI(calendar, ops) {
 			}
 
 			navList = createNavigableList({
-				scope: d.el,
+				scope: body,
 				focusClass: 'focused',
 				scrollIntoView: true,
 				wrap: calendar.getSettings('menu_wrap_navigation'),
 				onSelect: handleSelect,
-				onCancel: () => finish(null),
+				onCancel: close,
 			});
 			navList.setItems(items);
-			navList.setFocused(0);
+			navList.setFocusedIndex(0);
 
 			for (let i = 0; i < items.length; i++) {
 				const idx = i;
 				items[i].addEventListener('click', () => handleSelect(idx));
 			}
-
-			cancel.addEventListener('click', () => finish(null));
-
-			row.appendChild(cancel);
-			d.el.appendChild(h);
-			d.el.appendChild(list);
-			d.el.appendChild(row);
-			d.open();
 		});
 	}
 

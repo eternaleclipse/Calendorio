@@ -12,24 +12,9 @@
 import { parseICS, parseRRule, parseDuration, parseTrigger, parseDTValue } from './parser.js';
 import { generateICS } from './generator.js';
 import { toDateISO, toLocalISO } from '../../util/date.js';
+import { el } from '../../util/dom.js';
 import { DEFINED_BY } from '../../shared/consts.js';
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Minimal floating dialog (same pattern as templates.js). */
-function makeDialog() {
-  const overlay = document.createElement('div');
-  overlay.className = 'prompt-overlay';
-  const box = document.createElement('div');
-  box.className = 'prompt-dialog';
-  overlay.appendChild(box);
-  return {
-    el: box,
-    overlay,
-    open()  { document.body.appendChild(overlay); },
-    close() { document.body.removeChild(overlay); },
-  };
-}
+import { openModal } from '../../components/modal.js';
 
 /** Return all events whose start falls on the given day. */
 function eventsForDay(allEvents, day) {
@@ -76,167 +61,126 @@ const CREATE_NEW_VALUE = '__create_new__';
  */
 function promptCalendar(calendars, addCalendarFn) {
   return new Promise(resolve => {
-    const d = makeDialog();
+    let resolved = false;
 
-    const h = document.createElement('h3');
-    h.textContent = 'Import to calendar';
+    const { modal, body, close } = openModal({
+      title: 'Import to calendar',
+      enterSubmits: false,
+      onClose: () => { if (!resolved) resolve(null); },
+    });
 
-    const select = document.createElement('select');
-    select.className = 'input';
-    select.style.width = '100%';
-    for (const cal of calendars) {
-      const opt = document.createElement('option');
-      opt.value = cal.id;
-      opt.textContent = cal.path || cal.name;
-      select.appendChild(opt);
-    }
-    // "Create new" option at the end
-    const createOpt = document.createElement('option');
-    createOpt.value = CREATE_NEW_VALUE;
-    createOpt.textContent = '+ Create new calendar\u2026';
-    select.appendChild(createOpt);
+    const select = el('select', { class: 'input', style: { width: '100%' } }, [
+      ...calendars.map(cal =>
+        el('option', { value: cal.id, textContent: cal.path || cal.name })
+      ),
+      el('option', { value: CREATE_NEW_VALUE, textContent: '+ Create new calendar\u2026' }),
+    ]);
 
-    // Inline name input (hidden by default, shown when "Create new" selected)
-    const nameRow = document.createElement('div');
-    nameRow.style.display = 'none';
-    nameRow.style.marginTop = '8px';
-    const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.className = 'input';
-    nameInput.placeholder = 'New calendar name';
-    nameInput.style.width = '100%';
-    nameRow.appendChild(nameInput);
+    const nameInput = el('input', {
+      type: 'text', class: 'input', placeholder: 'New calendar name',
+      style: { width: '100%' },
+    });
+    const nameRow = el('div', { style: { display: 'none', marginTop: '8px' } }, [nameInput]);
 
     select.addEventListener('change', () => {
       nameRow.style.display = select.value === CREATE_NEW_VALUE ? '' : 'none';
       if (select.value === CREATE_NEW_VALUE) nameInput.focus();
     });
 
-    const row = document.createElement('div');
-    row.className = 'prompt-actions';
+    body.appendChild(select);
+    body.appendChild(nameRow);
 
-    const cancel = document.createElement('button');
-    cancel.textContent = 'Cancel';
-    cancel.className = 'btn';
-    const ok = document.createElement('button');
-    ok.textContent = 'Import';
-    ok.className = 'btn btn-primary';
-
-    const finish = async (confirmed) => {
-      if (!confirmed) { d.close(); resolve(null); return; }
-
+    async function handleImport() {
       if (select.value === CREATE_NEW_VALUE) {
         const name = nameInput.value.trim();
         if (!name) { nameInput.focus(); return; }
         const newCal = await addCalendarFn({ name });
-        d.close();
+        resolved = true;
+        close();
         resolve(newCal.id);
       } else {
-        d.close();
+        resolved = true;
+        close();
         resolve(select.value);
       }
-    };
+    }
 
-    cancel.addEventListener('click', () => finish(false));
-    ok.addEventListener('click', () => finish(true));
     const onKey = e => {
-      if (e.key === 'Enter') { e.preventDefault(); ok.click(); }
-      if (e.key === 'Escape') { e.preventDefault(); cancel.click(); }
+      if (e.key === 'Enter') { e.preventDefault(); handleImport(); }
     };
     select.addEventListener('keydown', onKey);
     nameInput.addEventListener('keydown', onKey);
 
-    row.appendChild(cancel);
-    row.appendChild(ok);
-    d.el.appendChild(h);
-    d.el.appendChild(select);
-    d.el.appendChild(nameRow);
-    d.el.appendChild(row);
-    d.open();
-    select.focus();
+    modal.appendChild(el('div', { class: 'modal-actions' }, [
+      el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
+      el('button', { class: 'btn btn-primary', textContent: 'Import', onClick: handleImport }),
+    ]));
+
+    requestAnimationFrame(() => select.focus());
   });
 }
 
 /** Simple confirm dialog. Resolves to true/false. */
 function promptConfirm(message) {
   return new Promise(resolve => {
-    const d = makeDialog();
+    let resolved = false;
 
-    const msg = document.createElement('p');
-    msg.className = 'prompt-message';
-    msg.textContent = message;
+    const { modal, body, close } = openModal({
+      title: 'Confirm',
+      onClose: () => { if (!resolved) resolve(false); },
+    });
 
-    const row = document.createElement('div');
-    row.className = 'prompt-actions';
+    body.appendChild(el('p', { class: 'prompt-message', textContent: message }));
 
-    const cancel = document.createElement('button');
-    cancel.textContent = 'Cancel';
-    cancel.className = 'btn';
-    const ok = document.createElement('button');
-    ok.textContent = 'Continue';
-    ok.className = 'btn btn-primary';
-
-    const finish = (result) => { d.close(); resolve(result); };
-    cancel.addEventListener('click', () => finish(false));
-    ok.addEventListener('click', () => finish(true));
-
-    row.appendChild(cancel);
-    row.appendChild(ok);
-    d.el.appendChild(msg);
-    d.el.appendChild(row);
-    d.open();
-    ok.focus();
+    modal.appendChild(el('div', { class: 'modal-actions' }, [
+      el('button', { class: 'btn', textContent: 'Cancel', onClick: close }),
+      el('button', { class: 'btn btn-primary', textContent: 'Continue', onClick: () => {
+        resolved = true;
+        close();
+        resolve(true);
+      }}),
+    ]));
   });
 }
 
 /**
- * Conflict resolution dialog. Resolves to { action: 'new'|'old'|'both', remember: boolean }.
- * Same pattern as templates.js promptConflict.
+ * Conflict resolution dialog. Resolves to { action: 'new'|'old'|'both', remember: boolean } or null.
+ * Same pattern as copy-helpers promptConflict but with "Remember for this import".
  */
 function promptConflict(title, startStr) {
   return new Promise(resolve => {
-    const d = makeDialog();
+    let resolved = false;
 
-    const msg = document.createElement('p');
-    msg.className = 'prompt-message';
-    msg.textContent = `"${title}" at ${startStr} already exists. What should be done?`;
+    const { modal, body, close } = openModal({
+      title: 'Conflict',
+      enterSubmits: false,
+      onClose: () => { if (!resolved) resolve(null); },
+    });
 
-    const rememberLabel = document.createElement('label');
-    rememberLabel.className = 'prompt-remember';
-    const rememberCheck = document.createElement('input');
-    rememberCheck.type = 'checkbox';
-    rememberLabel.appendChild(rememberCheck);
-    rememberLabel.appendChild(document.createTextNode('Remember for this import'));
+    body.appendChild(el('p', {
+      class: 'prompt-message',
+      textContent: `"${title}" at ${startStr} already exists. What should be done?`,
+    }));
 
-    const row = document.createElement('div');
-    row.className = 'prompt-actions';
+    const rememberCheck = el('input', { type: 'checkbox' });
+    body.appendChild(el('label', { class: 'prompt-remember' }, [
+      rememberCheck,
+      document.createTextNode('Remember for this import'),
+    ]));
 
     const finish = (action) => {
-      d.close();
+      resolved = true;
+      close();
       resolve({ action, remember: rememberCheck.checked });
     };
 
-    const both = document.createElement('button');
-    both.textContent = 'Keep both';
-    both.className = 'btn';
-    const old = document.createElement('button');
-    old.textContent = 'Keep old';
-    old.className = 'btn';
-    const newB = document.createElement('button');
-    newB.textContent = 'Keep new';
-    newB.className = 'btn';
-    both.addEventListener('click', () => finish('both'));
-    old.addEventListener('click',  () => finish('old'));
-    newB.addEventListener('click', () => finish('new'));
+    modal.appendChild(el('div', { class: 'modal-actions' }, [
+      el('button', { class: 'btn', textContent: 'Keep both', onClick: () => finish('both') }),
+      el('button', { class: 'btn', textContent: 'Keep old', onClick: () => finish('old') }),
+      el('button', { class: 'btn', textContent: 'Keep new', onClick: () => finish('new') }),
+    ]));
 
-    row.appendChild(both);
-    row.appendChild(old);
-    row.appendChild(newB);
-    d.el.appendChild(msg);
-    d.el.appendChild(rememberLabel);
-    d.el.appendChild(row);
-    d.open();
-    both.focus();
+    requestAnimationFrame(() => modal.querySelector('.modal-actions button')?.focus());
   });
 }
 
@@ -381,6 +325,7 @@ export function activate(calendar) {
             action = rememberedAction;
           } else {
             const res = await promptConflict(ev.title, ev.start?.slice(0, 16) || '');
+            if (!res) break;
             if (res.remember) rememberedAction = res.action;
             action = res.action;
           }

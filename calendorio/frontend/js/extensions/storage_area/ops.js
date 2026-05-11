@@ -152,6 +152,7 @@ export function createStorageOps(calendar) {
 						action = rememberedAction;
 					} else {
 						const res = await promptConflict(ev.title, label);
+						if (!res) break;
 						if (res.remember) rememberedAction = res.action;
 						action = res.action;
 					}

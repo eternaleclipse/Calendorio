@@ -1,4 +1,32 @@
-/* ── Prompt dialogs (simple date/name/conflict prompts used by templates) ── */
+/* ── Prompt content styles (used inside modals for prompt dialogs) ── */
+
+.prompt-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-bottom: 6px;
+}
+
+.prompt-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+}
+
+.prompt-message {
+  margin-bottom: 12px;
+}
+
+.prompt-remember {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+/* ── Stacking overlay (rules confirmation — appears on top of a modal) ── */
 
 .prompt-overlay {
   position: fixed;
@@ -22,32 +50,6 @@
 
 .prompt-dialog h3 {
   margin-bottom: 12px;
-}
-
-.prompt-dialog .prompt-hint {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  margin-bottom: 6px;
-}
-
-.prompt-dialog .prompt-input {
-  width: 100%;
-  box-sizing: border-box;
-  margin-bottom: 12px;
-}
-
-.prompt-dialog .prompt-message {
-  margin-bottom: 12px;
-}
-
-.prompt-dialog .prompt-remember {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 14px;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-  cursor: pointer;
 }
 
 .prompt-actions {

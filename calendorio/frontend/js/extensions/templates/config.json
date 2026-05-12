@@ -1,0 +1,7 @@
+{
+  "name": "Templates",
+  "description": "Copy/move events, days, and weeks via context menus, and save/load event, day, and week templates",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.2.0",
+  "dependencies": ["context_menu", "undo"]
+}

@@ -441,6 +441,9 @@ export function registerStorageActions(calendar, ops, ui) {
 		},
 	});
 
+	// ── Event provider for zone-aware sorted-event queries ───────────────
+	calendar.registerEventProvider('storageArea', () => ops.getStorageEventsSorted(ui.getActiveTabId()));
+
 	// ── Extend core actions into storageArea zone ────────────────────────
 	// Core extensions register their actions with zone: ['mainView']. The storage
 	// extension adds 'storageArea' so they fire here too — without core depending

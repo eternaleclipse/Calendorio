@@ -100,6 +100,7 @@ const log = createLogger('extensions');
 const loadedExtensions = [];
 const headerWidgets = [];
 const extensionSettingsRegistry = new Map(); // extensionName -> { displayName, fields }
+const zoneEventProviders = new Map(); // zone -> () => sortedEvents[]
 let headerBarInstance = null;
 let reloadFn = null;
 
@@ -175,7 +176,11 @@ export function createExtensionAPI(extensionName = '') {
     selectEvent: (id, opts) => selectEvent(id, opts),
     selectEvents: (ids, opts) => selectEvents(ids, opts),
     getSelectedEvent: () => getSelectedEvent(),
-    getVisibleEventsSorted: () => getVisibleEventsSorted(),
+    getVisibleEventsSorted: (zone = stateGet('activeZone')) => {
+      if (zone && zoneEventProviders.has(zone)) return zoneEventProviders.get(zone)();
+      return getVisibleEventsSorted();
+    },
+    registerEventProvider: (zone, fn) => { zoneEventProviders.set(zone, fn); },
     selectNextEvent: (opts) => selectNextEvent(opts),
     selectPrevEvent: (opts) => selectPrevEvent(opts),
     getMultiSelectedIds: () => getMultiSelectedIds(),

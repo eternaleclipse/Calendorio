@@ -1,6 +1,6 @@
 {
   "name": "calendorio",
-  "version": "0.2.1",
+  "version": "0.6.0",
   "description": "Calendorio - a self-contained calendar app with JSON file storage and external sync",
   "type": "module",
   "main": "electron/main.js",

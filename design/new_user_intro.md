@@ -82,6 +82,10 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
 - The anchor point (the stored time) stays fixed. Breaks push the *computed* boundary: visual end extends later for start+duration; visual start extends earlier for end+duration.
 - note: break events only work with duration-defined events (start+duration or end+duration). Fixed-boundary events (start+end) are not affected by break events.
 
+**Description indicator**
+
+- Events with a non-empty description show a small indicator in the top corner (opposite the title). Configurable style in Settings → Display: corner fold (default), dot, lines, or hidden.
+
 **Uncertain events**
 
 - Events marked as "uncertain" are visually indicated with a wobbly/wavy edge.

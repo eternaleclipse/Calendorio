@@ -95,6 +95,7 @@ export function renderEventBlock(event, column, totalColumns, dayDate, callbacks
     block.classList.add('event-time-hidden');
   }
   buildBlockContent(block, event, resolved, durationMinutes, dayDate, height);
+  appendDescriptionIndicator(block, event);
 
   if (callbacks.onClick) {
     block.addEventListener('click', (e) => {
@@ -186,6 +187,18 @@ function applyGroupHoverBehavior(block, event) {
   });
 }
 
+// ── Description indicator ────────────────────────────────────────────────────
+
+function appendDescriptionIndicator(block, event) {
+  const style = getSettings('description_indicator');
+  if (!event.description || style === 'none') return;
+  const dir = getTextDir(event.title);
+  block.appendChild(el('div', {
+    class: `description-indicator description-indicator-${style}`,
+    dataset: { dir },
+  }));
+}
+
 // ── Multi-day suffix ─────────────────────────────────────────────────────────
 
 /**
@@ -242,6 +255,7 @@ export function renderAllDayBlock(event, callbacks = {}, dayDate) {
   }, [
     el('div', { class: 'event-block-title', textContent: displayTitle, dir: getTextDir(event.title) }),
   ]);
+  appendDescriptionIndicator(block, event);
 
   if (event.group_event_id) {
     block.classList.add('event-grouped');

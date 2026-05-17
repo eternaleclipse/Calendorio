@@ -85,6 +85,7 @@ Configure how the app looks and behaves:
   - Max undo stack size (default 10,000)
   - (boolean): Persist undo stack across restarts (default OFF) **!not implemented yet!**
 - **Display**:
+  - Description indicator on event blocks: none / dot (•) / lines (≡) / corner fold (default: fold). Shows in the top corner opposite the title when an event has a non-empty description. Respects text direction (RTL titles flip the indicator to the left).
   - Hour height / zoom in px (default 72) — adjustable via `+`/`-` (numpad), `Ctrl+Scroll`, or Settings
   - Toast notification duration in ms (default 3,000)
   - When events are created on hidden calendars (dialog, copy, paste, import, rules), a toast shows the count

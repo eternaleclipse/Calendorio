@@ -134,6 +134,15 @@ export const SETTINGS = {
   // ── Display ──
 
   ...group('General', 'Display', {
+    description_indicator: {
+      default: 'fold', label: 'Description indicator on event blocks', type: 'select',
+      options: [
+        { value: 'none', label: 'None (hidden)' },
+        { value: 'dot', label: 'Dot (•)' },
+        { value: 'lines', label: 'Lines (≡)' },
+        { value: 'fold', label: 'Corner fold' },
+      ],
+    },
     allday_section_day_suffix:  { default: false, label: 'Show day index suffix on multi-day events (all-day section)', type: 'checkbox' },
     regular_section_day_suffix: { default: false, label: 'Show day index suffix on multi-day events (regular section)', type: 'checkbox' },
     toast_duration_ms:          { default: 3000, label: 'Toast notification duration', type: 'number', min: 500, max: 30000, suffix: 'ms' },

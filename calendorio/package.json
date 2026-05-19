@@ -36,6 +36,7 @@
       "afterInstall": "build/after-install.sh",
       "afterRemove": "build/after-remove.sh"
     },
+    "asar": false,
     "files": [
       "electron/**",
       "frontend/**",

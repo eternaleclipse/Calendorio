@@ -2,6 +2,8 @@
   "name": "calendorio",
   "version": "0.6.0",
   "description": "Calendorio - a self-contained calendar app with JSON file storage and external sync",
+  "author": "Dor Harpaz <harpaz.wordpress.com>",
+  "homepage": "https://github.com/dor2727/calendorio",
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
@@ -14,14 +16,45 @@
     "test:e2e:gui": "CALENDORIO_E2E_GUI=1 npx playwright test",
     "test:browser": "node test/e2e/browser/run.js",
     "test:browser:gui": "CALENDORIO_E2E_GUI=1 node test/e2e/browser/run.js",
-    "test:all": "vitest run && npx playwright test && node test/e2e/browser/run.js"
+    "test:all": "vitest run && npx playwright test && node test/e2e/browser/run.js",
+    "dist": "electron-builder --linux"
   },
+  "build": {
+    "appId": "com.calendorio.app",
+    "productName": "Calendorio",
+    "linux": {
+      "target": ["deb", "pacman", "tar.gz"],
+      "category": "Office"
+    },
+    "deb": {
+      "depends": ["nodejs"],
+      "afterInstall": "build/after-install.sh",
+      "afterRemove": "build/after-remove.sh"
+    },
+    "pacman": {
+      "depends": ["nodejs"],
+      "afterInstall": "build/after-install.sh",
+      "afterRemove": "build/after-remove.sh"
+    },
+    "files": [
+      "electron/**",
+      "frontend/**",
+      "browser/**",
+      "cli/**",
+      "utils/**"
+    ],
+    "extraFiles": [
+      { "from": "bin/calendorio-serve", "to": "." }
+    ]
+  },
+  "scripts_comment_dist": "electron-builder builds for current platform by default; --linux is explicit for CI clarity",
   "devDependencies": {
     "@playwright/test": "^1.59.1",
     "electron": "^35.0.0",
     "geckodriver": "^4.5.1",
     "jsdom": "^29.0.2",
     "selenium-webdriver": "^4.43.0",
-    "vitest": "^3.1.0"
+    "vitest": "^3.1.0",
+    "electron-builder": "latest"
   }
 }

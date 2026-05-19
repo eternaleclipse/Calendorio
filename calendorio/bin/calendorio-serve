@@ -1,0 +1,16 @@
+#!/bin/bash
+# Launch Calendorio in browser/server mode.
+# Requires Node.js — installed separately (optional dependency).
+
+INSTALL_DIR="$(dirname "$(dirname "$(readlink -f "$0")")")"
+
+if ! command -v node &>/dev/null; then
+    echo "calendorio-serve requires Node.js, but 'node' was not found."
+    echo ""
+    echo "Install it with your package manager:"
+    echo "  Arch:   pacman -S nodejs"
+    echo "  Debian: apt install nodejs"
+    exit 1
+fi
+
+exec node "$INSTALL_DIR/resources/app/browser/main.js" "$@"

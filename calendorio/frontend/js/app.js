@@ -201,6 +201,10 @@ async function init() {
   captureGlobalErrors();
   initPlatform();
 
+  // Cordova: wait for plugin filesystem cache to populate before any storage access.
+  // Undefined on Electron/Browser — `await undefined` is a no-op.
+  if (window.__cordovaReady) await window.__cordovaReady;
+
   const data = await loadData();
   initState(data);
   initKeyboard();

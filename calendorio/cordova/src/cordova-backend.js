@@ -1,20 +1,144 @@
 /**
  * Cordova storage backend for Android.
  *
- * When running in Cordova, this module provides the window.storageBackend
- * interface using localStorage for persistence. This is the simplest
- * backend — synchronous reads, no plugin dependencies.
+ * Implements window.storageBackend backed by cordova-plugin-file with an
+ * in-memory cache. The cache is necessary because readFile() is synchronous
+ * everywhere in the codebase, but cordova-plugin-file's APIs are async.
  *
- * Guard: only activates if storageBackend isn't already set (same pattern
- * as http-backend.js for browser mode).
+ * Bootstrap flow:
+ *   1. This module runs synchronously, setting window.storageBackend with
+ *      cache-backed sync reads. The cache starts empty.
+ *   2. It also sets window.__cordovaReady — a promise that resolves after
+ *      `deviceready` fires AND the cache is populated from disk.
+ *   3. app.js awaits __cordovaReady before any storage access.
  *
- * Extension URLs are read from a <script id="ext-manifest"> tag embedded
- * in index.html by the build hook.
+ * Migration: if localStorage has data from the previous MVP backend (cal:*
+ * keys), copy it to disk on first run, then clear localStorage.
+ *
+ * Extension URLs come from a build-time manifest embedded in index.html.
  */
 
-if (!window.storageBackend) {
-  const PREFIX = 'cal:';
-  const CONFIG_KEY = 'cal:__config__';
+if (!window.storageBackend && window.cordova) {
+  const KNOWN_FILES = [
+    'events.json',
+    'calendars.json',
+    'settings.json',
+    'deleted/events.json',
+    'deleted/calendars.json',
+    'templates.json',
+    'keyboard_shortcuts.json',
+    'extensions.json',
+  ];
+
+  const cache = new Map();        // relativePath -> string|null
+  const changeCallbacks = [];
+  let dataDirURL = null;          // set on deviceready
+  let config = {};
+
+  // ── cordova-plugin-file helpers (callback → Promise wrappers) ─────────────
+
+  function resolveURL(url) {
+    return new Promise((resolve, reject) => window.resolveLocalFileSystemURL(url, resolve, reject));
+  }
+
+  function getDirEntry(parent, name) {
+    return new Promise((resolve, reject) => parent.getDirectory(name, { create: true }, resolve, reject));
+  }
+
+  function getFileEntry(parent, name, create) {
+    return new Promise((resolve, reject) => parent.getFile(name, { create }, resolve, reject));
+  }
+
+  function readEntry(fileEntry) {
+    return new Promise((resolve, reject) => {
+      fileEntry.file((file) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsText(file);
+      }, reject);
+    });
+  }
+
+  function writeEntry(fileEntry, data) {
+    return new Promise((resolve, reject) => {
+      fileEntry.createWriter((writer) => {
+        writer.onwriteend = () => resolve();
+        writer.onerror = reject;
+        writer.write(new Blob([data], { type: 'text/plain' }));
+      }, reject);
+    });
+  }
+
+  async function resolveParentDir(relPath) {
+    const parts = relPath.split('/');
+    const fileName = parts.pop();
+    let dir = await resolveURL(dataDirURL);
+    for (const part of parts) {
+      dir = await getDirEntry(dir, part);
+    }
+    return { dir, fileName };
+  }
+
+  async function readFromDisk(relPath) {
+    try {
+      const { dir, fileName } = await resolveParentDir(relPath);
+      const entry = await getFileEntry(dir, fileName, false);
+      return await readEntry(entry);
+    } catch {
+      return null;  // doesn't exist or unreadable
+    }
+  }
+
+  async function writeToDisk(relPath, data) {
+    const { dir, fileName } = await resolveParentDir(relPath);
+    const entry = await getFileEntry(dir, fileName, true);
+    await writeEntry(entry, data);
+  }
+
+  // ── Cache init ────────────────────────────────────────────────────────────
+
+  async function initCache() {
+    // Pick a data directory under externalDataDirectory (no permissions needed,
+    // visible to file managers that can access Android/data/com.calendorio.app/).
+    const base = window.cordova.file.externalDataDirectory ?? window.cordova.file.dataDirectory;
+    dataDirURL = base + 'data/';
+
+    // Ensure the base directory exists
+    const baseDir = await resolveURL(base);
+    await getDirEntry(baseDir, 'data');
+
+    // Load each known file into the cache (null if missing)
+    for (const f of KNOWN_FILES) {
+      cache.set(f, await readFromDisk(f));
+    }
+
+    // Migrate localStorage data from the MVP backend, if present
+    await migrateFromLocalStorage();
+  }
+
+  async function migrateFromLocalStorage() {
+    const PREFIX = 'cal:';
+    const keys = Object.keys(localStorage).filter(k => k.startsWith(PREFIX));
+    if (keys.length === 0) return;
+
+    console.log(`[cordova-backend] Migrating ${keys.length} key(s) from localStorage to disk`);
+    for (const key of keys) {
+      const relPath = key.slice(PREFIX.length);
+      const value = localStorage.getItem(key);
+      if (relPath === '__config__') {
+        try { config = JSON.parse(value); } catch { /* ignore */ }
+        continue;
+      }
+      // Only migrate if the file doesn't already exist on disk
+      if (cache.get(relPath) == null && value != null) {
+        await writeToDisk(relPath, value);
+        cache.set(relPath, value);
+      }
+    }
+    // Clear migrated keys
+    for (const key of keys) localStorage.removeItem(key);
+  }
 
   // ── Extension manifest ────────────────────────────────────────────────────
 
@@ -23,9 +147,6 @@ if (!window.storageBackend) {
     if (!el) return [];
     try {
       const manifest = JSON.parse(el.textContent);
-      // Resolve relative paths to absolute URLs against the document base.
-      // `import(url)` requires either a full URL or a path starting with ./ or /;
-      // bare paths like "js/extensions/foo/main.js" fail as bare specifiers.
       return manifest.map(({ entry, url, cssUrl }) => ({
         entry,
         url: url ? new URL(url, document.baseURI).href : null,
@@ -37,51 +158,56 @@ if (!window.storageBackend) {
     }
   }
 
-  // ── The backend ──────────────────────────────────────────────────────────
+  // ── The backend ───────────────────────────────────────────────────────────
 
   window.storageBackend = {
-    // Platform info
     getPlatform: () => 'android',
+    getDataDir: () => dataDirURL ?? '',
 
-    // Data directory (informational)
-    getDataDir: () => 'localStorage://',
-
-    // Config
-    getConfig: () => {
-      try {
-        return JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
-      } catch {
-        return {};
-      }
-    },
+    getConfig: () => ({ ...config }),
     saveConfig: (newConfig) => {
-      localStorage.setItem(CONFIG_KEY, JSON.stringify(newConfig));
+      Object.assign(config, newConfig);
+      // Best-effort persistence — config is not critical (settings are in settings.json)
+      writeToDisk('config.json', JSON.stringify(config, null, 2)).catch(() => {});
     },
 
-    // File I/O — localStorage is synchronous, matching the readFile contract
-    readFile: (relativePath) => localStorage.getItem(PREFIX + relativePath),
+    // Synchronous read from cache (cache is populated before any read)
+    readFile: (relativePath) => cache.get(relativePath) ?? null,
 
     writeFileAtomic: async (relativePath, data) => {
-      localStorage.setItem(PREFIX + relativePath, data);
+      cache.set(relativePath, data);
+      await writeToDisk(relativePath, data);
     },
 
-    // File watching — no external filesystem to watch
-    startWatching: () => {},
-    onFileChanged: () => {},
-    removeFileChangedListener: () => {},
+    startWatching: () => {},  // file watching added later (poll on resume)
+    onFileChanged: (cb) => { changeCallbacks.push(cb); },
+    removeFileChangedListener: (cb) => {
+      const i = changeCallbacks.indexOf(cb);
+      if (i !== -1) changeCallbacks.splice(i, 1);
+    },
 
-    // Extension loading — from build-time manifest
     getExtensionUrls: () => loadExtensionManifest(),
 
-    // Notifications — no-op for now
-    notify: () => {},
+    notify: () => {},  // local notifications added later
 
-    // Debug mode
     isDebugMode: () => false,
 
-    // Logging
     appendLog: (line) => {
       console.log('[calendorio]', line);
     },
   };
+
+  // ── Cache init runs on deviceready ────────────────────────────────────────
+
+  window.__cordovaReady = new Promise((resolve) => {
+    document.addEventListener('deviceready', async () => {
+      try {
+        await initCache();
+        console.log(`[cordova-backend] Cache ready (${cache.size} files from ${dataDirURL})`);
+      } catch (e) {
+        console.error('[cordova-backend] Cache init failed', e);
+      }
+      resolve();
+    }, false);
+  });
 }

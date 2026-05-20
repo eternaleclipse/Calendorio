@@ -190,6 +190,7 @@ export const SETTINGS = {
     pull_down_threshold_px:        { default: 80,  label: 'Pull-down threshold', type: 'number', min: 30, max: 200, suffix: 'px' },
     haptic_vibration_ms:           { default: 15,  label: 'Haptic vibration on long-press', type: 'number', min: 0, max: 100, suffix: 'ms' },
     touch_input_force_enable:      { default: false, label: 'Enable touch gestures on non-Android (testing)', type: 'checkbox' },
+    android_poll_interval_ms:      { default: 30000, label: 'Sync poll interval', type: 'number', min: 5000, max: 300000, suffix: 'ms' },
     bottom_bar_items: {
       default: [
         { actionId: 'event.create', icon: '+',     label: 'New' },

@@ -140,6 +140,41 @@ if (!window.storageBackend && window.cordova) {
     for (const key of keys) localStorage.removeItem(key);
   }
 
+  // ── File watching (polling + app resume) ──────────────────────────────────
+
+  let pollTimer = null;
+
+  async function refreshCache() {
+    const changed = [];
+    for (const f of KNOWN_FILES) {
+      if (f.includes('.sync-conflict-')) continue;  // Syncthing conflict markers
+      const fresh = await readFromDisk(f);
+      if (fresh !== cache.get(f)) {
+        cache.set(f, fresh);
+        changed.push(f);
+      }
+    }
+    for (const f of changed) {
+      for (const cb of changeCallbacks) cb(f);
+    }
+  }
+
+  function getSetting(key, fallback) {
+    try {
+      const settings = JSON.parse(cache.get('settings.json') ?? '{}');
+      return settings[key] ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function startPolling() {
+    if (pollTimer) return;
+    const intervalMs = getSetting('android_poll_interval_ms', 30000);
+    pollTimer = setInterval(refreshCache, intervalMs);
+    document.addEventListener('resume', refreshCache, false);  // Cordova app-resume event
+  }
+
   // ── Extension manifest ────────────────────────────────────────────────────
 
   function loadExtensionManifest() {
@@ -179,7 +214,7 @@ if (!window.storageBackend && window.cordova) {
       await writeToDisk(relativePath, data);
     },
 
-    startWatching: () => {},  // file watching added later (poll on resume)
+    startWatching: () => startPolling(),
     onFileChanged: (cb) => { changeCallbacks.push(cb); },
     removeFileChangedListener: (cb) => {
       const i = changeCallbacks.indexOf(cb);

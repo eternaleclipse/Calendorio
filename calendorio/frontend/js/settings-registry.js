@@ -178,6 +178,20 @@ export const SETTINGS = {
     user_extensions_dir:         { default: '',    label: 'User extensions directory', type: 'text', placeholder: 'Path to load additional extensions from' },
   }),
 
+  // ── Touch Input ──
+
+  ...group('General', 'Touch Input', {
+    long_press_delay_ms:           { default: 500, label: 'Long-press delay', type: 'number', min: 200, max: 1500, suffix: 'ms' },
+    long_press_move_tolerance_px:  { default: 10,  label: 'Long-press move tolerance', type: 'number', min: 5, max: 30, suffix: 'px' },
+    swipe_threshold_px:            { default: 50,  label: 'Swipe distance threshold', type: 'number', min: 20, max: 150, suffix: 'px' },
+    swipe_max_time_ms:             { default: 500, label: 'Swipe max time', type: 'number', min: 200, max: 1000, suffix: 'ms' },
+    screen_third_gestures_enabled: { default: true, label: 'Screen-third swipe regions', type: 'checkbox' },
+    pull_down_action:              { default: 'palette.open', label: 'Pull-down action ID', type: 'text', placeholder: 'palette.open' },
+    pull_down_threshold_px:        { default: 80,  label: 'Pull-down threshold', type: 'number', min: 30, max: 200, suffix: 'px' },
+    haptic_vibration_ms:           { default: 15,  label: 'Haptic vibration on long-press', type: 'number', min: 0, max: 100, suffix: 'ms' },
+    touch_input_force_enable:      { default: false, label: 'Enable touch gestures on non-Android (testing)', type: 'checkbox' },
+  }),
+
   // ── Logging ──
 
   ...group('Logging', 'Logging', {

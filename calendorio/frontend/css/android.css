@@ -1,0 +1,26 @@
+/* Android-specific touch UI. All rules scoped to [data-platform="android"]. */
+
+/* Bigger event resize handles (12px → 24px) */
+[data-platform="android"] .event-block .resize-handle-top,
+[data-platform="android"] .event-block .resize-handle-bottom {
+  height: 24px;
+}
+[data-platform="android"] .event-block .resize-handle-top { top: -6px; }
+[data-platform="android"] .event-block .resize-handle-bottom { bottom: -6px; }
+
+/* Min sizes for tappable elements */
+[data-platform="android"] .event-block { min-height: 28px; }
+[data-platform="android"] .time-slot { min-height: 48px; }
+
+[data-platform="android"] .context-menu-item {
+  padding: 12px 16px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+}
+
+[data-platform="android"] .btn,
+[data-platform="android"] .header-bar button {
+  min-height: 44px;
+  min-width: 44px;
+}

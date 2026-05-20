@@ -1,0 +1,8 @@
+{
+  "name": "Touch Input",
+  "description": "Android touch gestures: long-press for context menu, swipe to navigate, pull-down to open command palette",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.6.0",
+  "dependencies": ["context_menu", "navigation", "command_palette"],
+  "optionalDependencies": []
+}

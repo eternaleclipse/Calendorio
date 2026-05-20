@@ -30,6 +30,7 @@
     "hidden_calendar_toast",
     "storage_area",
     "ical",
-    "detail_tooltip"
+    "detail_tooltip",
+    "touch_input"
   ]
 }

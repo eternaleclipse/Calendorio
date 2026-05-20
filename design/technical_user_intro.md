@@ -27,7 +27,11 @@ anything about mobile is **!not implemented yet!**
 
 ### Platform-Specific
 - Desktop notifications (Linux: `notify-send`, Windows: native)
-- Android: native notification integration via Capacitor
+- Android: Cordova-based APK (`calendorio/cordova/`); WebView wraps the same frontend
+- Android data directory: `Android/data/com.calendorio.app/files/data/` (file-based JSON, browsable on device)
+- Android touch gestures: long-press for context menu, swipe to navigate, pull-down for command palette
+- Android bottom navigation bar + configurable scrollable action toolbar
+- File sync: polling (default 30s) + refresh on app resume — Syncthing-friendly
 
 ---
 

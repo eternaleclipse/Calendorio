@@ -650,6 +650,36 @@ Opens your default browser automatically. Uses the same data directory as the El
 
 ---
 
+## Android Mode
+
+Calendorio runs on Android via a Cordova WebView wrapper.
+
+```
+cd calendorio/cordova
+source env.fish
+npx cordova build android
+adb install -r platforms/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Data lives in `Android/data/com.calendorio.app/files/data/` on the device as plain JSON files — browse them with any file manager, or sync them to desktop via Syncthing.
+
+**Touch gestures:**
+- Long-press → context menu (with haptic feedback)
+- Horizontal swipe → navigate; with screen-third regions: top = day, middle = view-unit, bottom = shift
+- Pull down at top → command palette (configurable action)
+- Back button → close menu → close modal → close sidebar → deselect → exit
+
+**Mobile UI:**
+- Bottom navigation bar with quick actions
+- Configurable action toolbar (Obsidian-style) above the bottom bar — use `toolbar.configure` to customize
+- Full-screen dialogs, safe-area insets, virtual-keyboard-aware scrolling
+
+**Sync:** background polls the data directory every 30s (configurable) and refreshes on app resume. Pair with Syncthing for desktop-mobile sync.
+
+`getPlatform()` returns `'android'`.
+
+---
+
 ## Testing
 
 Three test layers, each targeting a different concern:

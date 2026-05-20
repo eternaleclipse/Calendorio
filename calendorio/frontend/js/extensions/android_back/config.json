@@ -1,0 +1,8 @@
+{
+  "name": "Android Back Button",
+  "description": "Handles the Android hardware back button — close menu, modal, sidebar, deselect, then exit",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.6.0",
+  "dependencies": ["context_menu"],
+  "optionalDependencies": []
+}

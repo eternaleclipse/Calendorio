@@ -32,6 +32,7 @@
     "ical",
     "detail_tooltip",
     "touch_input",
-    "bottom_bar"
+    "bottom_bar",
+    "android_back"
   ]
 }

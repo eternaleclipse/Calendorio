@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.calendorio.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+    <name>Calendorio</name>
+    <description>Calendorio — a self-contained calendar app</description>
+    <content src="index.html" />
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <preference name="Orientation" value="default" />
+    <preference name="GradleVersion" value="9.5.1" />
+    <preference name="AndroidGradlePluginVersion" value="9.2.0" />
+    <platform name="android">
+        <icon src="../build/icon.png" />
+    </platform>
+    <hook type="before_build" src="hooks/before_build.js" />
+    <hook type="after_prepare" src="hooks/after_prepare.js" />
+</widget>

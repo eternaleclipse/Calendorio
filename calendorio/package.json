@@ -51,6 +51,7 @@
   "scripts_comment_dist": "electron-builder builds for current platform by default; --linux is explicit for CI clarity",
   "devDependencies": {
     "@playwright/test": "^1.59.1",
+    "cordova": "^13.0.0",
     "electron": "^35.0.0",
     "geckodriver": "^4.5.1",
     "jsdom": "^29.0.2",

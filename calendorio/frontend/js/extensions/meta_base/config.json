@@ -33,6 +33,7 @@
     "detail_tooltip",
     "touch_input",
     "bottom_bar",
-    "android_back"
+    "android_back",
+    "action_toolbar"
   ]
 }

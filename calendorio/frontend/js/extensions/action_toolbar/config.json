@@ -1,0 +1,8 @@
+{
+  "name": "Action Toolbar",
+  "description": "Obsidian-style horizontally scrollable strip of action buttons, configurable per user",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.6.0",
+  "dependencies": ["bottom_bar"],
+  "optionalDependencies": []
+}

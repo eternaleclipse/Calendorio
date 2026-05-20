@@ -1,0 +1,103 @@
+.action-toolbar {
+  position: fixed;
+  bottom: var(--bottom-bar-height, 56px);
+  left: 0;
+  right: 0;
+  height: var(--action-toolbar-height, 44px);
+  display: flex;
+  overflow-x: auto;
+  gap: 2px;
+  padding: 4px 8px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  z-index: 99;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.action-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.action-toolbar-btn {
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action-toolbar-btn:active {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+/* Push the main layout up to account for both bars */
+[data-platform="android"] #main-layout {
+  padding-bottom: calc(var(--bottom-bar-height, 56px) + var(--action-toolbar-height, 44px));
+}
+
+/* Configure dialog */
+.at-config-section {
+  margin-bottom: 16px;
+}
+
+.at-config-section h3 {
+  margin: 8px 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.at-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.at-config-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+}
+
+.at-config-name {
+  flex: 1;
+  font-size: 13px;
+}
+
+.at-config-btn {
+  min-width: 32px;
+  height: 32px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.at-config-btn:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.at-config-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.at-config-btn.at-config-add {
+  color: var(--color-success);
+}
+
+.at-config-btn.at-config-remove {
+  color: var(--color-danger);
+}

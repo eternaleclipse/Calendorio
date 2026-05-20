@@ -200,6 +200,16 @@ export const SETTINGS = {
         { actionId: 'palette.open', icon: '☰', label: 'More' },
       ],
     },
+    action_toolbar_items: {
+      default: [
+        'undo.undo', 'undo.redo',
+        'event.create', 'event.delete',
+        'event.toggle-break', 'event.toggle-allday',
+        'nav.today', 'nav.prev', 'nav.next',
+        'event.move-later', 'event.move-earlier',
+        'ui.search',
+      ],
+    },
   }),
 
   // ── Logging ──

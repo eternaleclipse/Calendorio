@@ -31,6 +31,7 @@
     "storage_area",
     "ical",
     "detail_tooltip",
-    "touch_input"
+    "touch_input",
+    "bottom_bar"
   ]
 }

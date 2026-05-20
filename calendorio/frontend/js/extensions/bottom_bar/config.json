@@ -1,0 +1,8 @@
+{
+  "name": "Bottom Bar",
+  "description": "Mobile bottom navigation bar — quick access to common actions on Android",
+  "version": "1.0.0",
+  "minCalendorioVersion": "0.6.0",
+  "dependencies": ["event_ops", "navigation", "view_switcher", "search_panel", "command_palette"],
+  "optionalDependencies": []
+}

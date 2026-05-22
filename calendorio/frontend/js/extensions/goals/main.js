@@ -19,6 +19,7 @@
 
 import { el } from '../../util/dom.js';
 import { toDateISO } from '../../util/date.js';
+import { eventToCombo } from '../../keyboard.js';
 
 function occurrenceKey(event) {
   if (event._recurrenceDate) return event._recurrenceDate;
@@ -75,7 +76,8 @@ export function activate(calendar) {
 
   // -- Keyboard action: toggle on selected event(s) --
 
-  calendar.registerAction('goals.toggle-complete-selected', {
+  const toggleActionId = 'goals.toggle-complete-selected';
+  calendar.registerAction(toggleActionId, {
     name: 'Toggle complete on selected event',
     category: 'Goals',
     zone: ['mainView'],
@@ -86,5 +88,81 @@ export function activate(calendar) {
         await toggleCompletion(event);
       }, 'Toggle goal complete');
     },
+  });
+
+  const toggleIsGoalActionId = 'goals.toggle-is-goal-selected';
+  calendar.registerAction(toggleIsGoalActionId, {
+    name: 'Toggle is-goal on selected event',
+    category: 'Goals',
+    zone: ['mainView'],
+    defaults: [],
+    handler: async () => {
+      await calendar.forEachSelected(async (event) => {
+        const current = event.extra_data?.goals?.is_goal === true;
+        await calendar.updateEventExtData(event.id, 'goals', { is_goal: !current });
+      }, 'Toggle is-goal');
+    },
+  });
+
+  // -- Event dialog: contribute an "Is goal" checkbox --
+
+  calendar.on('eventDialog:buildFields', ({ event, formData, fields }) => {
+    formData.goals_is_goal = event?.extra_data?.goals?.is_goal === true;
+
+    const checkbox = el('input', {
+      type: 'checkbox',
+      id: 'evt-is-goal',
+    });
+    checkbox.checked = formData.goals_is_goal;
+    checkbox.addEventListener('change', () => { formData.goals_is_goal = checkbox.checked; });
+
+    const group = el('div', { class: 'form-check' }, [
+      checkbox,
+      el('label', { for: 'evt-is-goal', textContent: 'Is goal' }),
+    ]);
+
+    fields.push({ id: 'goals-is-goal', after: 'description', element: group });
+  });
+
+  calendar.on('eventDialog:saving', ({ event, changes, formData }) => {
+    const existing = changes.extra_data ?? event?.extra_data ?? {};
+    changes.extra_data = {
+      ...existing,
+      goals: {
+        ...(existing.goals ?? {}),
+        is_goal: formData.goals_is_goal === true,
+      },
+    };
+  });
+
+  // -- Dialog-internal handler: toggle the is-goal checkbox --
+  // Mirrors event_modifiers pattern. Inside the dialog there's no completion
+  // checkbox to flip, so we repurpose the goals keys (Alt+g default + any
+  // toggle-is-goal binding the user has added) to flip the is_goal checkbox.
+
+  let dialogKeyHandler = null;
+  calendar.on('eventDialog:opened', ({ modal }) => {
+    dialogKeyHandler = (e) => {
+      const combo = eventToCombo(e);
+      if (!combo) return;
+      const goalsShortcuts = [
+        ...calendar.getShortcuts(toggleActionId),
+        ...calendar.getShortcuts(toggleIsGoalActionId),
+      ];
+      if (!goalsShortcuts.includes(combo)) return;
+      const cb = modal.querySelector('#evt-is-goal');
+      if (!cb) return;
+      e.preventDefault();
+      e.stopPropagation();
+      cb.checked = !cb.checked;
+      cb.dispatchEvent(new Event('change'));
+    };
+    document.addEventListener('keydown', dialogKeyHandler, true);
+  });
+  calendar.on('popup:closed', () => {
+    if (dialogKeyHandler) {
+      document.removeEventListener('keydown', dialogKeyHandler, true);
+      dialogKeyHandler = null;
+    }
   });
 }

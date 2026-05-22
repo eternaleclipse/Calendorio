@@ -179,8 +179,15 @@ export function activate(calendar) {
 
   // -- Event dialog: contribute an "Is goal" checkbox --
 
-  calendar.on('eventDialog:buildFields', ({ event, formData, fields }) => {
-    formData.goals_is_goal = event?.extra_data?.goals?.is_goal === true;
+  function calendarDefaultIsGoal(calendarId) {
+    if (!calendarId) return false;
+    const cal = (calendar.getState('calendars') ?? []).find(c => c.id === calendarId);
+    return cal?.default_is_goal === true;
+  }
+
+  calendar.on('eventDialog:buildFields', ({ event, formData, isNew, fields }) => {
+    const eventIsGoal = event?.extra_data?.goals?.is_goal === true;
+    formData.goals_is_goal = eventIsGoal || (isNew && calendarDefaultIsGoal(event?.calendar_id));
 
     const checkbox = el('input', {
       type: 'checkbox',
@@ -206,6 +213,37 @@ export function activate(calendar) {
         is_goal: formData.goals_is_goal === true,
       },
     };
+  });
+
+  // -- Calendar dialog: per-calendar default_is_goal flag --
+  // Events created in a calendar with default_is_goal=true inherit is_goal=true
+  // at creation time. Existing events are NOT updated when the flag flips.
+
+  let calDialogIsGoal = false;
+  calendar.on('calendarDialog:buildFields', ({ calendar: cal, fields }) => {
+    calDialogIsGoal = cal?.default_is_goal === true;
+
+    const checkbox = el('input', { type: 'checkbox', id: 'cal-default-is-goal' });
+    checkbox.checked = calDialogIsGoal;
+    checkbox.addEventListener('change', () => { calDialogIsGoal = checkbox.checked; });
+
+    const group = el('div', { class: 'form-check' }, [
+      checkbox,
+      el('label', { for: 'cal-default-is-goal', textContent: 'New events default to goal' }),
+    ]);
+    fields.push({ id: 'default-is-goal', after: 'duration', element: group });
+  });
+
+  calendar.on('calendarDialog:saving', ({ changes }) => {
+    changes.default_is_goal = calDialogIsGoal;
+  });
+
+  // Patch newly-created events outside the dialog (drag-create, paste, API)
+  // whose calendar inherits but whose extra_data doesn't yet carry is_goal.
+  calendar.on('event:created', async ({ event }) => {
+    if (event.extra_data?.goals?.is_goal !== undefined) return;
+    if (!calendarDefaultIsGoal(event.calendar_id)) return;
+    await calendar.updateEventExtData(event.id, 'goals', { is_goal: true });
   });
 
   // -- Context menu: mark/unmark complete --

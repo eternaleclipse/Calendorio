@@ -280,6 +280,10 @@ export function activate(calendar) {
 		hoverText: 'Include storage events',
 		defaultOn: false,
 		shortcuts: ['Ctrl+o'],
+		// "Filter when OFF" semantics — storage events are excluded unless the
+		// scope is active. Goes through the same dynamic-filter path as every
+		// other scope (no special-case in the search panel).
+		filter: (event, active) => active || !event.extra_data?.storage,
 	});
 
 	// ── Keyboard ──────────────────────────────────────────────────────────

@@ -250,13 +250,17 @@ export function activate(calendar) {
   // Narrow results to is_goal / completed / uncompleted events.
   // Each scope is OFF by default; ON acts as a positive filter.
 
+  // "Filter when ON" semantics — each scope is OFF by default; turning it ON
+  // restricts results to events matching the predicate.
+
   calendar.emit('search:registerScope', {
     key: 'is_goal',
     label: '[G]oal',
     hoverText: 'Show only events marked as goals',
     defaultOn: false,
     shortcuts: [],
-    filter: (event) => event.extra_data?.goals?.is_goal === true,
+    filter: (event, active) =>
+      !active || event.extra_data?.goals?.is_goal === true,
   });
 
   calendar.emit('search:registerScope', {
@@ -265,7 +269,8 @@ export function activate(calendar) {
     hoverText: 'Show only completed goal occurrences',
     defaultOn: false,
     shortcuts: [],
-    filter: (event) => {
+    filter: (event, active) => {
+      if (!active) return true;
       const goals = event.extra_data?.goals;
       if (!goals?.is_goal) return false;
       const key = event._recurrenceDate ?? toDateISO(new Date(event.start));
@@ -279,7 +284,8 @@ export function activate(calendar) {
     hoverText: 'Show only incomplete goal occurrences',
     defaultOn: false,
     shortcuts: [],
-    filter: (event) => {
+    filter: (event, active) => {
+      if (!active) return true;
       const goals = event.extra_data?.goals;
       if (!goals?.is_goal) return false;
       const key = event._recurrenceDate ?? toDateISO(new Date(event.start));

@@ -55,8 +55,11 @@
  *   settings:update    { ...settings }         — persist changed settings
  *   drag:drop          { event, ... }          — notify that an event was drag-dropped
  *   search:registerScope { key, label, hoverText?, defaultOn?, shortcuts?, filter? }
- *     — register an additional search scope. `filter: (event) => boolean`,
- *       when provided, narrows the candidate set while the scope is active.
+ *     — register an additional search scope. `filter: (event, active) => boolean`,
+ *       when provided, is called for every candidate; `active` is the scope's
+ *       current checked state. Use `!active || predicate` for "filter when ON"
+ *       (e.g. is_goal scope), or `active || predicate` for "filter when OFF"
+ *       (e.g. storage scope).
  *
  * App lifecycle (fired by the app):
  *   data:reloaded    — fired after reloadAndRefresh completes

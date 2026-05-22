@@ -317,30 +317,28 @@ export function createSearchPanel(container, callbacks = {}) {
       return startMs >= rangeMin && startMs <= rangeMax;
     }
 
-    // Date range ON + "each" mode: expand recurring events into individual occurrences
-    const includeStorage = isScopeActive('storage');
+    // Get the full set of candidates (all events including storage); dynamic
+    // scope filters below narrow the set based on the user's scope toggles.
     let candidates;
     if (dateRangeEnabled && recurrenceMode === 'each') {
       const rStart = new Date(rangeMin);
       const rEnd = new Date(rangeMax + 1); // getExpandedEvents uses exclusive end
-      candidates = getExpandedEvents(rStart, rEnd, { includeHidden, includeStorage });
+      candidates = getExpandedEvents(rStart, rEnd, { includeHidden, includeStorage: true });
     } else {
-      // Date range OFF, or date range ON + "base" mode: use raw parent events
       candidates = get('events');
       if (!includeHidden) {
         candidates = candidates.filter(e => isCalendarVisible(e.calendar_id));
       }
-      if (!includeStorage) {
-        candidates = candidates.filter(e => !e.extra_data?.storage);
-      }
     }
 
     // Apply dynamic-scope filters from registerScope `filter` callbacks.
-    // Each scope, when active, narrows the candidate set further.
+    // The filter is called with (event, active) so each scope can express both
+    // "filter when ON" (e.g. goals: only show is_goal events when active) and
+    // "filter when OFF" (e.g. storage: hide storage events when inactive).
     for (const [scopeKey, scope] of Object.entries(dynamicScopes)) {
-      if (scope.filter && scopeCheckboxes[scopeKey]?.checked) {
-        candidates = candidates.filter(scope.filter);
-      }
+      if (!scope.filter) continue;
+      const active = scopeCheckboxes[scopeKey]?.checked ?? false;
+      candidates = candidates.filter(e => scope.filter(e, active));
     }
 
     for (const event of candidates) {
@@ -545,8 +543,11 @@ export function createSearchPanel(container, callbacks = {}) {
    * @param {string} htmlLabel - label with bracket-shortcut markup
    * @param {boolean} defaultOn - initial checked state
    * @param {string} [hoverText] - tooltip text
-   * @param {(event: Object) => boolean} [filter] - when present and the scope
-   *   is active, candidates are filtered through this predicate before matching.
+   * @param {(event: Object, active: boolean) => boolean} [filter] - when present,
+   *   each candidate must pass `filter(event, active)` to remain in the results.
+   *   The `active` flag lets a scope express either "filter when ON" semantics
+   *   (e.g. `(e, on) => !on || isGoal(e)`) or "filter when OFF" semantics
+   *   (e.g. `(e, on) => on || !isStorage(e)`).
    */
   function addScope(key, htmlLabel, defaultOn, hoverText, filter) {
     if (scopeCheckboxes[key]) return; // already registered

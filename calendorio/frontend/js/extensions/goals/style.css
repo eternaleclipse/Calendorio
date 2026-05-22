@@ -124,36 +124,25 @@ body.goals-no-strike .event-block.goal-completed .event-block-title {
   animation: goals-bounce-celebratory 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* Confetti — 4 particles using before/after on wrap and visual.
-   Sized + glow for visibility against varied event backgrounds. */
-.goals-anim-celebratory::before,
-.goals-anim-celebratory::after,
-.goals-anim-celebratory .goal-checkbox-visual::before,
-.goals-anim-celebratory .goal-checkbox-visual::after {
-  content: '';
-  position: absolute;
-  width: 5px;
-  height: 5px;
+/* Confetti particle — rendered on a body-attached overlay (position: fixed)
+   by decorator.js so the burst escapes the event-block's overflow:hidden.
+   Particle direction is set per-instance via the --dx / --dy custom props. */
+.goal-confetti-particle {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 4px currentColor;
+  box-shadow: 0 0 6px currentColor;
   pointer-events: none;
-  top: 50%;
-  left: 50%;
-  margin: -2.5px 0 0 -2.5px;
+  z-index: 9999;
+  animation: goal-confetti-fly 600ms ease-out forwards;
 }
 
-.goals-anim-celebratory::before {
-  animation: goals-confetti-up-left 520ms ease-out forwards;
-}
-.goals-anim-celebratory::after {
-  animation: goals-confetti-up-right 520ms ease-out forwards;
-}
-.goals-anim-celebratory .goal-checkbox-visual::before {
-  animation: goals-confetti-down-left 520ms ease-out forwards;
-}
-.goals-anim-celebratory .goal-checkbox-visual::after {
-  animation: goals-confetti-down-right 520ms ease-out forwards;
+@keyframes goal-confetti-fly {
+  0%   { transform: translate(0, 0)                  scale(1);   opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy))  scale(0.3); opacity: 0; }
 }
 
 @keyframes goals-bounce-subtle {
@@ -168,23 +157,3 @@ body.goals-no-strike .event-block.goal-completed .event-block-title {
   100% { transform: scale(1) rotate(0); }
 }
 
-/* The wrap sits at top:2 of the event-block, which has overflow:hidden.
-   Particles travelling upward more than ~2px would be clipped, so the four
-   trajectories spread sideways and downward — all stay inside any event
-   block at least ~20px tall. */
-@keyframes goals-confetti-up-left {
-  0%   { transform: translate(0, 0)        scale(1);   opacity: 1; }
-  100% { transform: translate(-20px, -1px) scale(0.3); opacity: 0; }
-}
-@keyframes goals-confetti-up-right {
-  0%   { transform: translate(0, 0)       scale(1);   opacity: 1; }
-  100% { transform: translate(20px, -1px) scale(0.3); opacity: 0; }
-}
-@keyframes goals-confetti-down-left {
-  0%   { transform: translate(0, 0)        scale(1);   opacity: 1; }
-  100% { transform: translate(-14px, 18px) scale(0.3); opacity: 0; }
-}
-@keyframes goals-confetti-down-right {
-  0%   { transform: translate(0, 0)       scale(1);   opacity: 1; }
-  100% { transform: translate(14px, 18px) scale(0.3); opacity: 0; }
-}

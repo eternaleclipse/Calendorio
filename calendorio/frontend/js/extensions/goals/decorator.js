@@ -11,6 +11,38 @@
 import { el } from '../../util/dom.js';
 import { isComplete, occurrenceKey, animKey } from './helpers.js';
 
+/**
+ * Fire a burst of confetti particles from the wrap's screen position. The
+ * particles live on a body-attached overlay so they're not clipped by the
+ * event-block's `overflow: hidden`. Angles are randomized around evenly-
+ * spaced directions; the wrap's text color becomes the particle color.
+ */
+function fireConfettiOverlay(wrap) {
+  const rect = wrap.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const color = getComputedStyle(wrap).color;
+
+  const PARTICLES = 10;
+  for (let i = 0; i < PARTICLES; i++) {
+    const angle = (i / PARTICLES) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+    const distance = 30 + Math.random() * 24;
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance;
+
+    const p = document.createElement('div');
+    p.className = 'goal-confetti-particle';
+    p.style.left = `${cx}px`;
+    p.style.top = `${cy}px`;
+    p.style.color = color;
+    p.style.setProperty('--dx', `${dx}px`);
+    p.style.setProperty('--dy', `${dy}px`);
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 700);
+  }
+}
+
 export function registerDecorator(calendar, goalsApi) {
   const { pendingAnimations, setCompletion } = goalsApi;
 
@@ -56,14 +88,11 @@ export function registerDecorator(calendar, goalsApi) {
       const style = calendar.getExtensionSetting('animation_style', 'subtle');
       if (style !== 'off') {
         const animClass = `goals-anim-${style}`;
-        // Pick a duration that covers the LONGEST animation in the class.
-        // (animationend + { once: true } fires when the FIRST animation ends —
-        //  for celebratory the wrap bounce finishes before the confetti
-        //  pseudo-elements, which would strip the class and cut them off.)
-        const animDurationMs = style === 'celebratory' ? 640 : 320;
         requestAnimationFrame(() => {
           wrap.classList.add(animClass);
-          setTimeout(() => wrap.classList.remove(animClass), animDurationMs);
+          // 380ms covers both the subtle (260ms) and celebratory (380ms) bounces.
+          setTimeout(() => wrap.classList.remove(animClass), 380);
+          if (style === 'celebratory') fireConfettiOverlay(wrap);
         });
       }
     }

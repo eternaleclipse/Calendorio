@@ -35,3 +35,19 @@
 .event-block.event-micro.has-goal-checkbox .event-block-time {
   padding-inline-start: 0;
 }
+
+/* Completed-goal visual: strike-through title + dimmed block.
+   Strike is gated by the strike_through_title setting via a body-level
+   class added in commit 6; default behavior keeps the strike. */
+.event-block.goal-completed {
+  opacity: 0.65;
+}
+
+.event-block.goal-completed .event-block-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+body.goals-no-strike .event-block.goal-completed .event-block-title {
+  text-decoration: none;
+}

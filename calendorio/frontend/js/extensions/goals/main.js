@@ -52,8 +52,11 @@ export function activate(calendar) {
   calendar.addEventBlockDecorator((element, event) => {
     if (!event.extra_data?.goals?.is_goal) return;
 
+    const complete = isComplete(event);
+    if (complete) element.classList.add('goal-completed');
+
     const input = el('input', { type: 'checkbox', class: 'goal-checkbox' });
-    input.checked = isComplete(event);
+    input.checked = complete;
 
     const wrap = el('label', { class: 'goal-checkbox-wrap' }, [input]);
 

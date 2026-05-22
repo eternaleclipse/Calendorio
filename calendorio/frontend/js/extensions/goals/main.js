@@ -31,7 +31,13 @@ function isComplete(event, key = null) {
   return Boolean(event.extra_data?.goals?.completions?.[k]);
 }
 
-export function activate(calendar) {
+  // Pending tick animations: keyed by `${eventId}|${occKey}`. Every toggle-to-
+  // complete (checkbox, Alt+g, context menu) adds to this set. The decorator
+  // consumes the entry on the next render so the new DOM element gets the
+  // animation. One code path covers every entry point.
+  const pendingAnimations = new Set();
+  const animKey = (id, occKey) => `${id}|${occKey}`;
+
   /**
    * Write the completion entry for one occurrence.
    * Returns true if the change was applied, false if the user cancelled
@@ -45,6 +51,9 @@ export function activate(calendar) {
     const completions = { ...(event.extra_data?.goals?.completions ?? {}) };
     if (targetState) {
       completions[occKey] = new Date().toISOString();
+      if (calendar.getExtensionSetting('animation_style', 'subtle') !== 'off') {
+        pendingAnimations.add(animKey(event.id, occKey));
+      }
     } else {
       delete completions[occKey];
     }
@@ -114,19 +123,6 @@ export function activate(calendar) {
 
     input.addEventListener('change', async () => {
       const willComplete = input.checked;
-
-      // Trigger animation on tick (not on untick).
-      if (willComplete) {
-        const style = calendar.getExtensionSetting('animation_style', 'subtle');
-        if (style !== 'off') {
-          const animClass = `goals-anim-${style}`;
-          wrap.classList.add(animClass);
-          wrap.addEventListener('animationend', () => {
-            wrap.classList.remove(animClass);
-          }, { once: true });
-        }
-      }
-
       // Re-read latest stored event in case state has shifted since render.
       // Preserve _recurrenceDate from the rendered instance so the occurrence
       // key is correct for recurring events.
@@ -142,6 +138,25 @@ export function activate(calendar) {
         input.checked = !willComplete;
       }
     });
+
+    // Consume any pending animation queued by setCompletion. Re-render runs
+    // synchronously after the event:updated state set, so this fires for the
+    // toggle path that just completed — whether it came from the checkbox,
+    // Alt+g, or the context menu.
+    const renderKey = animKey(event.id, occurrenceKey(event));
+    if (complete && pendingAnimations.has(renderKey)) {
+      pendingAnimations.delete(renderKey);
+      const style = calendar.getExtensionSetting('animation_style', 'subtle');
+      if (style !== 'off') {
+        const animClass = `goals-anim-${style}`;
+        requestAnimationFrame(() => {
+          wrap.classList.add(animClass);
+          wrap.addEventListener('animationend', () => {
+            wrap.classList.remove(animClass);
+          }, { once: true });
+        });
+      }
+    }
 
     element.classList.add('has-goal-checkbox');
     element.appendChild(wrap);

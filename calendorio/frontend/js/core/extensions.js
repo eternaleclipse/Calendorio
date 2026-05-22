@@ -13,6 +13,10 @@
  *   event:willDelete { event }        — before write; full event data
  *   event:deleted    { eventId, event }
  *   event:restored   { event }
+ *   event:beforeCopy { source, copyData } — fires from stripMeta() during copy/paste,
+ *                                           templates, copy-to-day, etc. Listeners
+ *                                           may mutate `copyData` to sanitize fields
+ *                                           they own (e.g. strip completion state).
  *
  *   calendar:created    { calendar }
  *   calendar:willUpdate { id, before }

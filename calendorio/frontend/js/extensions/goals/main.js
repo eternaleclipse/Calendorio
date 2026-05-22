@@ -246,6 +246,20 @@ export function activate(calendar) {
     await calendar.updateEventExtData(event.id, 'goals', { is_goal: true });
   });
 
+  // -- Copy/paste: strip completions on copy when setting is OFF --
+  // Listens to the generic event:beforeCopy hook emitted by util/copy-helpers.js
+  // (stripMeta). Mutating copyData.extra_data.goals.completions affects all
+  // copy paths: clipboard, templates, copy-to-day, copy-to-storage, etc.
+
+  calendar.on('event:beforeCopy', ({ copyData }) => {
+    if (calendar.getExtensionSetting('copy_completion_on_paste', false)) return;
+    if (!copyData.extra_data?.goals?.completions) return;
+    copyData.extra_data = {
+      ...copyData.extra_data,
+      goals: { ...copyData.extra_data.goals, completions: {} },
+    };
+  });
+
   // -- Search scopes --
   // Narrow results to is_goal / completed / uncompleted events.
   // Each scope is OFF by default; ON acts as a positive filter.

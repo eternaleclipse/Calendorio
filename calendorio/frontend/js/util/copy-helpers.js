@@ -7,6 +7,7 @@ import { toDateISO, toLocalISO } from './date.js';
 import { el } from './dom.js';
 import { createDatePicker } from '../components/date-picker.js';
 import { openModal } from '../components/modal.js';
+import { bus } from './event-bus.js';
 
 // ── Prompts ───────────────────────────────────────────────────────────────────
 
@@ -152,8 +153,16 @@ export async function copyEvents(calendar, sourceEvents, destEvents, delta) {
 
 // ── Event manipulation helpers ────────────────────────────────────────────────
 
-/** Strip id and timestamps from an event, leaving only the data fields. */
-export function stripMeta({ id, created_at, updated_at, deleted_at, ...rest }) {
+/**
+ * Strip id and timestamps from an event, leaving only the data fields.
+ *
+ * Emits `event:beforeCopy { source, copyData }` so extensions can sanitize
+ * fields they own (e.g. the goals extension strips `extra_data.goals.completions`
+ * when `copy_completion_on_paste` is OFF). Listeners may mutate `copyData`.
+ */
+export function stripMeta(event) {
+  const { id, created_at, updated_at, deleted_at, ...rest } = event;
+  bus.emit('event:beforeCopy', { source: event, copyData: rest });
   return rest;
 }
 

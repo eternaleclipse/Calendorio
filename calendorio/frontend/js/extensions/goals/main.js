@@ -32,15 +32,19 @@ function isComplete(event, key = null) {
 }
 
 export function activate(calendar) {
-  async function toggleCompletion(event) {
-    const key = occurrenceKey(event);
+  async function setCompletion(event, occKey, targetState) {
     const completions = { ...(event.extra_data?.goals?.completions ?? {}) };
-    if (isComplete(event, key)) {
-      delete completions[key];
+    if (targetState) {
+      completions[occKey] = new Date().toISOString();
     } else {
-      completions[key] = new Date().toISOString();
+      delete completions[occKey];
     }
     await calendar.updateEventExtData(event.id, 'goals', { completions });
+  }
+
+  async function toggleCompletion(event) {
+    const key = occurrenceKey(event);
+    await setCompletion(event, key, !isComplete(event, key));
   }
 
   // -- Event block decorator: inject checkbox when event is a goal --
@@ -133,6 +137,42 @@ export function activate(calendar) {
         is_goal: formData.goals_is_goal === true,
       },
     };
+  });
+
+  // -- Context menu: mark/unmark complete --
+  // Only appears for goal events. Label flips based on the right-clicked
+  // occurrence's current state. Multi-select wording: "Mark N selected events …".
+
+  calendar.on('contextMenu:opening', ({ context, event, recurrenceDate, items }) => {
+    if (context !== 'event') return;
+    if (!event?.extra_data?.goals?.is_goal) return;
+
+    const occKey = recurrenceDate ?? toDateISO(new Date(event.start));
+    const wasComplete = Boolean(event.extra_data.goals.completions?.[occKey]);
+
+    const multiCount = calendar.getMultiSelectedIds()?.length ?? 0;
+    const verb = wasComplete ? 'incomplete' : 'complete';
+    const label = multiCount > 1
+      ? `Mark ${multiCount} selected events ${verb}`
+      : `Mark selected event ${verb}`;
+
+    items.push({
+      label,
+      action: async () => {
+        const targetState = !wasComplete;
+        if (multiCount > 1) {
+          // Multi-select: each event uses its own start-date key. Recurrence
+          // dates only apply to the right-clicked event.
+          await calendar.forEachSelected(async (ev) => {
+            if (!ev.extra_data?.goals?.is_goal) return;
+            const key = toDateISO(new Date(ev.start));
+            await setCompletion(ev, key, targetState);
+          }, label);
+        } else {
+          await setCompletion(event, occKey, targetState);
+        }
+      },
+    });
   });
 
   // -- Dialog-internal handler: toggle the is-goal checkbox --

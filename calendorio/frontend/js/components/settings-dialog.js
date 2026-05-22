@@ -233,7 +233,11 @@ export function showSettingsDialog(onDone) {
     }
 
     // Merge extension settings from form ON TOP of current values
-    // (preserves keys set by setExtensionSetting while dialog was open)
+    // (preserves keys set by setExtensionSetting while dialog was open).
+    // We accumulate into updated.extensions[extName] across iterations so that
+    // multiple changed fields on the same extension all land in the saved object —
+    // earlier code spread currentExt[extName] every iteration, which clobbered
+    // previously-iterated field updates for the same extension.
     if (extFieldRefs.size > 0) {
       const currentExt = getSettings()?.extensions || {};
       updated.extensions = { ...currentExt };
@@ -241,7 +245,8 @@ export function showSettingsDialog(onDone) {
         const dotIdx = compositeKey.indexOf('.');
         const extName = compositeKey.slice(0, dotIdx);
         const fieldKey = compositeKey.slice(dotIdx + 1);
-        updated.extensions[extName] = { ...(currentExt[extName] || {}), [fieldKey]: getValue() };
+        const prev = updated.extensions[extName] ?? currentExt[extName] ?? {};
+        updated.extensions[extName] = { ...prev, [fieldKey]: getValue() };
       }
     }
 

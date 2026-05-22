@@ -92,8 +92,12 @@ export function showEventDialog(event, defaults = {}, onDone) {
 		el('textarea', { id: 'evt-desc', placeholder: 'Notes...', textContent: formData.description, dir: 'auto' }),
 	]);
 
-	// 5. Toggle fields
+	// 5. Toggle fields. Extensions can contribute their own toggles into the
+	// same group via the `eventDialog:buildToggles` bus event — keeping all
+	// boolean event fields visually unified (label + keyboard hint, same row
+	// style as the core toggles).
 	const { group: togglesGroup, inAlldayRowCheck, breakCheck } = buildTogglesSection(formData);
+	bus.emit('eventDialog:buildToggles', { event, formData, isNew, group: togglesGroup });
 
 	// 6. Calendar selector
 	let calendarGroup = null;

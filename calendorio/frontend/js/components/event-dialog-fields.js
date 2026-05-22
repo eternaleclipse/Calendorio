@@ -31,7 +31,7 @@ function buildCheckbox(id, label, checked) {
 	return row;
 }
 
-function buildCheckboxWithHint(id, label, checked, actionId, hint) {
+export function buildCheckboxWithHint(id, label, checked, actionId, hint) {
 	const row = buildCheckbox(id, label, checked);
 	if (hint) row.title = hint;
 	if (actionId) {

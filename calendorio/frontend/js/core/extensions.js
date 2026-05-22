@@ -34,6 +34,7 @@
  *
  * Event dialog hooks:
  *   eventDialog:buildFields    { event, formData, isNew, fields }  — push { id, after, element } to add fields
+ *   eventDialog:buildToggles   { event, formData, isNew, group }   — contribute a checkbox into the toggles section; append a row to `group` (use buildCheckboxWithHint for the unified label-plus-shortcut style)
  *   eventDialog:opened         { event, modal, formData, isNew }
  *   eventDialog:saving         { event, changes, modal, formData, isNew, cancelled }  — set cancelled=true to abort
  *   eventDialog:hamburger      { event, items, closeDialog }      — push items to add menu entries

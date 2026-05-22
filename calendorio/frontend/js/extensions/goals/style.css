@@ -1,0 +1,37 @@
+/* Goal checkbox positioned at the top-inline-start of the event block.
+   Uses logical properties so RTL automatically mirrors to the right edge. */
+
+.goal-checkbox-wrap {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.goal-checkbox {
+  margin: 0;
+  cursor: pointer;
+  accent-color: currentColor;
+}
+
+/* Shift the title/time so they don't sit under the checkbox.
+   padding-inline-start is RTL-aware. */
+.event-block.has-goal-checkbox .event-block-title,
+.event-block.has-goal-checkbox .event-block-time {
+  padding-inline-start: 16px;
+}
+
+/* Hide on micro blocks (height < 16px) — default;
+   commit 6 wires a setting to override. */
+.event-block.event-micro .goal-checkbox-wrap {
+  display: none;
+}
+.event-block.event-micro.has-goal-checkbox .event-block-title,
+.event-block.event-micro.has-goal-checkbox .event-block-time {
+  padding-inline-start: 0;
+}

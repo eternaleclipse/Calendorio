@@ -328,17 +328,16 @@ export function activate(calendar) {
       label,
       action: async () => {
         const targetState = !wasComplete;
-        if (multiCount > 1) {
-          // Multi-select: each event uses its own start-date key. Recurrence
-          // dates only apply to the right-clicked event.
-          await calendar.forEachSelected(async (ev) => {
-            if (!ev.extra_data?.goals?.is_goal) return;
-            const key = toDateISO(new Date(ev.start));
-            await setCompletion(ev, key, targetState);
-          }, label);
-        } else {
-          await setCompletion(event, occKey, targetState);
-        }
+        const rightClickedId = event.id;
+        // For the right-clicked event we use its (possibly recurrence-aware)
+        // occurrence key; other multi-selected events use their own start date.
+        await calendar.forEachSelected(async (ev) => {
+          if (!ev.extra_data?.goals?.is_goal) return;
+          const key = (ev.id === rightClickedId)
+            ? occKey
+            : toDateISO(new Date(ev.start));
+          await setCompletion(ev, key, targetState);
+        }, label);
       },
     });
   });

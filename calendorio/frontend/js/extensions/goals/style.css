@@ -124,21 +124,23 @@ body.goals-no-strike .event-block.goal-completed .event-block-title {
   animation: goals-bounce-celebratory 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* Confetti — 4 particles using before/after on wrap and visual. */
+/* Confetti — 4 particles using before/after on wrap and visual.
+   Sized + glow for visibility against varied event backgrounds. */
 .goals-anim-celebratory::before,
 .goals-anim-celebratory::after,
 .goals-anim-celebratory .goal-checkbox-visual::before,
 .goals-anim-celebratory .goal-checkbox-visual::after {
   content: '';
   position: absolute;
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: currentColor;
+  box-shadow: 0 0 4px currentColor;
   pointer-events: none;
   top: 50%;
   left: 50%;
-  margin: -2px 0 0 -2px;
+  margin: -2.5px 0 0 -2.5px;
 }
 
 .goals-anim-celebratory::before {
@@ -166,19 +168,23 @@ body.goals-no-strike .event-block.goal-completed .event-block-title {
   100% { transform: scale(1) rotate(0); }
 }
 
+/* The wrap sits at top:2 of the event-block, which has overflow:hidden.
+   Particles travelling upward more than ~2px would be clipped, so the four
+   trajectories spread sideways and downward — all stay inside any event
+   block at least ~20px tall. */
 @keyframes goals-confetti-up-left {
-  0%   { transform: translate(0, 0)     scale(1); opacity: 1; }
-  100% { transform: translate(-14px, -16px) scale(0.4); opacity: 0; }
+  0%   { transform: translate(0, 0)        scale(1);   opacity: 1; }
+  100% { transform: translate(-20px, -1px) scale(0.3); opacity: 0; }
 }
 @keyframes goals-confetti-up-right {
-  0%   { transform: translate(0, 0)    scale(1); opacity: 1; }
-  100% { transform: translate(14px, -16px) scale(0.4); opacity: 0; }
+  0%   { transform: translate(0, 0)       scale(1);   opacity: 1; }
+  100% { transform: translate(20px, -1px) scale(0.3); opacity: 0; }
 }
 @keyframes goals-confetti-down-left {
-  0%   { transform: translate(0, 0)     scale(1); opacity: 1; }
-  100% { transform: translate(-12px, 14px) scale(0.4); opacity: 0; }
+  0%   { transform: translate(0, 0)        scale(1);   opacity: 1; }
+  100% { transform: translate(-14px, 18px) scale(0.3); opacity: 0; }
 }
 @keyframes goals-confetti-down-right {
-  0%   { transform: translate(0, 0)    scale(1); opacity: 1; }
-  100% { transform: translate(12px, 14px) scale(0.4); opacity: 0; }
+  0%   { transform: translate(0, 0)       scale(1);   opacity: 1; }
+  100% { transform: translate(14px, 18px) scale(0.3); opacity: 0; }
 }

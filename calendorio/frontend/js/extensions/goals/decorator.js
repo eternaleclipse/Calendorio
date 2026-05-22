@@ -56,11 +56,14 @@ export function registerDecorator(calendar, goalsApi) {
       const style = calendar.getExtensionSetting('animation_style', 'subtle');
       if (style !== 'off') {
         const animClass = `goals-anim-${style}`;
+        // Pick a duration that covers the LONGEST animation in the class.
+        // (animationend + { once: true } fires when the FIRST animation ends —
+        //  for celebratory the wrap bounce finishes before the confetti
+        //  pseudo-elements, which would strip the class and cut them off.)
+        const animDurationMs = style === 'celebratory' ? 640 : 320;
         requestAnimationFrame(() => {
           wrap.classList.add(animClass);
-          wrap.addEventListener('animationend', () => {
-            wrap.classList.remove(animClass);
-          }, { once: true });
+          setTimeout(() => wrap.classList.remove(animClass), animDurationMs);
         });
       }
     }

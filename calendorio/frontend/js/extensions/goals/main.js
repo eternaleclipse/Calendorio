@@ -21,6 +21,7 @@ import { el } from '../../util/dom.js';
 import { toDateISO } from '../../util/date.js';
 import { eventToCombo } from '../../keyboard.js';
 import { promptConfirm } from '../../util/copy-helpers.js';
+import { buildCheckboxWithHint } from '../../components/event-dialog-fields.js';
 
 function occurrenceKey(event) {
   if (event._recurrenceDate) return event._recurrenceDate;
@@ -32,6 +33,7 @@ function isComplete(event, key = null) {
   return Boolean(event.extra_data?.goals?.completions?.[k]);
 }
 
+export function activate(calendar) {
   // Pending tick animations: keyed by `${eventId}|${occKey}`. Every toggle-to-
   // complete (checkbox, Alt+g, context menu) adds to this set. The decorator
   // consumes the entry on the next render so the new DOM element gets the
@@ -205,23 +207,21 @@ function isComplete(event, key = null) {
     return cal?.default_is_goal === true;
   }
 
-  calendar.on('eventDialog:buildFields', ({ event, formData, isNew, fields }) => {
+  calendar.on('eventDialog:buildToggles', ({ event, formData, isNew, group }) => {
     const eventIsGoal = event?.extra_data?.goals?.is_goal === true;
     formData.goals_is_goal = eventIsGoal || (isNew && calendarDefaultIsGoal(event?.calendar_id));
 
-    const checkbox = el('input', {
-      type: 'checkbox',
-      id: 'evt-is-goal',
+    const row = buildCheckboxWithHint(
+      'evt-is-goal',
+      'Goal',
+      formData.goals_is_goal,
+      toggleIsGoalActionId,
+      'Adds a tick-checkbox to this event — for crossing it off when done',
+    );
+    row.querySelector('input').addEventListener('change', (e) => {
+      formData.goals_is_goal = e.target.checked;
     });
-    checkbox.checked = formData.goals_is_goal;
-    checkbox.addEventListener('change', () => { formData.goals_is_goal = checkbox.checked; });
-
-    const group = el('div', { class: 'form-check' }, [
-      checkbox,
-      el('label', { for: 'evt-is-goal', textContent: 'Is goal' }),
-    ]);
-
-    fields.push({ id: 'goals-is-goal', after: 'description', element: group });
+    group.appendChild(row);
   });
 
   calendar.on('eventDialog:saving', ({ event, changes, formData }) => {

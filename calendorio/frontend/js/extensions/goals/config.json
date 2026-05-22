@@ -2,7 +2,7 @@
   "name": "Goals",
   "description": "Mark events as goals and tick them complete with a checkbox in the event block",
   "version": "1.0.0",
-  "minCalendorioVersion": "0.2.0",
+  "minCalendorioVersion": "0.6.0",
   "dependencies": [],
   "optionalDependencies": []
 }

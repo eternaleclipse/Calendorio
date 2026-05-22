@@ -20,6 +20,7 @@
 import { el } from '../../util/dom.js';
 import { toDateISO } from '../../util/date.js';
 import { eventToCombo } from '../../keyboard.js';
+import { promptConfirm } from '../../util/copy-helpers.js';
 
 function occurrenceKey(event) {
   if (event._recurrenceDate) return event._recurrenceDate;
@@ -46,7 +47,11 @@ function isComplete(event, key = null) {
   async function setCompletion(event, occKey, targetState) {
     if (!targetState && calendar.getExtensionSetting('confirm_uncomplete', false)) {
       const title = event.title || 'this event';
-      if (!confirm(`Mark "${title}" as incomplete?`)) return false;
+      const ok = await promptConfirm('Unmark goal?', {
+        message: `Mark "${title}" as incomplete?`,
+        okLabel: 'Mark incomplete',
+      });
+      if (!ok) return false;
     }
     const completions = { ...(event.extra_data?.goals?.completions ?? {}) };
     if (targetState) {

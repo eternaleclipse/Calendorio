@@ -74,6 +74,43 @@ export function promptDate(title, defaultDate = new Date()) {
 }
 
 /**
+ * Yes/No confirmation. Resolves to true if the OK button was clicked, false if
+ * the modal was cancelled (escape, click-outside, or the cancel button).
+ *
+ * @param {string} title - modal title (the question)
+ * @param {Object} [opts]
+ * @param {string} [opts.message] - body text rendered under the title
+ * @param {string} [opts.okLabel='OK']
+ * @param {string} [opts.cancelLabel='Cancel']
+ */
+export function promptConfirm(title, opts = {}) {
+  const { message = '', okLabel = 'OK', cancelLabel = 'Cancel' } = opts;
+  return new Promise(resolve => {
+    let result = false;
+
+    const { modal, body, close } = openModal({
+      title,
+      enterSubmits: false,
+      onClose: () => resolve(result),
+    });
+
+    if (message) {
+      body.appendChild(el('p', { class: 'prompt-message', textContent: message }));
+    }
+
+    modal.appendChild(el('div', { class: 'modal-actions' }, [
+      el('button', { class: 'btn', textContent: cancelLabel, onClick: close }),
+      el('button', { class: 'btn btn-primary', textContent: okLabel, onClick: () => {
+        result = true;
+        close();
+      }}),
+    ]));
+
+    requestAnimationFrame(() => modal.querySelector('.modal-actions .btn-primary')?.focus());
+  });
+}
+
+/**
  * Conflict resolution dialog.
  * Resolves to { action: 'new'|'old'|'both', remember: boolean } or null (cancelled).
  */

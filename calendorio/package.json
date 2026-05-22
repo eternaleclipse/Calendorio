@@ -8,7 +8,14 @@
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
+
     "serve": "node browser/main.js",
+    "server": "node browser/main.js",
+    "browser": "node browser/main.js",
+
+    "build": "electron-builder --linux",
+    "build:comment": "# electron-builder builds for current platform by default. --linux is explicit for CI clarity",
+
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest",
@@ -16,8 +23,7 @@
     "test:e2e:gui": "CALENDORIO_E2E_GUI=1 npx playwright test",
     "test:browser": "node test/e2e/browser/run.js",
     "test:browser:gui": "CALENDORIO_E2E_GUI=1 node test/e2e/browser/run.js",
-    "test:all": "vitest run && npx playwright test && node test/e2e/browser/run.js",
-    "dist": "electron-builder --linux"
+    "test:all": "vitest run && npx playwright test && node test/e2e/browser/run.js"
   },
   "build": {
     "appId": "com.calendorio.app",
@@ -48,7 +54,6 @@
       { "from": "bin/calendorio-serve", "to": "." }
     ]
   },
-  "scripts_comment_dist": "electron-builder builds for current platform by default; --linux is explicit for CI clarity",
   "devDependencies": {
     "@playwright/test": "^1.59.1",
     "cordova": "^13.0.0",

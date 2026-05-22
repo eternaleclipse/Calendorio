@@ -71,14 +71,23 @@
   padding-inline-start: 20px;
 }
 
-/* Hide on micro blocks (height < 16px) — default;
-   commit 6 wires a setting to override. */
+/* Hide on micro blocks (height < 16px) by default. The body-level class
+   `goals-show-on-micro` (added by JS when `hide_checkbox_on_micro` is OFF)
+   re-shows the checkbox and restores the title padding. */
 .event-block.event-micro .goal-checkbox-wrap {
   display: none;
 }
 .event-block.event-micro.has-goal-checkbox .event-block-title,
 .event-block.event-micro.has-goal-checkbox .event-block-time {
   padding-inline-start: 0;
+}
+
+body.goals-show-on-micro .event-block.event-micro .goal-checkbox-wrap {
+  display: inline-flex;
+}
+body.goals-show-on-micro .event-block.event-micro.has-goal-checkbox .event-block-title,
+body.goals-show-on-micro .event-block.event-micro.has-goal-checkbox .event-block-time {
+  padding-inline-start: 20px;
 }
 
 /* Completed-goal visual: strike-through title + dimmed block.

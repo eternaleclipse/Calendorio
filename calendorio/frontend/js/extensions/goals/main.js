@@ -32,7 +32,16 @@ function isComplete(event, key = null) {
 }
 
 export function activate(calendar) {
+  /**
+   * Write the completion entry for one occurrence.
+   * Returns true if the change was applied, false if the user cancelled
+   * via the confirm_uncomplete prompt.
+   */
   async function setCompletion(event, occKey, targetState) {
+    if (!targetState && calendar.getExtensionSetting('confirm_uncomplete', false)) {
+      const title = event.title || 'this event';
+      if (!confirm(`Mark "${title}" as incomplete?`)) return false;
+    }
     const completions = { ...(event.extra_data?.goals?.completions ?? {}) };
     if (targetState) {
       completions[occKey] = new Date().toISOString();
@@ -40,17 +49,48 @@ export function activate(calendar) {
       delete completions[occKey];
     }
     await calendar.updateEventExtData(event.id, 'goals', { completions });
+    return true;
   }
 
   async function toggleCompletion(event) {
     const key = occurrenceKey(event);
-    await setCompletion(event, key, !isComplete(event, key));
+    return setCompletion(event, key, !isComplete(event, key));
   }
+
+  // -- Settings ─────────────────────────────────────────────────────────────
+
+  calendar.registerSettings('Goals', [
+    {
+      key: 'animation_style', label: 'Tick animation', type: 'select', default: 'subtle',
+      options: [
+        { value: 'off',         label: 'Off (instant)' },
+        { value: 'subtle',      label: 'Subtle (bounce + draw)' },
+        { value: 'celebratory', label: 'Celebratory (bounce + confetti)' },
+      ],
+    },
+    { key: 'strike_through_title',    label: 'Strike-through completed event titles', type: 'checkbox', default: true },
+    { key: 'copy_completion_on_paste', label: 'Preserve completion when copy-pasting events', type: 'checkbox', default: false },
+    { key: 'show_checkbox_on_storage', label: 'Show goal checkbox on storage-area events', type: 'checkbox', default: true },
+    { key: 'hide_checkbox_on_micro',   label: 'Hide goal checkbox on very small events', type: 'checkbox', default: true },
+    { key: 'confirm_uncomplete',       label: 'Confirm before unticking a completed goal', type: 'checkbox', default: false },
+  ]);
+
+  // Sync settings → body classes (CSS handles the rest).
+  function syncBodyClasses() {
+    document.body.classList.toggle('goals-no-strike',
+      !calendar.getExtensionSetting('strike_through_title', true));
+    document.body.classList.toggle('goals-show-on-micro',
+      !calendar.getExtensionSetting('hide_checkbox_on_micro', true));
+  }
+  syncBodyClasses();
+  calendar.subscribe('settings', syncBodyClasses);
 
   // -- Event block decorator: inject checkbox when event is a goal --
 
   calendar.addEventBlockDecorator((element, event) => {
     if (!event.extra_data?.goals?.is_goal) return;
+    if (event.extra_data?.storage === true &&
+        !calendar.getExtensionSetting('show_checkbox_on_storage', true)) return;
 
     const complete = isComplete(event);
     if (complete) element.classList.add('goal-completed');
@@ -73,11 +113,11 @@ export function activate(calendar) {
     wrap.addEventListener('click', (e) => e.stopPropagation());
 
     input.addEventListener('change', async () => {
+      const willComplete = input.checked;
+
       // Trigger animation on tick (not on untick).
-      // Commit 6 wires this to the animation_style setting; for now it
-      // defaults to 'subtle'.
-      if (input.checked) {
-        const style = 'subtle';
+      if (willComplete) {
+        const style = calendar.getExtensionSetting('animation_style', 'subtle');
         if (style !== 'off') {
           const animClass = `goals-anim-${style}`;
           wrap.classList.add(animClass);
@@ -95,7 +135,12 @@ export function activate(calendar) {
       const target = event._recurrenceDate
         ? { ...stored, _recurrenceDate: event._recurrenceDate }
         : stored;
-      await toggleCompletion(target);
+      const key = occurrenceKey(target);
+      const applied = await setCompletion(target, key, willComplete);
+      if (!applied) {
+        // User cancelled the confirm-uncomplete prompt; revert the visual.
+        input.checked = !willComplete;
+      }
     });
 
     element.classList.add('has-goal-checkbox');

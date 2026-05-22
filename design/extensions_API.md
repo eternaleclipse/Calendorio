@@ -81,6 +81,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | `event:willDelete` | `{ event }` | Before an event is deleted |
 | `event:deleted` | `{ eventId, event }` | After an event is moved to trash |
 | `event:restored` | `{ event }` | After an event is restored from trash |
+| `event:beforeCopy` | `{ source, copyData }` | Emitted by `stripMeta()` (in `util/copy-helpers.js`) before any copy/paste/template/copy-to-day. Listeners may mutate `copyData` to sanitize fields they own (e.g. the `goals` extension strips `extra_data.goals.completions` when `copy_completion_on_paste` is OFF). |
 | `calendar:created` | `{ calendar }` | After a new calendar is saved |
 | `calendar:willUpdate` | `{ id, before }` | Before a calendar is written |
 | `calendar:updated` | `{ calendar, before }` | After a calendar is saved |
@@ -141,7 +142,7 @@ calendar.emit('myExt:somethingHappened', { someData: 123 });
 | Event | Payload | Purpose |
 |---|---|---|
 | `drag:drop` | `{ eventId, event, mode, snappedDelta, dayDelta, targetColumn, originColumn, handled }` | Emitted before a drag operation is applied. Set `handled = true` to intercept (e.g., storage area cross-panel drops). |
-| `search:registerScope` | `{ key, label, hoverText, defaultOn, shortcuts }` | Register a dynamic search scope checkbox and its toggle shortcut from an extension. |
+| `search:registerScope` | `{ key, label, hoverText, defaultOn, shortcuts, filter? }` | Register a dynamic search scope checkbox and its toggle shortcut. The optional `filter: (event, active) => boolean` runs for every candidate; `active` is the scope's checked state. Use `!active \|\| predicate` for "filter when ON" semantics (e.g. is_goal) or `active \|\| predicate` for "filter when OFF" (e.g. storage). |
 
 Extensions can also emit their own events — use a namespaced prefix (`myExt:eventName`) to avoid collisions.
 
@@ -662,6 +663,7 @@ Good examples to learn from — here's what each demonstrates:
 | **hidden_calendar_toast** | `event:created` + undo group batching; `getState('calendars')` for visibility check; `queueMicrotask` for single-event flush |
 | **storage_area** | `registerRightPanel`; `createDayColumn` with swappable `eventsProvider`; `drag:drop` interception; `search:registerScope`; `extra_data.storage` flag pattern; dynamic tabs via `readDataFile`/`writeDataFile`; `showContextMenu` for tab/header right-click; copy/move to date with `promptConflict` from `util/copy-helpers.js`; copy/move to tab (whole-tab via `promptTab` dialog with inline new-tab creation, single-event via `contextMenu:opening` submenu); `contextMenu:opening` for main-view events (copy/move to storage) and day headers (copy/move day to storage); undo groups for batch operations |
 | **ical** | File I/O via `FileReader`/`Blob` (no `readDataFile`); `contextMenu:opening` for day export; `eventDialog:hamburger`; drag-and-drop file import; `MutationObserver` for DOM reactivity; `fireAction` to chain actions; `beginUndoGroup`/`endUndoGroup` for batched import |
+| **goals** | Per-event flag + per-occurrence completion stored under `extra_data.goals`; event block decorator with custom-styled checkbox (`pointerdown`+`click` `stopPropagation` to self-contain from drag/dialog); `eventDialog:buildFields`/`saving` for the `is_goal` field; `calendarDialog:*` for the inherited `default_is_goal`; `event:created` patching for non-dialog creates; `contextMenu:opening` with state-aware label; `registerSettings` with `select` and `checkbox` types; `search:registerScope` with `filter: (event, active) => boolean`; `event:beforeCopy` listener to strip completions on paste; CSS keyframe animations for the tick (subtle / celebratory). |
 
 ---
 

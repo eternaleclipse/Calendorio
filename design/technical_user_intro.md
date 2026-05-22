@@ -192,7 +192,9 @@ Errors and crashes are always logged regardless of level (unless Off).
 - `"base"`: checks only the parent event's start date. Faster but misses occurrences that fall in the range when the parent started outside it.
 - Trash/deleted events always use base mode (trash is for recovery, not browsing).
 
-**`getExpandedEvents(rangeStart, rangeEnd, { includeHidden, includeStorage })`** is the generalized expansion function in `state.js`. `getVisibleEvents` is now a thin wrapper: `getExpandedEvents(start, end, { includeHidden: false })`. Storage events (`extra_data.storage = true`) are excluded by default; pass `includeStorage: true` to include them (used by the search panel's Storage scope).
+**`getExpandedEvents(rangeStart, rangeEnd, { includeHidden, includeStorage })`** is the generalized expansion function in `state.js`. `getVisibleEvents` is now a thin wrapper: `getExpandedEvents(start, end, { includeHidden: false })`.
+
+**Dynamic scope filters.** The search panel's `search:registerScope` accepts an optional `filter: (event, active) => boolean`. The filter runs for every candidate event with the scope's current checked state. This is how the Storage, Goal, Completed, and Uncompleted scopes are wired — each lives in its owning extension and the search panel applies them uniformly, with no scope-specific code in the panel itself. Use `!active || predicate` for "filter when ON" (e.g. Goal) or `active || predicate` for "filter when OFF" (e.g. Storage).
 
 ---
 
@@ -217,6 +219,39 @@ Default: one tab `{ id: 0, name: "Storage" }`. Dynamic add/rename/delete via UI 
 **Drag integration.** `drag.js` collects `.day-column` elements from both `#calendar-container` and `#right-panel`, emitting a `drag:drop` bus event before applying changes. The storage extension intercepts cross-panel drops.
 
 **Keyboard: Ctrl+Left/Right for tabs.** Storage tab navigation (`storage.prev-tab`/`storage.next-tab`) and storage event navigation (`storage.next-event`/`storage.prev-event`) use the interaction zone system — they're scoped to `storageArea` and use `mirrorOf` to inherit shortcuts from their mainView counterparts. When `activeZone` is `storageArea`, the storage actions fire instead of calendar navigation. Additionally, `storage.cycle-next-tab` / `storage.cycle-prev-tab` (`Ctrl+Tab` / `Ctrl+Shift+Tab`) are global-zone actions that cycle through tabs with wrapping, without shifting focus — `switchTab(id, { select: false })` skips the `selectEvent` call.
+
+---
+
+## 🎯 Goals
+
+Mark any event as a "goal" and tick it complete from a checkbox rendered on the event block — for the satisfaction of crossing tasks off the list.
+
+**Data model.** Per-event under `event.extra_data.goals`:
+- `is_goal: boolean` — when true, the goal checkbox is rendered on the event block.
+- `completions: { [YYYY-MM-DD]: ISO timestamp }` — keyed by `toDateISO(event.start)` for non-recurring events and by `_recurrenceDate` for recurring instances. Truthy timestamp = complete; absent = incomplete.
+
+The unified per-date key means recurring and non-recurring events share one shape. For a recurring event, ticking Wednesday only completes the Wednesday occurrence — the base event's other occurrences stay independent.
+
+**Calendar inherit.** Calendars carry a `default_is_goal` boolean. New events created in a calendar with `default_is_goal=true` get `is_goal=true` at creation time (via `eventDialog:buildFields` pre-fill for dialog creates, and an `event:created` listener for drag-create/paste/API creates). Existing events are NOT retroactively updated when the flag flips.
+
+**Self-contained click.** The checkbox lives inside the event block's DOM. Its `pointerdown` and `click` handlers both call `e.stopPropagation()`, which is sufficient to block both the container's drag listener (`interaction/drag.js`) and the block's own `onClick` (which opens the dialog). No core changes were needed.
+
+**Animation.** Setting `animation_style` ∈ `off | subtle | celebratory` (default `subtle`). On tick, a CSS class is added to the checkbox wrap and removed on `animationend`. The check stroke draws via `stroke-dashoffset`, the wrap scale-bounces; celebratory adds a 4-particle confetti burst via pseudo-elements.
+
+**Settings (extension-scoped, via `calendar.registerSettings('Goals', …)`):**
+
+| Key | Default | Purpose |
+|---|---|---|
+| `animation_style` | `'subtle'` | `off` / `subtle` / `celebratory` |
+| `strike_through_title` | `true` | Strike-through completed event titles |
+| `copy_completion_on_paste` | `false` | Preserve completion across copy/paste |
+| `show_checkbox_on_storage` | `true` | Render checkbox on storage-area events |
+| `hide_checkbox_on_micro` | `true` | Hide checkbox on events < 16px tall |
+| `confirm_uncomplete` | `false` | Confirm before unticking a completed goal |
+
+**Copy/paste integration.** The extension listens to `event:beforeCopy` (emitted by `util/copy-helpers.js::stripMeta`) and, when `copy_completion_on_paste` is OFF, clears `extra_data.goals.completions` from the copy. Every copy path — clipboard, templates, copy-to-day, copy-to-storage — goes through `stripMeta`, so a single listener handles all of them.
+
+**Search scopes.** Three goal scopes are registered via `search:registerScope` with `filter: (event, active) => …`: `is_goal`, `completed`, `uncompleted`. Each is OFF by default; turning one ON restricts results to events matching the predicate. They share the same dynamic-filter mechanism as the storage scope.
 
 ---
 

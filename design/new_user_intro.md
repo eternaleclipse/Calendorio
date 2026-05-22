@@ -95,6 +95,14 @@ All four marks below can be toggled with keyboard shortcuts (`Alt+A`, `Alt+B`, `
 - Events marked as "background" or "theme" are visually transparent.
 - Useful for marking holidays, phases of the moon, or other contextual information.
 
+**Goal events**
+
+- Mark any event as a "goal" (event dialog → "Is goal", or `Alt+G` while editing). A checkbox appears on the event block; ticking it marks that occurrence complete and strikes through the title.
+- For repeating events, each occurrence is its own checkbox — tick Wednesday's run without affecting Thursday's.
+- Calendars can default to goals: edit a calendar and check "New events default to goal", and any new event created in it starts as a goal.
+- Right-click a goal event for "Mark / Mark incomplete"; `Alt+G` does the same on the selected event(s) in the main view. `Ctrl+Z` undoes a mark.
+- Animation style is configurable (off / subtle / celebratory). Three search scopes — Goal / Completed / Uncompleted — narrow results to matching events.
+
 **Multi-day events**
 
 - These are simply events that start and end on different days.

@@ -58,7 +58,14 @@ export function activate(calendar) {
     const input = el('input', { type: 'checkbox', class: 'goal-checkbox' });
     input.checked = complete;
 
-    const wrap = el('label', { class: 'goal-checkbox-wrap' }, [input]);
+    // Custom visual: a styled span with an SVG check inside. The native input
+    // stays for state and accessibility but is visually hidden.
+    const visual = el('span', { class: 'goal-checkbox-visual' });
+    visual.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">
+      <path class="goal-checkmark" d="M3 8 L7 12 L13 4"/>
+    </svg>`;
+
+    const wrap = el('label', { class: 'goal-checkbox-wrap' }, [input, visual]);
 
     // Block drag (pointerdown bubbles to calendar container) and
     // dialog-open (click bubbles to the event-block's onClick).
@@ -66,6 +73,20 @@ export function activate(calendar) {
     wrap.addEventListener('click', (e) => e.stopPropagation());
 
     input.addEventListener('change', async () => {
+      // Trigger animation on tick (not on untick).
+      // Commit 6 wires this to the animation_style setting; for now it
+      // defaults to 'subtle'.
+      if (input.checked) {
+        const style = 'subtle';
+        if (style !== 'off') {
+          const animClass = `goals-anim-${style}`;
+          wrap.classList.add(animClass);
+          wrap.addEventListener('animationend', () => {
+            wrap.classList.remove(animClass);
+          }, { once: true });
+        }
+      }
+
       // Re-read latest stored event in case state has shifted since render.
       // Preserve _recurrenceDate from the rendered instance so the occurrence
       // key is correct for recurring events.

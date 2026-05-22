@@ -335,6 +335,14 @@ export function createSearchPanel(container, callbacks = {}) {
       }
     }
 
+    // Apply dynamic-scope filters from registerScope `filter` callbacks.
+    // Each scope, when active, narrows the candidate set further.
+    for (const [scopeKey, scope] of Object.entries(dynamicScopes)) {
+      if (scope.filter && scopeCheckboxes[scopeKey]?.checked) {
+        candidates = candidates.filter(scope.filter);
+      }
+    }
+
     for (const event of candidates) {
       // In "each" mode, getExpandedEvents already filtered by range
       const passesDateRange = (dateRangeEnabled && recurrenceMode === 'each') || inDateRange(event);
@@ -537,11 +545,13 @@ export function createSearchPanel(container, callbacks = {}) {
    * @param {string} htmlLabel - label with bracket-shortcut markup
    * @param {boolean} defaultOn - initial checked state
    * @param {string} [hoverText] - tooltip text
+   * @param {(event: Object) => boolean} [filter] - when present and the scope
+   *   is active, candidates are filtered through this predicate before matching.
    */
-  function addScope(key, htmlLabel, defaultOn, hoverText) {
+  function addScope(key, htmlLabel, defaultOn, hoverText, filter) {
     if (scopeCheckboxes[key]) return; // already registered
     let active = defaultOn;
-    dynamicScopes[key] = { get: () => active };
+    dynamicScopes[key] = { get: () => active, filter: filter || null };
     scopeRow.appendChild(makeScope(key, htmlLabel, () => active, v => { active = v; }, hoverText));
   }
 

@@ -246,6 +246,47 @@ export function activate(calendar) {
     await calendar.updateEventExtData(event.id, 'goals', { is_goal: true });
   });
 
+  // -- Search scopes --
+  // Narrow results to is_goal / completed / uncompleted events.
+  // Each scope is OFF by default; ON acts as a positive filter.
+
+  calendar.emit('search:registerScope', {
+    key: 'is_goal',
+    label: '[G]oal',
+    hoverText: 'Show only events marked as goals',
+    defaultOn: false,
+    shortcuts: [],
+    filter: (event) => event.extra_data?.goals?.is_goal === true,
+  });
+
+  calendar.emit('search:registerScope', {
+    key: 'completed',
+    label: 'Compl[e]ted',
+    hoverText: 'Show only completed goal occurrences',
+    defaultOn: false,
+    shortcuts: [],
+    filter: (event) => {
+      const goals = event.extra_data?.goals;
+      if (!goals?.is_goal) return false;
+      const key = event._recurrenceDate ?? toDateISO(new Date(event.start));
+      return Boolean(goals.completions?.[key]);
+    },
+  });
+
+  calendar.emit('search:registerScope', {
+    key: 'uncompleted',
+    label: 'U[n]completed',
+    hoverText: 'Show only incomplete goal occurrences',
+    defaultOn: false,
+    shortcuts: [],
+    filter: (event) => {
+      const goals = event.extra_data?.goals;
+      if (!goals?.is_goal) return false;
+      const key = event._recurrenceDate ?? toDateISO(new Date(event.start));
+      return !goals.completions?.[key];
+    },
+  });
+
   // -- Context menu: mark/unmark complete --
   // Only appears for goal events. Label flips based on the right-clicked
   // occurrence's current state. Multi-select wording: "Mark N selected events …".

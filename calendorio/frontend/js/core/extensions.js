@@ -54,7 +54,9 @@
  *   viewChange         { view, ndayCount? }    — switch to a different view type
  *   settings:update    { ...settings }         — persist changed settings
  *   drag:drop          { event, ... }          — notify that an event was drag-dropped
- *   search:registerScope { ... }               — register an additional search scope
+ *   search:registerScope { key, label, hoverText?, defaultOn?, shortcuts?, filter? }
+ *     — register an additional search scope. `filter: (event) => boolean`,
+ *       when provided, narrows the candidate set while the scope is active.
  *
  * App lifecycle (fired by the app):
  *   data:reloaded    — fired after reloadAndRefresh completes

@@ -12,9 +12,13 @@
 import { toDateISO } from '../../util/date.js';
 import { promptConfirm } from '../../util/copy-helpers.js';
 
-export function occurrenceKey(event) {
-  if (event._recurrenceDate) return event._recurrenceDate;
-  return toDateISO(new Date(event.start));
+/**
+ * Resolve the occurrence key for an event. Pass an explicit recurrenceDate
+ * to override (used by the context menu, which receives the right-clicked
+ * occurrence from the `contextMenu:opening` payload).
+ */
+export function occurrenceKey(event, recurrenceDate = null) {
+  return recurrenceDate ?? event._recurrenceDate ?? toDateISO(new Date(event.start));
 }
 
 export function isComplete(event, key = null) {

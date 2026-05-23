@@ -7,7 +7,7 @@
  *   - extension settings + body-class sync
  */
 
-import { toDateISO } from '../../util/date.js';
+import { occurrenceKey, isComplete } from './helpers.js';
 
 export function registerActions(calendar, goalsApi) {
   const { toggleCompletion } = goalsApi;
@@ -50,7 +50,7 @@ export function registerContextMenu(calendar, goalsApi) {
     if (context !== 'event') return;
     if (!event?.extra_data?.goals?.is_goal) return;
 
-    const occKey = recurrenceDate ?? toDateISO(new Date(event.start));
+    const occKey = occurrenceKey(event, recurrenceDate);
     const wasComplete = Boolean(event.extra_data.goals.completions?.[occKey]);
 
     const multiCount = calendar.getMultiSelectedIds()?.length ?? 0;
@@ -65,12 +65,10 @@ export function registerContextMenu(calendar, goalsApi) {
         const targetState = !wasComplete;
         const rightClickedId = event.id;
         // For the right-clicked event use its (possibly recurrence-aware)
-        // occurrence key; other multi-selected events use their own start date.
+        // occurrence key; other multi-selected events use their own.
         await calendar.forEachSelected(async (ev) => {
           if (!ev.extra_data?.goals?.is_goal) return;
-          const key = (ev.id === rightClickedId)
-            ? occKey
-            : toDateISO(new Date(ev.start));
+          const key = (ev.id === rightClickedId) ? occKey : occurrenceKey(ev);
           await setCompletion(ev, key, targetState);
         }, label);
       },
@@ -78,49 +76,36 @@ export function registerContextMenu(calendar, goalsApi) {
   });
 }
 
-export function registerSearchScopes(calendar) {
-  // "Filter when ON" semantics — each scope is OFF by default; turning it ON
-  // restricts results to events matching the predicate.
-
-  calendar.emit('search:registerScope', {
-    key: 'is_goal',
-    label: '[G]oal',
+// Search scopes — "filter when ON" semantics. The `!active || predicate` wrap
+// below handles the "no filter when off" case so each predicate stays simple.
+const GOAL_SCOPES = [
+  {
+    key: 'is_goal', label: '[G]oal',
     hoverText: 'Show only events marked as goals',
-    defaultOn: false,
-    shortcuts: [],
-    filter: (event, active) =>
-      !active || event.extra_data?.goals?.is_goal === true,
-  });
-
-  calendar.emit('search:registerScope', {
-    key: 'completed',
-    label: 'Compl[e]ted',
+    predicate: (event) => event.extra_data?.goals?.is_goal === true,
+  },
+  {
+    key: 'completed', label: 'Compl[e]ted',
     hoverText: 'Show only completed goal occurrences',
-    defaultOn: false,
-    shortcuts: [],
-    filter: (event, active) => {
-      if (!active) return true;
-      const goals = event.extra_data?.goals;
-      if (!goals?.is_goal) return false;
-      const key = event._recurrenceDate ?? toDateISO(new Date(event.start));
-      return Boolean(goals.completions?.[key]);
-    },
-  });
-
-  calendar.emit('search:registerScope', {
-    key: 'uncompleted',
-    label: 'U[n]completed',
+    predicate: (event) =>
+      event.extra_data?.goals?.is_goal === true && isComplete(event),
+  },
+  {
+    key: 'uncompleted', label: 'U[n]completed',
     hoverText: 'Show only incomplete goal occurrences',
-    defaultOn: false,
-    shortcuts: [],
-    filter: (event, active) => {
-      if (!active) return true;
-      const goals = event.extra_data?.goals;
-      if (!goals?.is_goal) return false;
-      const key = event._recurrenceDate ?? toDateISO(new Date(event.start));
-      return !goals.completions?.[key];
-    },
-  });
+    predicate: (event) =>
+      event.extra_data?.goals?.is_goal === true && !isComplete(event),
+  },
+];
+
+export function registerSearchScopes(calendar) {
+  for (const { key, label, hoverText, predicate } of GOAL_SCOPES) {
+    calendar.emit('search:registerScope', {
+      key, label, hoverText,
+      defaultOn: false, shortcuts: [],
+      filter: (event, active) => !active || predicate(event),
+    });
+  }
 }
 
 export function registerCopyHandler(calendar) {

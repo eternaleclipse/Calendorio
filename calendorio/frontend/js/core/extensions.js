@@ -42,6 +42,7 @@
  *
  * Calendar dialog hooks:
  *   calendarDialog:buildFields  { calendar, fields }             — push { id, after, element } to add fields
+ *   calendarDialog:opened       { calendar, modal }              — after the dialog is built; install dialog-internal key handlers here
  *   calendarDialog:saving       { calendar, changes }            — write extension values into changes
  *
  * Context menu:

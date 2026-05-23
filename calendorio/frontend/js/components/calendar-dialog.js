@@ -112,6 +112,10 @@ export function showCalendarDialog(calendar, onDone) {
 
   requestAnimationFrame(() => modal.querySelector('#cal-name')?.focus());
 
+  // Mirror eventDialog:opened — extensions can install dialog-internal
+  // keyboard handlers or do other post-build setup here.
+  bus.emit('calendarDialog:opened', { calendar, modal });
+
   async function handleSave() {
     const name = modal.querySelector('#cal-name').value.trim();
     if (!name) return;

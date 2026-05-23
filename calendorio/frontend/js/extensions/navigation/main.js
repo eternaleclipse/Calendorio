@@ -15,18 +15,20 @@ function selectFirstEventOnDay(calendar, day) {
   const dayEvents = sorted.filter(e => e.start && new Date(e.start).toDateString() === dayStr);
 
   let target;
-
-  // If an event is already selected, pick the one with the closest start time
   const selected = calendar.getSelectedEvent();
+
   if (selected?.start && dayEvents.length > 0) {
+    // Preserve "time of day" — pick the closest event by start time
     const refMinutes = minutesSinceMidnight(new Date(selected.start));
     target = dayEvents.reduce((best, e) => {
       const eDist = Math.abs(minutesSinceMidnight(new Date(e.start)) - refMinutes);
       const bestDist = Math.abs(minutesSinceMidnight(new Date(best.start)) - refMinutes);
       return eDist < bestDist ? e : best;
     });
-  } else if (day.toDateString() === new Date().toDateString()) {
-    target = calendar.getInitialEvent('next');
+  } else if (day.toDateString() === new Date().toDateString() && dayEvents.length > 0) {
+    // Landing on today with no prior selection — anchor near "now" within today
+    const nowMs = Date.now();
+    target = dayEvents.find(e => new Date(e.start).getTime() >= nowMs) || dayEvents[dayEvents.length - 1];
   } else {
     target = dayEvents[0] || null;
   }

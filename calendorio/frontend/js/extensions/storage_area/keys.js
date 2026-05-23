@@ -5,22 +5,32 @@
  * key interceptor that activates when a storage event is selected.
  */
 
+import { isSameDay } from '../../util/date.js';
+
 export function registerStorageActions(calendar, ops, ui) {
 
 	// ── Helpers ────────────────────────────────────────────────────────────
 
-	let _lastMainViewEventId = null;
+	// Snapshot of main-view state (event + day) captured when leaving for storage.
+	// Both are saved so restore can put the view exactly where it was — even in the
+	// rare case where a global action shifts currentDate while in storage.
+	let _lastMainViewSnapshot = null;
+
+	function captureMainViewSnapshot() {
+		_lastMainViewSnapshot = {
+			eventId: calendar.getState('selectedEventId'),
+			date: calendar.getState('currentDate'),
+		};
+	}
 
 	function restoreMainViewFocus() {
-		const events = calendar.getState('events') || [];
-		const prev = _lastMainViewEventId && events.find(e => e.id === _lastMainViewEventId && !e.extra_data?.storage);
-		if (prev) {
-			calendar.selectEvent(prev.id);
-		} else {
-			calendar.selectEvent(null);
-			const initial = calendar.getInitialEvent('next');
-			if (initial) calendar.selectEvent(initial.id);
+		const snap = _lastMainViewSnapshot;
+		if (snap?.date && !isSameDay(snap.date, calendar.getState('currentDate'))) {
+			calendar.emit('navigate', { date: snap.date });
 		}
+		const events = calendar.getState('events') || [];
+		const prev = snap?.eventId && events.find(e => e.id === snap.eventId && !e.extra_data?.storage);
+		calendar.selectEvent(prev ? prev.id : null);
 	}
 
 	function persistOpenState() {
@@ -66,7 +76,7 @@ export function registerStorageActions(calendar, ops, ui) {
 				calendar.setActiveZone('mainView');
 				return;
 			}
-			_lastMainViewEventId = calendar.getState('selectedEventId');
+			captureMainViewSnapshot();
 			ensureOpen();
 			const first = ops.getStorageEventsSorted(ui.getActiveTabId())[0];
 			if (first) {

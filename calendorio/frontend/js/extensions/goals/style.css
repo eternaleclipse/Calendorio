@@ -1,67 +1,21 @@
 /* Goal checkbox positioned at the top-inline-start of the event block.
-   Uses logical properties so RTL automatically mirrors to the right edge. */
+   Uses logical properties so RTL automatically mirrors to the right edge.
+   Native checkbox themed via accent-color to match the event's text color. */
 
 .goal-checkbox-wrap {
   position: absolute;
   top: 2px;
   inset-inline-start: 4px;
-  width: 14px;
-  height: 14px;
   margin: 0;
   cursor: pointer;
   z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  line-height: 0;
 }
 
-/* Hide the native input visually but keep it for state + accessibility. */
-.goal-checkbox-wrap .goal-checkbox {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
+.goal-checkbox {
   margin: 0;
   cursor: pointer;
-}
-
-.goal-checkbox-visual {
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid currentColor;
-  border-radius: 3px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.12);
-  transition: background 120ms ease, border-color 120ms ease;
-  box-sizing: border-box;
-}
-
-.goal-checkbox-visual svg {
-  width: 12px;
-  height: 12px;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.goal-checkmark {
-  stroke-dasharray: 16;
-  stroke-dashoffset: 16;
-  transition: stroke-dashoffset 180ms ease-in;
-}
-
-/* Show the checkmark when the input is checked. */
-.goal-checkbox:checked + .goal-checkbox-visual .goal-checkmark {
-  stroke-dashoffset: 0;
-}
-
-.goal-checkbox:checked + .goal-checkbox-visual {
-  background: rgba(0, 0, 0, 0.15);
+  accent-color: currentColor;
 }
 
 /* Shift the title/time so they don't sit under the checkbox.

@@ -3,10 +3,9 @@
  * blocks. Stateless — the visual animation on completion is handled by the
  * `goals:completed` bus event + the listener in animations.js.
  *
- * The custom checkbox visual (hidden input + styled span + SVG check) gives
- * us the stroke-draw effect; `pointerdown` and `click` both stopPropagation
- * to keep the checkbox interactive without triggering the block's drag or
- * dialog-open.
+ * Native `<input type="checkbox">` themed via `accent-color: currentColor`.
+ * `pointerdown` and `click` both stopPropagation to keep the checkbox
+ * interactive without triggering the block's drag or dialog-open.
  */
 
 import { el } from '../../util/dom.js';
@@ -25,13 +24,7 @@ export function registerDecorator(calendar, goalsApi) {
 
     const input = el('input', { type: 'checkbox', class: 'goal-checkbox' });
     input.checked = complete;
-
-    const visual = el('span', { class: 'goal-checkbox-visual' });
-    visual.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">
-      <path class="goal-checkmark" d="M3 8 L7 12 L13 4"/>
-    </svg>`;
-
-    const wrap = el('label', { class: 'goal-checkbox-wrap' }, [input, visual]);
+    const wrap = el('label', { class: 'goal-checkbox-wrap' }, [input]);
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     wrap.addEventListener('click', (e) => e.stopPropagation());
 

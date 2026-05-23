@@ -1,10 +1,12 @@
 /**
  * Shared goal helpers.
  *
- * `createGoalsApi` builds the per-activation closure: the pending-animation
- * queue, the canonical setCompletion/toggleCompletion functions, and the
- * key-derivation utilities. Other goal modules receive this object from
+ * `createGoalsApi` builds the per-activation closure exposing the canonical
+ * setCompletion / toggleCompletion functions. Other modules receive this from
  * activate() and operate on the same shared state.
+ *
+ * Animation is event-driven — setCompletion emits `goals:completed` after a
+ * successful tick-to-complete write, and animations.js listens for it.
  */
 
 import { toDateISO } from '../../util/date.js';
@@ -26,21 +28,7 @@ export function calendarDefaultIsGoal(calendar, calendarId) {
   return cal?.default_is_goal === true;
 }
 
-export function animKey(id, occKey) {
-  return `${id}|${occKey}`;
-}
-
-/**
- * Build the closure of shared mutable state + write functions used across
- * every entry point (decorator click, keyboard action, context menu, etc.).
- *
- * `pendingAnimations` queues tick animations for the next decorator render so
- * each toggle path animates uniformly. `setCompletion` is the single write
- * point that also handles the confirm_uncomplete prompt and queue insertion.
- */
 export function createGoalsApi(calendar) {
-  const pendingAnimations = new Set();
-
   async function setCompletion(event, occKey, targetState) {
     if (!targetState && calendar.getExtensionSetting('confirm_uncomplete', false)) {
       const title = event.title || 'this event';
@@ -51,15 +39,11 @@ export function createGoalsApi(calendar) {
       if (!ok) return false;
     }
     const completions = { ...(event.extra_data?.goals?.completions ?? {}) };
-    if (targetState) {
-      completions[occKey] = new Date().toISOString();
-      if (calendar.getExtensionSetting('animation_style', 'subtle') !== 'off') {
-        pendingAnimations.add(animKey(event.id, occKey));
-      }
-    } else {
-      delete completions[occKey];
-    }
+    if (targetState) completions[occKey] = new Date().toISOString();
+    else delete completions[occKey];
     await calendar.updateEventExtData(event.id, 'goals', { completions });
+
+    if (targetState) calendar.emit('goals:completed', { event, occKey });
     return true;
   }
 
@@ -68,5 +52,5 @@ export function createGoalsApi(calendar) {
     return setCompletion(event, key, !isComplete(event, key));
   }
 
-  return { pendingAnimations, setCompletion, toggleCompletion };
+  return { setCompletion, toggleCompletion };
 }

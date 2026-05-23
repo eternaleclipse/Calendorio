@@ -20,6 +20,7 @@
 
 import { createGoalsApi } from './helpers.js';
 import { registerDecorator } from './decorator.js';
+import { registerAnimations } from './animations.js';
 import { registerDialogIntegration } from './dialog.js';
 import {
   registerActions,
@@ -34,6 +35,7 @@ export function activate(calendar) {
   const goalsApi = createGoalsApi(calendar);
   const actionIds = registerActions(calendar, goalsApi);
   registerDecorator(calendar, goalsApi);
+  registerAnimations(calendar);
   registerContextMenu(calendar, goalsApi);
   registerSearchScopes(calendar);
   registerCopyHandler(calendar);

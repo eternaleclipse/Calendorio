@@ -7,7 +7,6 @@
  *     in-dialog "Goal" checkbox (analogous to event_modifiers' pattern)
  */
 
-import { el } from '../../util/dom.js';
 import { eventToCombo } from '../../keyboard.js';
 import { buildCheckboxWithHint } from '../../components/event-dialog-fields.js';
 import { calendarDefaultIsGoal } from './helpers.js';
@@ -46,18 +45,24 @@ export function registerDialogIntegration(calendar, actionIds) {
   });
 
   // --- Calendar dialog: per-calendar default_is_goal ---
+  // Same builder + same action ID hint as the event dialog. Pressing the
+  // goals shortcuts inside the calendar dialog flips this checkbox (see the
+  // calendarDialog:opened handler below) — mirroring the event-dialog pattern.
 
   let calDialogIsGoal = false;
   calendar.on('calendarDialog:buildFields', ({ calendar: cal, fields }) => {
     calDialogIsGoal = cal?.default_is_goal === true;
-    const checkbox = el('input', { type: 'checkbox', id: 'cal-default-is-goal' });
-    checkbox.checked = calDialogIsGoal;
-    checkbox.addEventListener('change', () => { calDialogIsGoal = checkbox.checked; });
-    const groupEl = el('div', { class: 'form-check' }, [
-      checkbox,
-      el('label', { for: 'cal-default-is-goal', textContent: 'New events default to goal' }),
-    ]);
-    fields.push({ id: 'default-is-goal', after: 'duration', element: groupEl });
+    const row = buildCheckboxWithHint(
+      'cal-default-is-goal',
+      'New events default to goal',
+      calDialogIsGoal,
+      toggleIsGoalActionId,
+      'When ticked, new events created in this calendar start as goals',
+    );
+    row.querySelector('input').addEventListener('change', (e) => {
+      calDialogIsGoal = e.target.checked;
+    });
+    fields.push({ id: 'default-is-goal', after: 'duration', element: row });
   });
 
   calendar.on('calendarDialog:saving', ({ changes }) => {
@@ -72,12 +77,12 @@ export function registerDialogIntegration(calendar, actionIds) {
     await calendar.updateEventExtData(event.id, 'goals', { is_goal: true });
   });
 
-  // --- Dialog-internal keyboard: Alt+g (and any toggle-is-goal binding) ---
-  // flips the in-dialog "Goal" checkbox while the modal is open.
+  // --- Dialog-internal keyboards: the goals shortcuts flip the in-dialog
+  // checkbox for each dialog. Same pattern as event_modifiers — extracted
+  // into a helper because both dialogs use it identically.
 
-  let dialogKeyHandler = null;
-  calendar.on('eventDialog:opened', ({ modal }) => {
-    dialogKeyHandler = (e) => {
+  function installDialogKeyHandler(modal, checkboxSelector) {
+    const handler = (e) => {
       const combo = eventToCombo(e);
       if (!combo) return;
       const shortcuts = [
@@ -85,19 +90,26 @@ export function registerDialogIntegration(calendar, actionIds) {
         ...calendar.getShortcuts(toggleIsGoalActionId),
       ];
       if (!shortcuts.includes(combo)) return;
-      const cb = modal.querySelector('#evt-is-goal');
+      const cb = modal.querySelector(checkboxSelector);
       if (!cb) return;
       e.preventDefault();
       e.stopPropagation();
       cb.checked = !cb.checked;
       cb.dispatchEvent(new Event('change'));
     };
-    document.addEventListener('keydown', dialogKeyHandler, true);
+    document.addEventListener('keydown', handler, true);
+    return handler;
+  }
+
+  const activeHandlers = new Set();
+  calendar.on('eventDialog:opened', ({ modal }) => {
+    activeHandlers.add(installDialogKeyHandler(modal, '#evt-is-goal'));
+  });
+  calendar.on('calendarDialog:opened', ({ modal }) => {
+    activeHandlers.add(installDialogKeyHandler(modal, '#cal-default-is-goal'));
   });
   calendar.on('popup:closed', () => {
-    if (dialogKeyHandler) {
-      document.removeEventListener('keydown', dialogKeyHandler, true);
-      dialogKeyHandler = null;
-    }
+    for (const h of activeHandlers) document.removeEventListener('keydown', h, true);
+    activeHandlers.clear();
   });
 }

@@ -31,7 +31,7 @@ export function registerActions(calendar, goalsApi) {
     name: 'Toggle is-goal on selected event',
     category: 'Goals',
     zone: ['mainView'],
-    defaults: [],
+    defaults: ['Alt+Shift+g'],
     handler: async () => {
       await calendar.forEachSelected(async (event) => {
         const current = event.extra_data?.goals?.is_goal === true;

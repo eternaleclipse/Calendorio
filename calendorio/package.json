@@ -31,8 +31,8 @@
   "build": {
     "appId": "com.calendorio.app",
     "productName": "Calendorio",
-    "buildResources": "build/electron",
     "directories": {
+      "buildResources": "build/electron",
       "output": "build/electron/dist"
     },
     "linux": {

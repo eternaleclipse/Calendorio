@@ -17,7 +17,8 @@
     "install:arch:comment": "# On Arch, use system electron from extra/electron and skip bundling the npm one",
 
     "build": "electron-builder --linux",
-    "build:comment": "# electron-builder builds for current platform by default. --linux is explicit for CI clarity. Note: electron-builder requires 'npm install' to install electron, so if you're planning on building the app, use 'npm install' instead of 'npm run install:arch'",
+    "build:comment1": "# electron-builder builds for current platform by default. --linux is explicit for CI clarity.",
+    "build:comment2": "# Note: electron-builder requires 'npm install' to install electron, so if you're running Arch and planning on building the app, use 'npm install' instead of 'npm run install:arch'",
 
     "test": "vitest run",
     "test:unit": "vitest run",

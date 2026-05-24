@@ -23,11 +23,23 @@ export const MIME_TYPE_DEFAULT = 'application/octet-stream';
 /**
  * Resolve a relative path against a base and verify it stays within bounds.
  * Returns the resolved absolute path, or null if it escapes the base.
+ *
+ * Defense-in-depth — Node's path.resolve already throws on null bytes and
+ * normalises `..`, and the containment check below would reject any escape.
+ * The explicit rejects make the security intent obvious and survive a future
+ * Node behavioural change.
  */
 export function safePath(base, relative) {
-  if (!relative) return null;
+  if (!relative) {
+    return null;
+  }
+  if (relative.includes('\0') || relative.includes('..')) {
+    return null;
+  }
   const resolved = path.resolve(base, relative);
-  if (resolved === base || resolved.startsWith(base + path.sep)) return resolved;
+  if (resolved === base || resolved.startsWith(base + path.sep)) {
+    return resolved;
+  }
   return null;
 }
 

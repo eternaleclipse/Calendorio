@@ -1,23 +1,20 @@
 import { contextBridge } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { initConfig, saveConfig, resolveDataDir } from '../utils/config.js';
-import { initializeDataDir } from '../utils/initialize.js';
+import { saveConfig } from '../utils/config.js';
+import { initRuntime } from '../utils/initialize.js';
 import { readFile, writeFileAtomic } from '../utils/file-ops.js';
 import { startWatching, onFileChanged, removeFileChangedListener } from '../utils/watcher.js';
 import { getExtensionUrls } from '../utils/extensions-loader.js';
 import { notify } from '../utils/platform-notify.js';
-import { initLog, appendLog } from '../utils/log-ops.js';
+import { appendLog } from '../utils/log-ops.js';
 import { debugMode } from '../utils/debug.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 // ── Startup ───────────────────────────────────────────────────────────────────
 
-const config = initConfig();
-const dataDir = resolveDataDir(config);
-initializeDataDir(dataDir);
-initLog(dataDir);
+const { config, dataDir } = initRuntime();
 
 // ── contextBridge ─────────────────────────────────────────────────────────────
 

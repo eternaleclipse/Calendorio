@@ -15,10 +15,9 @@ import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { execFile } from 'child_process';
-import { initConfig, saveConfig, resolveDataDir } from '../utils/config.js';
-import { initializeDataDir } from '../utils/initialize.js';
+import { saveConfig } from '../utils/config.js';
+import { initRuntime } from '../utils/initialize.js';
 import { startWatching, onFileChanged } from '../utils/watcher.js';
-import { initLog } from '../utils/log-ops.js';
 import { APP_VERSION } from '../utils/consts.js';
 import { createAPIHandler } from './api.js';
 import { serveStatic } from './http-helpers.js';
@@ -157,10 +156,7 @@ function startServer({ handleAPI, frontendDir, dataDir, port, host, headless }) 
 function main() {
   const { port, host, headless } = parseCLI();
 
-  const config = initConfig();
-  const dataDir = resolveDataDir(config);
-  initializeDataDir(dataDir);
-  initLog(dataDir);
+  const { config, dataDir } = initRuntime();
 
   const sseClients = setupWatcher(dataDir);
   const handleAPI = createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir: rootDir });

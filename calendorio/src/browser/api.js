@@ -20,12 +20,12 @@ import { debugMode } from '../utils/debug.js';
 /**
  * Create the API request handler.
  *
- * @param {object} ctx
- * @param {object} ctx.config   - app config object (mutated by PUT /api/config)
- * @param {Function} ctx.saveConfig - persist config to disk
- * @param {string} ctx.dataDir  - absolute path to user data directory
- * @param {Set} ctx.sseClients  - set of active SSE response objects
- * @param {string} ctx.appDir   - project root directory
+ * @param {object} params
+ * @param {object} params.config      - app config object (mutated by PUT /api/config)
+ * @param {Function} params.saveConfig - persist config to disk
+ * @param {string} params.dataDir     - absolute path to user data directory
+ * @param {Set} params.sseClients     - set of active SSE response objects
+ * @param {string} params.appDir      - project root directory
  * @returns {Function} async (req, res, url) handler
  */
 export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir }) {

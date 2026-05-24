@@ -59,30 +59,58 @@ export function readBody(req) {
   });
 }
 
-// ── Static file handler ──────────────────────────────────────────────────────
+// ── File serving ─────────────────────────────────────────────────────────────
 
+/**
+ * Serve a file from disk over HTTP with safety checks and MIME detection.
+ *
+ * - Containment: `relPath` must resolve inside `base` (via safePath).
+ * - Extension whitelist (optional): if `allowedExtensions` is given, the
+ *   resolved file extension must be in the list (otherwise 403).
+ * - Existence: 404 if file doesn't exist or is a directory.
+ * - Content-Type: from MIME_TYPES by extension, or `mimeOverride`, or default.
+ *
+ * @param {http.ServerResponse} res
+ * @param {string} base - absolute base directory
+ * @param {string} relPath - path relative to base
+ * @param {{ allowedExtensions?: string[], mimeOverride?: string }} [options]
+ */
+export function serveFile(res, base, relPath, options = {}) {
+  const { allowedExtensions, mimeOverride } = options;
+
+  const abs = safePath(base, relPath);
+  if (!abs) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+
+  const ext = path.extname(abs);
+  if (allowedExtensions && !allowedExtensions.includes(ext)) {
+    res.writeHead(403);
+    res.end('Forbidden: file type not allowed');
+    return;
+  }
+
+  const stat = fs.statSync(abs, { throwIfNoEntry: false });
+  if (!stat?.isFile()) {
+    res.writeHead(404);
+    res.end('Not found');
+    return;
+  }
+
+  const mime = mimeOverride || MIME_TYPES[ext] || MIME_TYPE_DEFAULT;
+  const content = fs.readFileSync(abs);
+  res.writeHead(200, { 'Content-Type': mime });
+  res.end(content);
+}
+
+/** Serve the frontend static tree. Delegates to serveFile. */
 export function serveStatic(req, res, url, frontendDir) {
   let filePath = url.pathname;
   if (filePath === '/') filePath = '/index.html';
 
   // Strip leading slash — path.resolve treats absolute paths specially
   const relPath = filePath.replace(/^\/+/, '');
-  const absPath = safePath(frontendDir, relPath);
-  if (!absPath) {
-    res.writeHead(403);
-    res.end('Forbidden');
-    return;
-  }
-
-  if (!fs.existsSync(absPath) || fs.statSync(absPath).isDirectory()) {
-    res.writeHead(404);
-    res.end('Not found');
-    return;
-  }
-
-  const ext = path.extname(absPath);
-  const mime = MIME_TYPES[ext] || MIME_TYPE_DEFAULT;
-  const content = fs.readFileSync(absPath);
-  res.writeHead(200, { 'Content-Type': mime });
-  res.end(content);
+  serveFile(res, frontendDir, relPath);
 }

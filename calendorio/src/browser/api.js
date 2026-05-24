@@ -8,7 +8,6 @@
  * ES module.
  */
 
-import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { saveConfig, resolveDataDir } from '../utils/config.js';
@@ -16,7 +15,7 @@ import { readFileAtomic, writeFileAtomic } from '../utils/file-ops.js';
 import { getExtensionUrls, resolveUserExtDir } from '../utils/extensions-loader.js';
 import { notify } from '../utils/platform-notify.js';
 import { appendLog } from '../utils/log-ops.js';
-import { safePath, readBody } from './http-helpers.js';
+import { safePath, readBody, serveFile } from './http-helpers.js';
 import { pathToUrlSegment } from '../utils/path-url.js';
 import { debugMode } from '../utils/debug.js';
 
@@ -155,19 +154,7 @@ export function createAPIHandler({ config, sseClients }) {
     // GET /api/user-ext/<encoded-path>  — serve a user extension file
     if (req.method === 'GET' && route.startsWith('/user-ext/')) {
       const reqPath = decodeURIComponent(route.slice('/user-ext/'.length));
-      const userExtDir = resolveUserExtDir(dataDir);
-      const resolved = safePath(userExtDir, reqPath);
-      if (!resolved || (!resolved.endsWith('.js') && !resolved.endsWith('.css')) || !fs.existsSync(resolved)) {
-        res.writeHead(403);
-        res.end('Forbidden: path outside user extensions directory');
-        return;
-      }
-      const content = fs.readFileSync(resolved, 'utf-8');
-      const contentType = resolved.endsWith('.css')
-        ? 'text/css; charset=utf-8'
-        : 'text/javascript; charset=utf-8';
-      res.writeHead(200, { 'Content-Type': contentType });
-      res.end(content);
+      serveFile(res, resolveUserExtDir(dataDir), reqPath, { allowedExtensions: ['.js', '.css'] });
       return;
     }
 

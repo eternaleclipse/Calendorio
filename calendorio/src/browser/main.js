@@ -26,6 +26,15 @@ import { serveStatic } from './http-helpers.js';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const rootDir = path.dirname(__dirname);
 
+// Browser-launch command per supported platform.
+// Windows: `start` is a cmd.exe builtin, not a binary — must invoke via
+// cmd.exe; the empty string is the window-title arg (otherwise the URL would
+// be parsed as the title).
+const OPEN_URL_CMD = {
+  linux: { cmd: 'xdg-open', prefix: [] },
+  win32: { cmd: 'cmd.exe',  prefix: ['/c', 'start', ''] },
+};
+
 // ── CLI ──────────────────────────────────────────────────────────────────────
 
 function parseCLI() {
@@ -131,10 +140,14 @@ function startServer({ handleAPI, frontendDir, dataDir, port, host, headless }) 
     console.log(`  Data dir:  ${dataDir}`);
 
     if (!headless) {
-      const cmd = process.platform === 'win32' ? 'start' : 'xdg-open';
-      execFile(cmd, [url], (err) => {
-        if (err) console.warn(`Could not open browser: ${err.message}`);
-      });
+      const spec = OPEN_URL_CMD[process.platform];
+      if (spec) {
+        execFile(spec.cmd, [...spec.prefix, url], (err) => {
+          if (err) console.warn(`Could not open browser: ${err.message}`);
+        });
+      } else {
+        console.warn(`Auto-open not supported on ${process.platform}; open the URL manually.`);
+      }
     }
   });
 }

@@ -11,6 +11,7 @@ import { appendLog } from '../utils/log-ops.js';
 import { debugMode } from '../utils/debug.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
+const rootDir = path.dirname(__dirname);
 
 // ── Startup ───────────────────────────────────────────────────────────────────
 
@@ -41,7 +42,7 @@ contextBridge.exposeInMainWorld('storageBackend', {
   removeFileChangedListener,
 
   // Extension loading
-  getExtensionUrls: () => getExtensionUrls(dataDir, path.dirname(__dirname)),
+  getExtensionUrls: () => getExtensionUrls(dataDir, rootDir),
 
   // Notifications
   notify,

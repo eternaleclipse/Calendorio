@@ -2,8 +2,8 @@
  * REST API handler for browser mode.
  *
  * Exports a factory that creates the handleAPI function. `config` and
- * `sseClients` are received via closure; `dataDir` and `appDir` are derived
- * (once, at factory creation) from `config` and the source file location.
+ * `sseClients` are received via closure; `dataDir` is derived (once, at
+ * factory creation) from `config`. `rootDir` is a module-level constant.
  *
  * ES module.
  */
@@ -18,6 +18,9 @@ import { appendLog } from '../utils/log-ops.js';
 import { safePath, readBody, serveFile } from './http-helpers.js';
 import { pathToUrlSegment } from '../utils/path-url.js';
 import { debugMode } from '../utils/debug.js';
+
+const __dirname = fileURLToPath(new URL('.', import.meta.url));
+const rootDir = path.dirname(__dirname);
 
 /**
  * Convert one file:// extension URL into an HTTP-servable path.
@@ -62,7 +65,6 @@ function transformExtensionUrls(extUrls, frontendDir, userExtDir) {
  */
 export function createAPIHandler({ config, sseClients }) {
   const dataDir = resolveDataDir(config);
-  const appDir = path.dirname(path.dirname(fileURLToPath(import.meta.url))); // src/
 
   return async function handleAPI(req, res, url) {
     const route = url.pathname.slice(4); // strip '/api'
@@ -142,8 +144,8 @@ export function createAPIHandler({ config, sseClients }) {
 
     // GET /api/extensions
     if (req.method === 'GET' && route === '/extensions') {
-      const rawUrls = getExtensionUrls(dataDir, appDir);
-      const frontendDir = path.join(appDir, 'frontend');
+      const rawUrls = getExtensionUrls(dataDir, rootDir);
+      const frontendDir = path.join(rootDir, 'frontend');
       const userExtDir = resolveUserExtDir(dataDir);
       const httpUrls = transformExtensionUrls(rawUrls, frontendDir, userExtDir);
       res.writeHead(200, { 'Content-Type': 'application/json' });

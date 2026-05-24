@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { DEFAULT_EVENT } from '../../frontend/js/shared/consts.js';
+import { DEFAULT_EVENT } from '../../src/frontend/js/shared/consts.js';
 
 /**
  * Validates that the Python CLI's DEFAULT_EVENT dict has the same keys

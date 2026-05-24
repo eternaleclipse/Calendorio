@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { getExtensionUrls, resolveUserExtDir } from '../../utils/extensions-loader.js';
+import { getExtensionUrls, resolveUserExtDir } from '../../src/utils/extensions-loader.js';
 
 /**
  * Tests for the folder-based extension dependency resolver and URL builder.

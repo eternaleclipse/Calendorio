@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ndayWindowStart, addDays } from '../../frontend/js/util/date.js';
+import { ndayWindowStart, addDays } from '../../src/frontend/js/util/date.js';
 
 // ndayWindowStart uses a module-level sessionToday (date when the module was loaded).
 // Since Vitest loads the module once per run, sessionToday is "today" for all tests.

@@ -5,13 +5,13 @@
   "author": "Dor Harpaz <harpaz.wordpress.com>",
   "homepage": "https://github.com/dor2727/calendorio",
   "type": "module",
-  "main": "electron/main.js",
+  "main": "src/electron/main.js",
   "scripts": {
     "start": "electron .",
 
-    "serve": "node browser/main.js",
-    "server": "node browser/main.js",
-    "browser": "node browser/main.js",
+    "serve": "node src/browser/main.js",
+    "server": "node src/browser/main.js",
+    "browser": "node src/browser/main.js",
 
     "build": "electron-builder --linux",
     "build:comment": "# electron-builder builds for current platform by default. --linux is explicit for CI clarity",
@@ -44,11 +44,11 @@
     },
     "asar": false,
     "files": [
-      "electron/**",
-      "frontend/**",
-      "browser/**",
-      "cli/**",
-      "utils/**"
+      "src/electron/**",
+      "src/frontend/**",
+      "src/browser/**",
+      "src/cli/**",
+      "src/utils/**"
     ],
     "extraFiles": [
       { "from": "bin/calendorio-serve", "to": "." }

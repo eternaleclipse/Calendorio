@@ -4,7 +4,7 @@ import {
   registerAction, getCollisions, normalizeCombo, init,
   zoneMatches, zonesOverlap, registerZone, getZones, getShortcuts,
   addActionZone, _resetForTesting,
-} from '../../frontend/js/keyboard.js';
+} from '../../src/frontend/js/keyboard.js';
 
 // keyboard.js registers actions in a module-level Map.
 // Each test file gets a fresh module instance via vitest isolation.

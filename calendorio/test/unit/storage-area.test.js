@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { DEFINED_BY } from '../../frontend/js/consts.js';
-import { resolveTime } from '../../frontend/js/util/time-calc.js';
-import { minutesSinceMidnight, toLocalISO } from '../../frontend/js/util/date.js';
+import { DEFINED_BY } from '../../src/frontend/js/consts.js';
+import { resolveTime } from '../../src/frontend/js/util/time-calc.js';
+import { minutesSinceMidnight, toLocalISO } from '../../src/frontend/js/util/date.js';
 
 /**
  * Tests for the storage area feature.

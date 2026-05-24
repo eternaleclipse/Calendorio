@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createNavigableList } from '../../frontend/js/components/navigable-list.js';
+import { createNavigableList } from '../../src/frontend/js/components/navigable-list.js';
 
 // Minimal DOM helpers — vitest runs in jsdom
 let scopeEl;

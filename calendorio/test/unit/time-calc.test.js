@@ -6,8 +6,8 @@ import {
   applyResizeStart,
   applyResizeEnd,
   computeBreakSegments,
-} from '../../frontend/js/util/time-calc.js';
-import { DEFINED_BY } from '../../frontend/js/consts.js';
+} from '../../src/frontend/js/util/time-calc.js';
+import { DEFINED_BY } from '../../src/frontend/js/consts.js';
 
 describe('resolveTime', () => {
   it('computes duration from start + end', () => {

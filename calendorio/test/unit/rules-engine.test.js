@@ -9,7 +9,7 @@ import {
   isValidRegex,
   summarizeConditions,
   OPERATORS,
-} from '../../frontend/js/util/rules-engine.js';
+} from '../../src/frontend/js/util/rules-engine.js';
 
 // ── evaluateCondition ──
 

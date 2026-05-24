@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createModalKeys, isEditableTarget } from '../../frontend/js/components/modal-keys.js';
-import { registerModalDefaults } from '../../frontend/js/components/modal-behaviors.js';
+import { createModalKeys, isEditableTarget } from '../../src/frontend/js/components/modal-keys.js';
+import { registerModalDefaults } from '../../src/frontend/js/components/modal-behaviors.js';
 
 // Helper: create a minimal event object that eventToCombo can process.
 // eventToCombo reads: key, ctrlKey, metaKey, altKey, shiftKey.

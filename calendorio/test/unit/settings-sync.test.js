@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { INITIAL_DATA } from '../../frontend/js/consts.js';
-import { SETTINGS_SCHEMA } from '../../frontend/js/components/settings-schema.js';
+import { INITIAL_DATA } from '../../src/frontend/js/consts.js';
+import { SETTINGS_SCHEMA } from '../../src/frontend/js/components/settings-schema.js';
 
 /**
  * Extract all setting keys from the schema.

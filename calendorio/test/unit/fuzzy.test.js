@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   fuzzyMatch, fuzzyScore, fuzzyFilter, highlightFuzzy,
-} from '../../frontend/js/util/fuzzy.js';
+} from '../../src/frontend/js/util/fuzzy.js';
 
 describe('fuzzyMatch', () => {
   it('matches when all chars appear in order', () => {

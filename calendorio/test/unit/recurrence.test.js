@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { expandRecurrence } from '../../frontend/js/util/recurrence.js';
-import { DEFINED_BY } from '../../frontend/js/consts.js';
+import { expandRecurrence } from '../../src/frontend/js/util/recurrence.js';
+import { DEFINED_BY } from '../../src/frontend/js/consts.js';
 
 function makeEvent(overrides = {}) {
   return {

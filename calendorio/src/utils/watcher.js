@@ -14,6 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { recentWrites, WRITE_SUPPRESS_MS } from './file-ops.js';
+import { pathToUrlSegment } from './path-url.js';
 
 let watchers = {};
 let changeCallbacks = [];
@@ -65,7 +66,7 @@ function _watchDir(dirPath, dataDir) {
     watchers[dirPath] = fs.watch(dirPath, (_eventType, filename) => {
       if (!filename || !filename.endsWith('.json')) return;
       // Build relative path using forward slashes (matches writeFileAtomic keys)
-      const rel = path.join(path.relative(dataDir, dirPath), filename).replace(/\\/g, '/');
+      const rel = pathToUrlSegment(path.join(path.relative(dataDir, dirPath), filename));
       const lastWrite = recentWrites.get(rel);
       if (lastWrite && Date.now() - lastWrite < WRITE_SUPPRESS_MS) return;
       for (const cb of changeCallbacks) cb(rel);

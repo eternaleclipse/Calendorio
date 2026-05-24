@@ -22,6 +22,7 @@ import fs from 'fs';
 import path from 'path';
 import { APP_VERSION, EXTENSION_LOAD_ORDER, EXTENSION_DEFAULT_PRIORITY } from './consts.js';
 import { expandTilde } from './config.js';
+import { pathToUrlSegment } from './path-url.js';
 
 /**
  * Discover all built-in extension names by scanning the extensions directory
@@ -222,8 +223,8 @@ export function getExtensionUrls(dataDir, appDir) {
     const hasCss = fs.existsSync(cssPath);
     return {
       entry: name,
-      url: hasMain ? 'file://' + mainPath.replace(/\\/g, '/') : null,
-      cssUrl: hasCss ? 'file://' + cssPath.replace(/\\/g, '/') : null,
+      url: hasMain ? 'file://' + pathToUrlSegment(mainPath) : null,
+      cssUrl: hasCss ? 'file://' + pathToUrlSegment(cssPath) : null,
     };
   });
 
@@ -241,8 +242,8 @@ export function getExtensionUrls(dataDir, appDir) {
     const hasCss = fs.existsSync(cssPath);
     result.push({
       entry: path.basename(absFolder),
-      url: hasMain ? 'file://' + mainPath.replace(/\\/g, '/') : null,
-      cssUrl: hasCss ? 'file://' + cssPath.replace(/\\/g, '/') : null,
+      url: hasMain ? 'file://' + pathToUrlSegment(mainPath) : null,
+      cssUrl: hasCss ? 'file://' + pathToUrlSegment(cssPath) : null,
     });
   }
 

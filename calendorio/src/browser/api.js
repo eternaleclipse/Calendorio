@@ -17,6 +17,7 @@ import { getExtensionUrls, resolveUserExtDir } from '../utils/extensions-loader.
 import { notify } from '../utils/platform-notify.js';
 import { appendLog } from '../utils/log-ops.js';
 import { safePath, readBody } from './http-helpers.js';
+import { pathToUrlSegment } from '../utils/path-url.js';
 import { debugMode } from '../utils/debug.js';
 
 /**
@@ -34,10 +35,10 @@ function transformFileUrl(fileUrl, frontendDir, userExtDir) {
   }
 
   if (absPath.startsWith(frontendDir)) {
-    return absPath.slice(frontendDir.length).replace(/\\/g, '/');
+    return pathToUrlSegment(absPath.slice(frontendDir.length));
   }
 
-  const relToExt = path.relative(userExtDir, absPath).replace(/\\/g, '/');
+  const relToExt = pathToUrlSegment(path.relative(userExtDir, absPath));
   return `/api/user-ext/${encodeURIComponent(relToExt)}`;
 }
 

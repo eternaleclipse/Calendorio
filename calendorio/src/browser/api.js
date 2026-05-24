@@ -20,6 +20,39 @@ import { safePath, readBody } from './http-helpers.js';
 import { debugMode } from '../utils/debug.js';
 
 /**
+ * Convert one file:// extension URL into an HTTP-servable path.
+ * Built-in extensions (under frontendDir) → relative-to-frontend path.
+ * User extensions (under userExtDir) → /api/user-ext/<encoded-path>.
+ */
+function transformFileUrl(fileUrl, frontendDir, userExtDir) {
+  if (!fileUrl) return null;
+  let absPath;
+  try {
+    absPath = fileURLToPath(fileUrl);
+  } catch {
+    absPath = fileUrl;
+  }
+
+  if (absPath.startsWith(frontendDir)) {
+    return absPath.slice(frontendDir.length).replace(/\\/g, '/');
+  }
+
+  const relToExt = path.relative(userExtDir, absPath).replace(/\\/g, '/');
+  return `/api/user-ext/${encodeURIComponent(relToExt)}`;
+}
+
+/**
+ * Transform a list of file:// extension URLs into HTTP-servable paths.
+ */
+function transformExtensionUrls(extUrls, frontendDir, userExtDir) {
+  return extUrls.map(({ entry, url, cssUrl }) => ({
+    entry,
+    url: transformFileUrl(url, frontendDir, userExtDir),
+    cssUrl: transformFileUrl(cssUrl, frontendDir, userExtDir),
+  }));
+}
+
+/**
  * Create the API request handler.
  *
  * @param {object} params
@@ -30,39 +63,6 @@ import { debugMode } from '../utils/debug.js';
 export function createAPIHandler({ config, sseClients }) {
   const dataDir = resolveDataDir(config);
   const appDir = path.dirname(path.dirname(fileURLToPath(import.meta.url))); // src/
-
-  /**
-   * Transform file:// extension URLs into HTTP-servable paths.
-   * Built-in extensions under frontend/ -> /js/extensions/name/main.js
-   * User extensions -> /api/user-ext/<encoded-path>
-   */
-  function transformExtensionUrls(extUrls) {
-    const frontendDir = path.join(appDir, 'frontend');
-    const userExtDir = resolveUserExtDir(dataDir);
-
-    function transformFileUrl(fileUrl) {
-      if (!fileUrl) return null;
-      let absPath;
-      try {
-        absPath = fileURLToPath(fileUrl);
-      } catch {
-        absPath = fileUrl;
-      }
-
-      if (absPath.startsWith(frontendDir)) {
-        return absPath.slice(frontendDir.length).replace(/\\/g, '/');
-      }
-
-      const relToExt = path.relative(userExtDir, absPath).replace(/\\/g, '/');
-      return `/api/user-ext/${encodeURIComponent(relToExt)}`;
-    }
-
-    return extUrls.map(({ entry, url, cssUrl }) => ({
-      entry,
-      url: transformFileUrl(url),
-      cssUrl: transformFileUrl(cssUrl),
-    }));
-  }
 
   return async function handleAPI(req, res, url) {
     const route = url.pathname.slice(4); // strip '/api'
@@ -143,7 +143,9 @@ export function createAPIHandler({ config, sseClients }) {
     // GET /api/extensions
     if (req.method === 'GET' && route === '/extensions') {
       const rawUrls = getExtensionUrls(dataDir, appDir);
-      const httpUrls = transformExtensionUrls(rawUrls);
+      const frontendDir = path.join(appDir, 'frontend');
+      const userExtDir = resolveUserExtDir(dataDir);
+      const httpUrls = transformExtensionUrls(rawUrls, frontendDir, userExtDir);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(httpUrls));
       return;

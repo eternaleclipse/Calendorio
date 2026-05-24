@@ -102,7 +102,7 @@ function startServer({ handleAPI, frontendDir, dataDir, port, host, headless }) 
       return;
     }
 
-    const url = new URL(req.url, `http://${req.headers.host}`);
+    const url = new URL(req.url, serverOrigin);
 
     try {
       if (url.pathname.startsWith('/api/')) {

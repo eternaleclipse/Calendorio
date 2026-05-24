@@ -158,7 +158,7 @@ function main() {
   const { config, dataDir } = initRuntime();
 
   const sseClients = setupWatcher(dataDir);
-  const handleAPI = createAPIHandler({ config, dataDir, sseClients, appDir: rootDir });
+  const handleAPI = createAPIHandler({ config, sseClients });
   const frontendDir = path.join(rootDir, 'frontend');
 
   startServer({ handleAPI, frontendDir, dataDir, port, host, headless });

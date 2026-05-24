@@ -1,8 +1,9 @@
 /**
  * REST API handler for browser mode.
  *
- * Exports a factory that creates the handleAPI function, receiving
- * startup state (config, dataDir, etc.) via closure.
+ * Exports a factory that creates the handleAPI function. `config` and
+ * `sseClients` are received via closure; `dataDir` and `appDir` are derived
+ * (once, at factory creation) from `config` and the source file location.
  *
  * ES module.
  */
@@ -10,7 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { saveConfig } from '../utils/config.js';
+import { saveConfig, resolveDataDir } from '../utils/config.js';
 import { readFile, writeFileAtomic } from '../utils/file-ops.js';
 import { getExtensionUrls, resolveUserExtDir } from '../utils/extensions-loader.js';
 import { notify } from '../utils/platform-notify.js';
@@ -22,13 +23,13 @@ import { debugMode } from '../utils/debug.js';
  * Create the API request handler.
  *
  * @param {object} params
- * @param {object} params.config      - app config object (mutated by PUT /api/config)
- * @param {string} params.dataDir     - absolute path to user data directory
- * @param {Set} params.sseClients     - set of active SSE response objects
- * @param {string} params.appDir      - project root directory
+ * @param {object} params.config    - app config object (mutated by PUT /api/config)
+ * @param {Set} params.sseClients   - set of active SSE response objects
  * @returns {Function} async (req, res, url) handler
  */
-export function createAPIHandler({ config, dataDir, sseClients, appDir }) {
+export function createAPIHandler({ config, sseClients }) {
+  const dataDir = resolveDataDir(config);
+  const appDir = path.dirname(path.dirname(fileURLToPath(import.meta.url))); // src/
 
   /**
    * Transform file:// extension URLs into HTTP-servable paths.

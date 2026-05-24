@@ -10,6 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { saveConfig } from '../utils/config.js';
 import { readFile, writeFileAtomic } from '../utils/file-ops.js';
 import { getExtensionUrls, resolveUserExtDir } from '../utils/extensions-loader.js';
 import { notify } from '../utils/platform-notify.js';
@@ -22,13 +23,12 @@ import { debugMode } from '../utils/debug.js';
  *
  * @param {object} params
  * @param {object} params.config      - app config object (mutated by PUT /api/config)
- * @param {Function} params.saveConfig - persist config to disk
  * @param {string} params.dataDir     - absolute path to user data directory
  * @param {Set} params.sseClients     - set of active SSE response objects
  * @param {string} params.appDir      - project root directory
  * @returns {Function} async (req, res, url) handler
  */
-export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir }) {
+export function createAPIHandler({ config, dataDir, sseClients, appDir }) {
 
   /**
    * Transform file:// extension URLs into HTTP-servable paths.

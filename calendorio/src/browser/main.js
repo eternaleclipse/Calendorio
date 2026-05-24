@@ -15,7 +15,6 @@ import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { execFile } from 'child_process';
-import { saveConfig } from '../utils/config.js';
 import { initRuntime } from '../utils/initialize.js';
 import { startWatching, onFileChanged } from '../utils/watcher.js';
 import { APP_VERSION } from '../utils/consts.js';
@@ -159,7 +158,7 @@ function main() {
   const { config, dataDir } = initRuntime();
 
   const sseClients = setupWatcher(dataDir);
-  const handleAPI = createAPIHandler({ config, saveConfig, dataDir, sseClients, appDir: rootDir });
+  const handleAPI = createAPIHandler({ config, dataDir, sseClients, appDir: rootDir });
   const frontendDir = path.join(rootDir, 'frontend');
 
   startServer({ handleAPI, frontendDir, dataDir, port, host, headless });

@@ -21,7 +21,11 @@ function timestamp() {
   return new Date().toISOString().replace('T', ' ').slice(0, 23);
 }
 
-function formatLine(levelTag, module, message) {
+/**
+ * Format a log line as `[timestamp] [LEVEL  ] [module] message`.
+ * Matches the frontend logger format so all log lines share one shape.
+ */
+export function formatLine(levelTag, module, message) {
   return `[${timestamp()}] [${levelTag.padEnd(7)}] [${module}] ${message}`;
 }
 

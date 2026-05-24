@@ -17,6 +17,7 @@ import { fileURLToPath } from 'url';
 import { execFile } from 'child_process';
 import { initRuntime } from '../utils/initialize.js';
 import { startWatching, onFileChanged } from '../utils/watcher.js';
+import { appendLog, formatLine } from '../utils/log-ops.js';
 import { APP_VERSION } from '../utils/consts.js';
 import { createAPIHandler } from './api.js';
 import { serveStatic } from './http-helpers.js';
@@ -98,6 +99,13 @@ function startServer({ handleAPI, frontendDir, dataDir, port, host, headless }) 
   const serverOrigin = `http://${host}:${port}`;
 
   const server = http.createServer(async (req, res) => {
+    // Access log: one line per request once the response finishes.
+    const startMs = Date.now();
+    res.on('finish', () => {
+      const ms = Date.now() - startMs;
+      appendLog(formatLine('INFO', 'http', `${req.method} ${req.url} ${res.statusCode} ${ms}ms`));
+    });
+
     // CORS: only allow requests from our own origin
     res.setHeader('Access-Control-Allow-Origin', serverOrigin);
     res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, OPTIONS');

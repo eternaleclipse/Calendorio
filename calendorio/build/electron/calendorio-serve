@@ -13,4 +13,4 @@ if ! command -v node &>/dev/null; then
     exit 1
 fi
 
-exec node "$INSTALL_DIR/resources/app/browser/main.js" "$@"
+exec node "$INSTALL_DIR/resources/app/src/browser/main.js" "$@"

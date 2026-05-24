@@ -28,19 +28,23 @@
   "build": {
     "appId": "com.calendorio.app",
     "productName": "Calendorio",
+    "buildResources": "build/electron",
+    "directories": {
+      "output": "build/electron/dist"
+    },
     "linux": {
       "target": ["deb", "pacman", "tar.gz"],
       "category": "Office"
     },
     "deb": {
       "depends": ["nodejs"],
-      "afterInstall": "build/after-install.sh",
-      "afterRemove": "build/after-remove.sh"
+      "afterInstall": "build/electron/after-install.sh",
+      "afterRemove": "build/electron/after-remove.sh"
     },
     "pacman": {
       "depends": ["nodejs"],
-      "afterInstall": "build/after-install.sh",
-      "afterRemove": "build/after-remove.sh"
+      "afterInstall": "build/electron/after-install.sh",
+      "afterRemove": "build/electron/after-remove.sh"
     },
     "asar": false,
     "files": [
@@ -51,7 +55,7 @@
       "src/utils/**"
     ],
     "extraFiles": [
-      { "from": "bin/calendorio-serve", "to": "." }
+      { "from": "build/electron/calendorio-serve", "to": "." }
     ]
   },
   "devDependencies": {

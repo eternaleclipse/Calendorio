@@ -12,7 +12,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { findConfigPath, loadConfig, resolveDataDir } from '../utils/config.js';
 import { getSeedFiles, APP_VERSION, createEvent, DEFINED_BY } from '../utils/consts.js';
-import { readFile } from '../utils/file-ops.js';
+import { readFileAtomic } from '../utils/file-ops.js';
 import { getExtensionUrls } from '../utils/extensions-loader.js';
 import { icsToEvents } from '../frontend/js/extensions/ical/parser.js';
 import { generateICS } from '../frontend/js/extensions/ical/generator.js';
@@ -83,7 +83,7 @@ function importICS() {
   const config = loadConfig();
   const dataDir = resolveDataDir(config);
   const eventsPath = 'events.json';
-  const raw = readFile(dataDir, eventsPath);
+  const raw = readFileAtomic(dataDir, eventsPath);
   const data = raw ? JSON.parse(raw) : { events: [], version: 1 };
 
   const icsText = fs.readFileSync(resolved, 'utf-8');
@@ -102,7 +102,7 @@ function exportICS() {
 
   const config = loadConfig();
   const dataDir = resolveDataDir(config);
-  const raw = readFile(dataDir, 'events.json');
+  const raw = readFileAtomic(dataDir, 'events.json');
   if (!raw) { console.error(`Cannot read ${path.join(dataDir, 'events.json')}`); process.exit(1); }
   let data;
   try { data = JSON.parse(raw); } catch (e) { console.error(`events.json is not valid JSON: ${e.message}`); process.exit(1); }

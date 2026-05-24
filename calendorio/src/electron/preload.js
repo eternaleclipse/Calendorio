@@ -3,7 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { saveConfig } from '../utils/config.js';
 import { initRuntime } from '../utils/initialize.js';
-import { readFile, writeFileAtomic } from '../utils/file-ops.js';
+import { readFileAtomic, writeFileAtomic } from '../utils/file-ops.js';
 import { startWatching, onFileChanged, removeFileChangedListener } from '../utils/watcher.js';
 import { getExtensionUrls } from '../utils/extensions-loader.js';
 import { notify } from '../utils/platform-notify.js';
@@ -32,7 +32,7 @@ contextBridge.exposeInMainWorld('storageBackend', {
     saveConfig(config);
   },
   // File I/O
-  readFile: (relativePath) => readFile(dataDir, relativePath),
+  readFile: (relativePath) => readFileAtomic(dataDir, relativePath),
   writeFileAtomic: (relativePath, data) => writeFileAtomic(dataDir, relativePath, data),
 
   // File watching — started explicitly by the refresh_watcher extension

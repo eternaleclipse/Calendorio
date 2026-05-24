@@ -12,7 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { saveConfig, resolveDataDir } from '../utils/config.js';
-import { readFile, writeFileAtomic } from '../utils/file-ops.js';
+import { readFileAtomic, writeFileAtomic } from '../utils/file-ops.js';
 import { getExtensionUrls, resolveUserExtDir } from '../utils/extensions-loader.js';
 import { notify } from '../utils/platform-notify.js';
 import { appendLog } from '../utils/log-ops.js';
@@ -115,7 +115,7 @@ export function createAPIHandler({ config, sseClients }) {
         res.end('Forbidden: path outside data directory');
         return;
       }
-      const content = readFile(dataDir, relPath);
+      const content = readFileAtomic(dataDir, relPath);
       if (content === null) {
         res.writeHead(404);
         res.end();
@@ -135,7 +135,7 @@ export function createAPIHandler({ config, sseClients }) {
         return;
       }
       const body = await readBody(req);
-      await writeFileAtomic(dataDir, relPath, body);
+      writeFileAtomic(dataDir, relPath, body);
       res.writeHead(200);
       res.end();
       return;

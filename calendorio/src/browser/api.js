@@ -185,7 +185,10 @@ export function createAPIHandler({ config, saveConfig, dataDir, sseClients, appD
       return;
     }
 
-    // GET /api/events — SSE stream for file change notifications
+    // GET /api/events — SSE (Server-Sent Events) stream for file-change
+    // notifications. Browser-mode equivalent of preload.js's onFileChanged
+    // callback: the client opens this once, the server keeps the connection
+    // alive and writes a `data: {file}` line whenever a data file changes.
     if (req.method === 'GET' && route === '/events') {
       res.writeHead(200, {
         'Content-Type': 'text/event-stream',

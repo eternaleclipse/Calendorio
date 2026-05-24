@@ -61,6 +61,16 @@ function parseCLI() {
 
 // ── File watching + SSE clients ─────────────────────────────────────────────
 
+/**
+ * Start the file watcher and create an SSE (Server-Sent Events) broadcaster.
+ *
+ * SSE is the browser-mode equivalent of preload.js's onFileChanged callback:
+ * the watcher detects data-file changes, and we push a `data: {file}` line
+ * over each long-lived /api/events connection so the frontend can re-sync.
+ *
+ * @returns {Set} sseClients — shared with the /api/events handler so it can
+ *                register new clients on the fly.
+ */
 function setupWatcher(dataDir) {
   const sseClients = new Set();
 

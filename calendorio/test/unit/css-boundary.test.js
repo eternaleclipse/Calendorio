@@ -12,7 +12,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
-const ROOT = path.resolve(process.cwd(), 'frontend');
+const ROOT = path.resolve(process.cwd(), 'src', 'frontend');
 const CORE_CSS_DIR = path.join(ROOT, 'css');
 const CORE_JS_DIRS = ['core', 'components', 'util'].map(d => path.join(ROOT, 'js', d));
 const CORE_JS_FILES = ['app.js', 'state.js', 'storage.js', 'keyboard.js', 'consts.js', 'http-backend.js']

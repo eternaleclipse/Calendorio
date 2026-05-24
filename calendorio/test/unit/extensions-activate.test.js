@@ -15,7 +15,7 @@ import path from 'path';
  * import graph (every transitive import must resolve).
  */
 
-const EXT_DIR = path.resolve(process.cwd(), 'frontend', 'js', 'extensions');
+const EXT_DIR = path.resolve(process.cwd(), 'src', 'frontend', 'js', 'extensions');
 
 const extFolders = fs.readdirSync(EXT_DIR, { withFileTypes: true })
   .filter(d => d.isDirectory() && fs.existsSync(path.join(EXT_DIR, d.name, 'config.json')))

@@ -32,7 +32,7 @@ export const test = base.extend({
     fs.cpSync(SEED_DIR, dataDir, { recursive: true });
 
     const electronApp = await _electron.launch({
-      args: [path.join(APP_DIR, 'electron', 'main.js')],
+      args: [path.join(APP_DIR, 'src', 'electron', 'main.js')],
       env: {
         ...process.env,
         CALENDAR_DATA_DIR: dataDir,

@@ -11,7 +11,7 @@ import { DEFAULT_EVENT } from '../../src/frontend/js/shared/consts.js';
  * If this test fails, update the Python dict in cli/consts.py to match.
  */
 
-const PY_CLI_PATH = path.resolve(process.cwd(), 'cli', 'consts.py');
+const PY_CLI_PATH = path.resolve(process.cwd(), 'src', 'cli', 'consts.py');
 
 describe('event schema consistency', () => {
   const jsKeys = Object.keys(DEFAULT_EVENT).sort();

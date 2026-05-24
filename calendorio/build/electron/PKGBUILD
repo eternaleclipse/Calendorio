@@ -1,0 +1,41 @@
+# Maintainer: Dor Harpaz <harpaz.wordpress.com>
+pkgname=calendorio
+pkgver=0.6.2
+pkgrel=1
+pkgdesc="Self-contained calendar app with JSON file storage and external sync"
+arch=('any')
+url="https://github.com/dor2727/calendorio"
+license=('MIT')
+depends=('electron' 'nodejs')
+makedepends=('npm')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  npm install --omit=optional
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+
+  install -d "$pkgdir/opt/Calendorio"
+  cp -r src "$pkgdir/opt/Calendorio/"
+  cp -r node_modules "$pkgdir/opt/Calendorio/"
+  cp package.json "$pkgdir/opt/Calendorio/"
+
+  install -d "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/calendorio" <<'EOF'
+#!/bin/sh
+exec electron /opt/Calendorio "$@"
+EOF
+  chmod 755 "$pkgdir/usr/bin/calendorio"
+
+  cat > "$pkgdir/usr/bin/calendorio-serve" <<'EOF'
+#!/bin/sh
+exec node /opt/Calendorio/src/browser/main.js "$@"
+EOF
+  chmod 755 "$pkgdir/usr/bin/calendorio-serve"
+
+  install -Dm644 build/electron/icon.png "$pkgdir/usr/share/pixmaps/calendorio.png"
+}

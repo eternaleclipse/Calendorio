@@ -21,6 +21,8 @@ export const MIME_TYPES = {
   '.woff2': 'font/woff2',
 };
 
+export const MIME_TYPE_DEFAULT = 'application/octet-stream';
+
 // ── Path security ────────────────────────────────────────────────────────────
 
 /**
@@ -79,7 +81,7 @@ export function serveStatic(req, res, url, frontendDir) {
   }
 
   const ext = path.extname(absPath);
-  const mime = MIME_TYPES[ext] || 'application/octet-stream';
+  const mime = MIME_TYPES[ext] || MIME_TYPE_DEFAULT;
   const content = fs.readFileSync(absPath);
   res.writeHead(200, { 'Content-Type': mime });
   res.end(content);

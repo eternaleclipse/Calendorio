@@ -1,6 +1,6 @@
 {
   "name": "calendorio",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "Calendorio - a self-contained calendar app with JSON file storage and external sync",
   "author": "Dor Harpaz <harpaz.wordpress.com>",
   "homepage": "https://github.com/dor2727/calendorio",

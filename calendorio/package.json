@@ -58,14 +58,19 @@
       { "from": "build/electron/calendorio-serve", "to": "." }
     ]
   },
+  "optionalDependencies": {
+    "electron": "latest"
+  },
+  "optionalDependencies:comment": "# electron is optional so Arch users can `npm install --omit=optional` and use system electron from extra/electron",
   "devDependencies": {
-    "@playwright/test": "^1.59.1",
-    "cordova": "^13.0.0",
-    "electron": "^35.0.0",
-    "geckodriver": "^4.5.1",
-    "jsdom": "^29.0.2",
-    "selenium-webdriver": "^4.43.0",
-    "vitest": "^3.1.0",
-    "electron-builder": "latest"
+    "@playwright/test": "latest",
+    "geckodriver": "latest",
+    "jsdom": "latest",
+    "selenium-webdriver": "latest",
+    "vitest": "latest",
+
+    "electron-builder": "latest",
+
+    "cordova": "latest"
   }
 }

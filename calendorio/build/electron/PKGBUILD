@@ -1,6 +1,6 @@
 # Maintainer: Dor Harpaz <harpaz.wordpress.com>
 pkgname=calendorio
-pkgver=0.6.2
+pkgver=0.6.3
 pkgrel=1
 pkgdesc="Self-contained calendar app with JSON file storage and external sync"
 arch=('any')

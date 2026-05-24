@@ -13,6 +13,10 @@
     "server": "node src/browser/main.js",
     "browser": "node src/browser/main.js",
 
+    "install:arch": "npm install --omit=optional",
+    "install:arch:comment": "# On Arch, use system electron from extra/electron and skip bundling the npm one",
+    "postinstall": "npx playwright install",
+
     "build": "electron-builder --linux",
     "build:comment": "# electron-builder builds for current platform by default. --linux is explicit for CI clarity",
 

@@ -22,6 +22,10 @@ import { debugMode } from '../utils/debug.js';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const rootDir = path.dirname(__dirname);
 
+/** SSE keepalive interval — `:` comment lines keep idle sockets warm
+ *  against proxies/load balancers that drop long-lived idle connections. */
+const KEEPALIVE_MS = 30_000;
+
 /**
  * Convert one file:// extension URL into an HTTP-servable path.
  * Built-in extensions (under frontendDir) → relative-to-frontend path.
@@ -204,7 +208,18 @@ export function createAPIHandler({ config, sseClients }) {
       });
       res.write(':ok\n\n');
       sseClients.add(res);
-      req.on('close', () => sseClients.delete(res));
+
+      // `:` is an SSE comment — ignored by EventSource, keeps the socket warm.
+      // Cleanup is event-driven (the handler returns before the connection
+      // ends), so we listen on both 'close' and 'error' with idempotent
+      // cleanup — clearInterval and Set.delete are both no-ops if re-run.
+      const keepalive = setInterval(() => res.write(':\n\n'), KEEPALIVE_MS);
+      const cleanup = () => {
+        clearInterval(keepalive);
+        sseClients.delete(res);
+      };
+      req.on('close', cleanup);
+      res.on('error', cleanup);
       return;
     }
 

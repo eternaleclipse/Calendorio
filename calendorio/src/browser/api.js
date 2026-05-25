@@ -36,7 +36,7 @@ function transformFileUrl(fileUrl, frontendDir, userExtDir) {
     absPath = fileUrl;
   }
 
-  if (absPath.startsWith(frontendDir)) {
+  if (absPath === frontendDir || absPath.startsWith(frontendDir + path.sep)) {
     return pathToUrlSegment(absPath.slice(frontendDir.length));
   }
 

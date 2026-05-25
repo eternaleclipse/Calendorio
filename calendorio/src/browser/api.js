@@ -15,7 +15,7 @@ import { readFileAtomic, writeFileAtomic } from '../utils/file-ops.js';
 import { getExtensionUrls, resolveUserExtDir } from '../utils/extensions-loader.js';
 import { notify } from '../utils/platform-notify.js';
 import { appendLog } from '../utils/log-ops.js';
-import { safePath, readBody, serveFile } from './http-helpers.js';
+import { safePath, readBody, serveFile, tryParseJSON, tryDecode } from './http-helpers.js';
 import { pathToUrlSegment } from '../utils/path-url.js';
 import { debugMode } from '../utils/debug.js';
 
@@ -99,8 +99,12 @@ export function createAPIHandler({ config, sseClients }) {
 
     // PUT /api/config
     if (req.method === 'PUT' && route === '/config') {
-      const body = await readBody(req);
-      const newConfig = JSON.parse(body);
+      const newConfig = tryParseJSON(await readBody(req));
+      if (newConfig === undefined) {
+        res.writeHead(400);
+        res.end('Invalid JSON');
+        return;
+      }
       Object.assign(config, newConfig);
       saveConfig(config);
       res.writeHead(200);
@@ -155,14 +159,24 @@ export function createAPIHandler({ config, sseClients }) {
 
     // GET /api/user-ext/<encoded-path>  — serve a user extension file
     if (req.method === 'GET' && route.startsWith('/user-ext/')) {
-      const reqPath = decodeURIComponent(route.slice('/user-ext/'.length));
+      const reqPath = tryDecode(route.slice('/user-ext/'.length));
+      if (reqPath === undefined) {
+        res.writeHead(400);
+        res.end('Invalid URL encoding');
+        return;
+      }
       serveFile(res, resolveUserExtDir(dataDir), reqPath, { allowedExtensions: ['.js', '.css'] });
       return;
     }
 
     // POST /api/notify
     if (req.method === 'POST' && route === '/notify') {
-      const body = JSON.parse(await readBody(req));
+      const body = tryParseJSON(await readBody(req));
+      if (body === undefined) {
+        res.writeHead(400);
+        res.end('Invalid JSON');
+        return;
+      }
       notify(body.title, body.body, body.options || {});
       res.writeHead(200);
       res.end();

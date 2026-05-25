@@ -66,6 +66,29 @@ export function readBody(req) {
   });
 }
 
+// ── Safe parsers ─────────────────────────────────────────────────────────────
+
+/**
+ * Parse JSON. Returns the parsed value, or undefined on parse failure.
+ * Used by request handlers to convert "invalid JSON" into a 400 response.
+ * `undefined` is the sentinel: JSON has no `undefined` literal, so there is
+ * no ambiguity with a legitimately-parsed value.
+ */
+export function tryParseJSON(s) {
+  try { return JSON.parse(s); }
+  catch { return undefined; }
+}
+
+/**
+ * Decode a URI component. Returns the decoded string, or undefined on a
+ * malformed %-sequence. Used by request handlers to convert "invalid URL
+ * encoding" into a 400 response.
+ */
+export function tryDecode(s) {
+  try { return decodeURIComponent(s); }
+  catch { return undefined; }
+}
+
 // ── File serving ─────────────────────────────────────────────────────────────
 
 /**

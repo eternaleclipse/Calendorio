@@ -128,6 +128,7 @@ function startServer({ handleAPI, frontendDir, dataDir, port, host, headless }) 
     } catch (err) {
       if (!res.headersSent) {
         if (err.message === 'Request body too large') {
+          appendLog(formatLine('WARN', 'http', `${req.method} ${req.url} 413 body too large`));
           res.writeHead(413);
           res.end('Payload too large');
         } else {

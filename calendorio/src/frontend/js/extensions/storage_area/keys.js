@@ -24,6 +24,12 @@ export function registerStorageActions(calendar, ops, ui) {
 	}
 
 	function restoreMainViewFocus() {
+		// If a non-storage event is already selected (e.g. user clicked one
+		// while activeZone was still stuck in storage), keep it — don't override
+		// the user's recent action with the saved snapshot.
+		const currentSel = calendar.getSelectedEvent();
+		if (currentSel && !currentSel.extra_data?.storage) return;
+
 		const snap = _lastMainViewSnapshot;
 		if (snap?.date && !isSameDay(snap.date, calendar.getState('currentDate'))) {
 			calendar.emit('navigate', { date: snap.date });
@@ -70,19 +76,16 @@ export function registerStorageActions(calendar, ops, ui) {
 		zone: ['global'],
 		defaults: ['Shift+s'],
 		handler: () => {
-			const sel = calendar.getSelectedEvent();
-			if (sel?.extra_data?.storage) {
+			if (calendar.getState('activeZone') === 'storageArea') {
 				restoreMainViewFocus();
 				calendar.setActiveZone('mainView');
 				return;
 			}
 			captureMainViewSnapshot();
 			ensureOpen();
+			calendar.setActiveZone('storageArea');
 			const first = ops.getStorageEventsSorted(ui.getActiveTabId())[0];
-			if (first) {
-				calendar.selectEvent(first.id);
-				calendar.setActiveZone('storageArea');
-			}
+			if (first) calendar.selectEvent(first.id);
 		},
 	});
 
@@ -155,11 +158,9 @@ export function registerStorageActions(calendar, ops, ui) {
 		defaults: [],
 		handler: () => {
 			ensureOpen();
+			calendar.setActiveZone('storageArea');
 			const first = ops.getStorageEventsSorted(ui.getActiveTabId())[0];
-			if (first) {
-				calendar.selectEvent(first.id);
-				calendar.setActiveZone('storageArea');
-			}
+			if (first) calendar.selectEvent(first.id);
 		},
 	});
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="18" viewBox="0 0 28 18">
+  <!-- rectangular punched hole (a bit larger) -->
+  <rect x="14.5" y="4" width="8" height="10" rx="1.6" fill="#2c271d"/>
+  <rect x="14.5" y="4" width="8" height="10" rx="1.6" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="0.8"/>
+  <!-- black metal rod: sits in the hole on the right, curls up to the left (spine) -->
+  <path d="M-1,5.6 Q10,9 22,8.8" fill="none" stroke="#141414" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M-1,5.2 Q10,8.6 22,8.4" fill="none" stroke="#4d4d4d" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+</svg>

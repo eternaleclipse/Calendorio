@@ -33,6 +33,11 @@ export function activate(calendar) {
     defaults: ['m'],
     handler: () => calendar.emit('viewChange', { view: 'month' }),
   });
+  calendar.registerAction('view.year', {
+    name: 'Year view', category: 'Views', zone: ['mainView'],
+    defaults: ['y'],
+    handler: () => calendar.emit('viewChange', { view: 'year' }),
+  });
 
   calendar.registerAction('view.month-toggle-mode', {
     name: 'Toggle month view mode (All / All-day only)', category: 'Views', zone: ['mainView'],
@@ -67,10 +72,16 @@ export function activate(calendar) {
 
   // -- Zoom --
 
+  // The hour-height currently on screen, derived from the live CSS var — so
+  // manual zoom continues smoothly from the fit-to-screen default.
+  function currentHourHeight() {
+    const pxPerMin = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--px-per-minute'));
+    return Math.round((pxPerMin || ZOOM_DEFAULT / 60) * 60);
+  }
+
   function applyZoom(next) {
     const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, next));
-    const current = calendar.getSettings('zoom_hour_height_px');
-    if (clamped === current) return;
     const container = document.getElementById('calendar-container');
     if (!container) return;
 
@@ -83,32 +94,26 @@ export function activate(calendar) {
     const centerMin = centerPx / oldPxPerMin;
     container._freeScrollTarget = Math.max(0, centerMin * newPxPerMin - viewH / 2);
 
-    // Persist -- app.js settings:update handler applies CSS + re-renders
-    calendar.emit('settings:update', { zoom_hour_height_px: clamped });
+    // Manual zoom leaves fit-to-screen mode. app.js applies CSS + re-renders.
+    calendar.emit('settings:update', { zoom_hour_height_px: clamped, zoom_fit_24h: false });
   }
 
   calendar.registerAction('view.zoom-in', {
     name: 'Zoom in (increase hour height)', category: 'Views', zone: ['mainView'],
     defaults: ['+'],
-    handler: () => {
-      const current = calendar.getSettings('zoom_hour_height_px');
-      applyZoom(current + ZOOM_STEP);
-    },
+    handler: () => applyZoom(currentHourHeight() + ZOOM_STEP),
   });
 
   calendar.registerAction('view.zoom-out', {
     name: 'Zoom out (decrease hour height)', category: 'Views', zone: ['mainView'],
     defaults: ['-'],
-    handler: () => {
-      const current = calendar.getSettings('zoom_hour_height_px');
-      applyZoom(current - ZOOM_STEP);
-    },
+    handler: () => applyZoom(currentHourHeight() - ZOOM_STEP),
   });
 
   calendar.registerAction('view.zoom-reset', {
-    name: 'Reset zoom', category: 'Views', zone: ['mainView'],
+    name: 'Reset zoom (fit 24h to screen)', category: 'Views', zone: ['mainView'],
     defaults: ['*'],
-    handler: () => applyZoom(ZOOM_DEFAULT),
+    handler: () => calendar.emit('settings:update', { zoom_fit_24h: true }),
   });
 
   // Ctrl+mouse-wheel zooms
@@ -117,8 +122,7 @@ export function activate(calendar) {
     container.addEventListener('wheel', (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      const current = calendar.getSettings('zoom_hour_height_px');
-      applyZoom(current + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
+      applyZoom(currentHourHeight() + (e.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP));
     }, { passive: false });
   }
 }

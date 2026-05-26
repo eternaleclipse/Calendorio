@@ -36,6 +36,13 @@ function renderField(field, value) {
         )
       );
       inputEl.value = String(value ?? field.options[0]?.value ?? '');
+      // Live preview: apply the theme immediately as it's picked (reverted on
+      // cancel via the dialog's onClose).
+      if (field.key === 'theme') {
+        inputEl.addEventListener('change', () => {
+          document.documentElement.setAttribute('data-theme', inputEl.value);
+        });
+      }
       getValue = () => {
         const raw = inputEl.value;
         // Preserve numeric values for select fields with numeric options
@@ -189,6 +196,9 @@ export function showSettingsDialog(onDone) {
     title: 'Settings',
     style: { width: '420px' },
     toggleAction: 'ui.settings',
+    // Re-sync the live theme preview to the saved value: a no-op after Save
+    // (state already holds the new theme), a revert after Cancel/Escape.
+    onClose: () => document.documentElement.setAttribute('data-theme', getSettings('theme') || 'midnight'),
     searchable: {
       placeholder: 'Filter settings\u2026 (Ctrl+F)',
       onFilter(q) { filterSettings(modal, q); },

@@ -75,3 +75,12 @@
 .all-day-cell:last-child {
   border-right: none;
 }
+
+/* Week-number corner: hover to highlight, scroll to step weeks */
+.weeknum-corner {
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+.weeknum-corner:hover {
+  background: var(--color-hover);
+}

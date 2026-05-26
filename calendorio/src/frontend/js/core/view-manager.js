@@ -11,6 +11,7 @@ import { createWeekView } from '../views/week.js';
 import { createDayView } from '../views/day.js';
 import { createNDayView } from '../views/nday.js';
 import { createMonthView } from '../views/month.js';
+import { createYearView } from '../views/year.js';
 
 const log = createLogger('view');
 
@@ -30,6 +31,9 @@ viewFactories.set('nday', (container, callbacks) => {
 
 viewFactories.set('week', (container, callbacks) =>
   createWeekView(container, callbacks));
+
+viewFactories.set('year', (container, callbacks) =>
+  createYearView(container, callbacks));
 
 viewFactories.set('month', (container, callbacks) =>
   createMonthView(container, {

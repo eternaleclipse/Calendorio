@@ -25,6 +25,12 @@
   transform: translateY(-7px);
 }
 
+/* The first label (00:00) sits at the grid top — don't lift it under the
+   all-day row above it. */
+.time-gutter-label:first-child {
+  transform: none;
+}
+
 .time-gutter-label.overflow-hour {
   opacity: 0.4;
 }
@@ -83,7 +89,8 @@
   right: 0;
   height: 2px;
   background: var(--color-danger);
-  z-index: 5;
+  /* above event blocks (--z-event: 10) so "now" is always visible */
+  z-index: 15;
   pointer-events: none;
 }
 

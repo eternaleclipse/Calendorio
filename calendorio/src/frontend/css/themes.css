@@ -1,0 +1,348 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Themes
+   Each theme overrides the CSS custom properties declared in main.css's :root
+   (the default "Midnight" theme) and adds a few decorative touches on top.
+   Activated by `data-theme="<name>"` on <html> (set from the `theme` setting).
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* Bundled handwriting font (SIL OFL — see fonts/OFL.txt) for the Desk theme's
+   sticky notes. A variable TTF covering weights 400–700. */
+@font-face {
+  font-family: 'Caveat';
+  src: url('../fonts/Caveat-Variable.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Titillium Web (SIL OFL — see fonts/Titillium-OFL.txt): the Factorio UI face. */
+@font-face {
+  font-family: 'Titillium Web';
+  src: url('../fonts/TitilliumWeb-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Titillium Web';
+  src: url('../fonts/TitilliumWeb-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Titillium Web';
+  src: url('../fonts/TitilliumWeb-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── Midnight (default) ──────────────────────────────────────────────────────
+   Lives in main.css :root; listed here only for completeness. */
+:root[data-theme="midnight"] { /* uses :root defaults */ }
+
+
+/* ── Sea ─────────────────────────────────────────────────────────────────────
+   Light, airy shallows: foam, sand, and ocean teal — with shells. */
+:root[data-theme="sea"] {
+  --color-bg: #e6f4f1;
+  --color-surface: #f6fcfb;
+  --color-surface-hover: #d9efeb;
+  --color-hover: #d9efeb;
+  --color-border: #bce0d9;
+  --color-text: #143f3b;
+  --color-text-muted: #5f8d87;
+  --color-accent: #0e8aa3;
+  --color-accent-hover: #0b7488;
+  --color-danger: #e2575c;
+  --color-success: #2a9d8f;
+  --color-warning: #e9b949;
+}
+
+/* Sunlit-water wash behind the whole app */
+[data-theme="sea"] body {
+  background:
+    radial-gradient(120% 80% at 70% -10%, #f4fbf9 0%, transparent 55%),
+    linear-gradient(180deg, #e9f6f3 0%, #d6ece8 100%);
+}
+
+/* Foamy wave along the bottom of the header */
+[data-theme="sea"] #header-bar {
+  border-bottom: none;
+  box-shadow: 0 2px 0 0 var(--color-border);
+  background-image:
+    repeating-linear-gradient(90deg,
+      transparent 0, transparent 10px,
+      rgba(14, 138, 163, 0.06) 10px, rgba(14, 138, 163, 0.06) 20px);
+}
+
+/* Shells tucked into the sidebar — "shells and all" */
+[data-theme="sea"] #calendar-panel {
+  position: relative;
+}
+[data-theme="sea"] #calendar-panel::after {
+  content: "🐚  🌊  🐚";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: 6px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Today bubbles up like a buoy */
+[data-theme="sea"] .day-header.today .day-header-date {
+  box-shadow: 0 0 0 3px rgba(14, 138, 163, 0.18);
+}
+
+
+/* ── Factorio ────────────────────────────────────────────────────────────────
+   The factory floor: a grass/concrete terrain with transport belts and
+   inserters, brushed-metal UI panels, the game's orange, and Titillium Web. */
+:root[data-theme="factorio"] {
+  --color-bg: #3c423a;          /* terrain floor (grass/concrete, not brown) */
+  --color-surface: #2b302a;     /* dark machine-housing panels */
+  --color-surface-hover: #393f37;
+  --color-hover: #393f37;
+  --color-border: #525a4c;      /* steely grey-green */
+  --color-text: #f0ece0;
+  --color-text-muted: #b1ad9a;
+  --color-accent: #ff9d2f;
+  --color-accent-hover: #ffb454;
+  --color-danger: #e2452f;
+  --color-success: #6cc04a;
+  --color-warning: #ffcf3a;
+  --radius-sm: 3px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --font-family: 'Titillium Web', 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Terrain: a real seamless dirt-ground sprite (Ground080, ambientCG, CC0). An
+   earthy veil tones it down for the UI while keeping the texture. Shows through
+   the calendar grid. */
+[data-theme="factorio"] body {
+  background-color: #3a3020;
+  background-image:
+    linear-gradient(rgba(38, 28, 15, 0.5), rgba(38, 28, 15, 0.5)),
+    url('./factorio-ground.jpg');
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 100%, 340px 340px;
+}
+
+/* Brushed-metal panels: top highlight, dark seam below */
+[data-theme="factorio"] .sidebar,
+[data-theme="factorio"] .right-panel {
+  background-image: linear-gradient(180deg, #2f352d, #232820);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+[data-theme="factorio"] #header-bar {
+  background-image: linear-gradient(180deg, #353b32, #21251e);
+  border-bottom: 1px solid #000;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+/* Beveled metal buttons; bright embossed orange when active/primary */
+[data-theme="factorio"] .btn {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.22));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+}
+[data-theme="factorio"] .btn:hover {
+  border-color: var(--color-accent);
+}
+[data-theme="factorio"] .btn.active,
+[data-theme="factorio"] .btn-primary {
+  background-image: linear-gradient(180deg, #ffb454, #ef8c1a);
+  color: #1c1206;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4),
+              inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+              0 0 8px rgba(255, 157, 47, 0.35);
+}
+
+/* Events are machine slots: a faint cog+inserter motif shades the card, behind
+   the gloss. The motif sits at the right so left-aligned text stays clear. */
+[data-theme="factorio"] .event-block {
+  border-radius: 3px;
+  background-image:
+    url('./factorio-machine.svg'),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.22));
+  background-repeat: no-repeat, no-repeat;
+  background-position: right -4px center, center;
+  background-size: 70px auto, auto;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+              inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+              0 1px 3px rgba(0, 0, 0, 0.55);
+}
+[data-theme="factorio"] .event-block:hover {
+  box-shadow: inset 0 0 0 1px rgba(255, 157, 47, 0.85),
+              0 0 10px rgba(255, 157, 47, 0.45),
+              0 1px 3px rgba(0, 0, 0, 0.55);
+}
+[data-theme="factorio"] .event-block-title { font-weight: 700; letter-spacing: 0.3px; }
+[data-theme="factorio"] .event-block-time  { font-weight: 600; letter-spacing: 0.4px; }
+
+/* Glowing, beveled "today" token (square slot, not a circle) */
+[data-theme="factorio"] .day-header.today .day-header-date {
+  border-radius: 4px;
+  background-image: linear-gradient(180deg, #ffb454, #ef8c1a);
+  color: #1c1206;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
+              inset 0 -2px 0 rgba(0, 0, 0, 0.3),
+              0 0 10px rgba(255, 157, 47, 0.5);
+}
+[data-theme="factorio"] .day-header-weekday { letter-spacing: 1px; }
+[data-theme="factorio"] .day-header.current-day { background: rgba(255, 157, 47, 0.07); }
+[data-theme="factorio"] .day-header.current-day .day-header-weekday { color: var(--color-accent); }
+
+/* Current-time line reads like an alert */
+[data-theme="factorio"] .now-line { box-shadow: 0 0 6px rgba(226, 69, 47, 0.85); }
+
+
+/* ── Desk ─────────────────────────────────────────────────────────────────────
+   A ruled school notebook: cream paper, thin blue lines, red margin; events are
+   sticky notes stuck onto the page. */
+:root[data-theme="desk"] {
+  --color-bg: #e8dfc7;          /* soft manila paper — easy on the eyes */
+  --color-surface: #ece4cf;
+  --color-surface-hover: #e1d8be;
+  --color-hover: #e1d8be;
+  --color-border: #cdc1a3;
+  --color-text: #3a342a;
+  --color-text-muted: #877b62;
+  --color-accent: #c5772f;
+  --color-accent-hover: #ad6526;
+  --color-danger: #c0392b;
+  --color-success: #4f8a4f;
+  --color-warning: #d6a23b;
+}
+
+/* Notebook page: soft warm paper with faint pencil doodles (the ruling comes
+   from the grid lines). Doodles are baked semi-transparent in the SVG. */
+[data-theme="desk"] body {
+  background-color: #e8dfc7;
+  background-image: url('./desk-doodles.svg');
+  background-repeat: repeat;
+  background-size: 520px auto;
+}
+
+/* Reserve a column on the left for the binding so it never overlays content */
+[data-theme="desk"] #app {
+  padding-left: 28px;
+}
+
+/* Binding: small punched holes, each with a black metal rod entering from the left */
+[data-theme="desk"] body::before {
+  content: "";
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  background-color: #ded2b6;
+  background-image: url('./desk-binding.svg');
+  background-repeat: repeat-y;
+  background-position: left top;
+  /* coil height as a fraction of the viewport → the spiral scales on resize
+     and 40 coils always fill exactly (no half-coil cut off at the bottom) */
+  background-size: 28px 2.5vh;
+  box-shadow: inset -6px 0 8px -6px rgba(0, 0, 0, 0.25);
+  border-right: 1px solid rgba(0, 0, 0, 0.12);
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* Ruled lines: recolour the grid's hour / half-hour lines to notebook blue */
+[data-theme="desk"] .hour-line { background: rgba(58, 104, 178, 0.32); }
+[data-theme="desk"] .half-hour-line { background: rgba(58, 104, 178, 0.32); opacity: 0.4; }
+[data-theme="desk"] .hour-line.midnight-line { background: rgba(58, 104, 178, 0.55); opacity: 1; }
+
+/* Red margin line down the side, just past the hour labels. Opaque paper here
+   keeps the doodles out of the margin (left of the red line). */
+[data-theme="desk"] .time-gutter {
+  background: #e8dfc7;
+  border-right: 2px solid rgba(208, 74, 74, 0.6);
+}
+
+/* Thin vertical separators between day columns */
+[data-theme="desk"] .day-column,
+[data-theme="desk"] .day-header { border-right-color: rgba(58, 104, 178, 0.22); }
+
+/* Events as sticky notes / paper scraps */
+[data-theme="desk"] .event-block {
+  border-radius: 1px;
+  border-left: none !important;
+  box-shadow: 1px 2px 5px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  transform: rotate(-0.8deg);
+  transform-origin: center;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  /* Wash the calendar colour to a pale paper tint so blue pen ink reads on it */
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.5));
+  /* let the corner tape stick out past the edge */
+  overflow: visible;
+}
+
+/* Clean ballpoint handwriting on the notes */
+[data-theme="desk"] .event-block,
+[data-theme="desk"] .event-block .event-block-title,
+[data-theme="desk"] .event-block .event-block-time {
+  font-family: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  color: #283a6b !important;   /* blue ballpoint ink */
+}
+[data-theme="desk"] .event-block-title {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.05;
+  letter-spacing: 0.2px;
+}
+[data-theme="desk"] .event-block-time {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+/* Keep short events legible */
+[data-theme="desk"] .event-block.event-compact .event-block-title,
+[data-theme="desk"] .event-block.event-micro .event-block-title {
+  font-size: 14px;
+}
+/* Vary the tilt so the board feels hand-arranged */
+[data-theme="desk"] .event-block:nth-child(even) { transform: rotate(1deg); }
+[data-theme="desk"] .event-block:nth-child(3n) { transform: rotate(-1.6deg); }
+
+/* A strip of tape over the top-right corner, clear of the note's text */
+[data-theme="desk"] .event-block::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  width: 30px;
+  height: 12px;
+  transform: rotate(45deg);
+  background: rgba(220, 215, 190, 0.6);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Lift the note on hover */
+[data-theme="desk"] .event-block:hover {
+  transform: rotate(0deg) scale(1.02);
+  box-shadow: 2px 5px 12px rgba(0, 0, 0, 0.35);
+  z-index: 50;
+}
+
+/* Sticky notes in month view too */
+[data-theme="desk"] .month-event-indicator.event-block {
+  transform: rotate(-0.6deg);
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.22);
+}
+[data-theme="desk"] .month-event-label {
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-theme="desk"] .month-event-indicator.event-block::before { display: none; }

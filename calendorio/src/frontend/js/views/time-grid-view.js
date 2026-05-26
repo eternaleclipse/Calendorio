@@ -16,6 +16,7 @@ import { addDays, formatWeekday, isToday, isSameDay } from '../util/date.js';
 import { renderTimeGutter, minutesToPx } from '../components/time-grid.js';
 import { createDayColumn } from '../components/day-column.js';
 import { get, set, getSettings } from '../state.js';
+import { bus } from '../util/event-bus.js';
 
 /**
  * Format a corner label with an optional shift indicator.
@@ -51,11 +52,20 @@ export function createTimeGridView(container, config, callbacks = {}) {
       class: 'day-headers',
       style: { gridTemplateColumns: `var(--time-gutter-width) repeat(${numDays}, 1fr)` },
     });
-    headersGrid.appendChild(el('div', {
-      class: 'day-header',
+    const cornerCell = el('div', {
+      class: 'day-header weeknum-corner',
       style: { borderRight: '1px solid var(--color-border)' },
       innerHTML: `<span class="day-header-weekday">${config.getCornerLabel(anchorDate, getSettings())}</span>`,
-    }));
+      title: 'Scroll to step weeks',
+    });
+    cornerCell.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const d = new Date(get('currentDate'));
+      d.setDate(d.getDate() + (e.deltaY > 0 ? 7 : -7));
+      bus.emit('navigate', { date: d });
+    }, { passive: false });
+    headersGrid.appendChild(cornerCell);
     for (const day of displayDays) {
       const isCurrent = isSameDay(day, anchorDate);
       const header = el('div', {

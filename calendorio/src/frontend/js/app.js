@@ -97,15 +97,26 @@ function initBusHandlers() {
 // ── Reactive subscriptions ───────────────────────────────────────────────────
 
 function initZoomSubscription() {
-  let lastZoom = getSettings('zoom_hour_height_px') ?? 72;
-  subscribe('settings', (s) => {
-    const zoom = s?.zoom_hour_height_px ?? 72;
-    document.documentElement.style.setProperty('--px-per-minute', zoom / 60);
-    if (zoom !== lastZoom) {
-      lastZoom = zoom;
-      doRenderView();
+  const currentPx = () =>
+    getComputedStyle(document.documentElement).getPropertyValue('--px-per-minute').trim();
+  let lastPx = currentPx();
+
+  function refresh(render) {
+    applyZoom(getSettings());
+    const px = currentPx();
+    if (px !== lastPx) {
+      lastPx = px;
+      if (render) doRenderView();
     }
+  }
+
+  subscribe('settings', () => refresh(true));
+  // In fit mode the zoom tracks the window height.
+  window.addEventListener('resize', () => {
+    if (getSettings()?.zoom_fit_24h ?? true) refresh(true);
   });
+  // Correct the initState estimate now that the grid is laid out.
+  refresh(true);
 }
 
 function initViewPersistence() {
@@ -131,6 +142,7 @@ function initDatePersistence() {
 function initSubscriptions() {
   subscribe('events', () => refreshView());
   subscribe('calendars', () => refreshView());
+  subscribe('settings', (s) => applyTheme(s?.theme));
   initZoomSubscription();
   initViewPersistence();
   initDatePersistence();
@@ -165,7 +177,33 @@ function initState(data) {
     selectedEventId: null,
     ndayCount: s.nday_count ?? (isNarrowScreen() ? 3 : 5),
   });
-  document.documentElement.style.setProperty('--px-per-minute', (s.zoom_hour_height_px ?? 72) / 60);
+  applyZoom(s);
+  applyTheme(s.theme);
+}
+
+// Apply the colour theme by setting data-theme on <html>; theme CSS keys off it.
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme || 'midnight');
+}
+
+// px-per-minute that makes a full 24h day fit the time-grid viewport.
+function fitZoomPxPerMinute() {
+  const container = document.getElementById('calendar-container');
+  if (!container || !container.clientHeight) {
+    return ((window.innerHeight - 140) / 24) / 60; // pre-layout estimate
+  }
+  const headers = container.querySelector('.day-headers')?.offsetHeight || 50;
+  const allday = container.querySelector('.all-day-row')?.offsetHeight || 0;
+  const avail = container.clientHeight - headers - allday - 4;
+  return Math.max(0.18, (avail / 24) / 60);
+}
+
+// Set the time-grid zoom: fit all 24h to screen by default, or the user's
+// explicit hour-height once they've zoomed manually (zoom_fit_24h === false).
+function applyZoom(s) {
+  const fit = (s?.zoom_fit_24h ?? true);
+  const pxPerMin = fit ? fitZoomPxPerMinute() : (s?.zoom_hour_height_px ?? 72) / 60;
+  document.documentElement.style.setProperty('--px-per-minute', pxPerMin);
 }
 
 function initKeyboard() {
@@ -177,7 +215,8 @@ function initKeyboard() {
   // Note: 'global' is NOT a registered zone — it's a special token in zoneMatches.
   // Registering it would make focusin set activeZone to 'global' (matching documentElement),
   // which breaks non-global actions since 'mainView' doesn't match activeZone 'global'.
-  keyboard.registerZone('mainView', () => document.querySelector('.day-view-wrapper') || document.getElementById('view-container'));
+  // mainView = anywhere inside the calendar grid (covers day/week/nday/month/year views)
+  keyboard.registerZone('mainView', () => document.getElementById('calendar-container'));
   keyboard.registerZone('sidebar', () => document.getElementById('calendar-panel'));
   keyboard.registerZone('sidebar/calendarList', () => document.querySelector('.calendar-list-wrapper'));
   keyboard.registerZone('sidebar/searchPanel', () => document.querySelector('.search-panel-wrapper'));

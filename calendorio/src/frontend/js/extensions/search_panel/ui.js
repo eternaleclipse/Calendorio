@@ -26,11 +26,11 @@ export function createSearchPanel(container, callbacks = {}) {
   let query = '';
   let useFuzzy = true;
   let useRegex = false;
-  // Search scope flags
+  // Search scope flags — default to searching everything
   let scopeTitle = true;
   let scopeDesc = true;
-  let scopeDate = false;
-  let scopeCal = false;
+  let scopeDate = true;
+  let scopeCal = true;
   let scopeTrash = false;
 
   // Date range filter
@@ -96,7 +96,8 @@ export function createSearchPanel(container, callbacks = {}) {
     cb.checked = getter();
     cb.addEventListener('change', () => { setter(cb.checked); performSearch(); });
     const lbl = el('label', { for: id });
-    lbl.innerHTML = htmlLabel;
+    // Turn "T[r]ash" markup into "Trash" with the mnemonic letter styled.
+    lbl.innerHTML = htmlLabel.replace(/\[([^\]])\]/g, '<span class="key-hint">$1</span>');
     if (hoverText) lbl.title = hoverText;
     const wrap = el('span', { class: 'scope-item' }, [cb, lbl]);
     scopeCheckboxes[key] = cb;
@@ -499,6 +500,7 @@ export function createSearchPanel(container, callbacks = {}) {
   function focus() { input.focus(); }
   function focusRegex() { setSearchMode('regex'); input.focus(); }
   function focusFuzzy() { setSearchMode('fuzzy'); input.focus(); }
+  function selectInput() { input.select(); }
   function clear() {
     input.value = '';
     query = '';
@@ -561,5 +563,5 @@ export function createSearchPanel(container, callbacks = {}) {
     return scopeCheckboxes[key]?.checked ?? false;
   }
 
-  return { focus, focusRegex, focusFuzzy, clear, update, toggleScope, toggleDateRange, adjustDateRange, getResultIds, addScope, isScopeActive };
+  return { focus, focusRegex, focusFuzzy, selectInput, clear, update, toggleScope, toggleDateRange, adjustDateRange, getResultIds, addScope, isScopeActive };
 }

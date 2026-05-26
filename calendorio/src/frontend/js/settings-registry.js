@@ -20,6 +20,20 @@ const group = (tab, section, entries) =>
 
 export const SETTINGS = {
 
+  // ── Appearance ──
+
+  ...group('General', 'Appearance', {
+    theme: {
+      default: 'midnight', label: 'Theme', type: 'select',
+      options: [
+        { value: 'midnight', label: 'Midnight (dark)' },
+        { value: 'sea', label: 'Sea' },
+        { value: 'factorio', label: 'Factorio' },
+        { value: 'desk', label: 'Desk (sticky notes)' },
+      ],
+    },
+  }),
+
   // ── Time & Date ──
 
   ...group('General', 'Time & Date', {
@@ -55,8 +69,10 @@ export const SETTINGS = {
   ...group('General', 'Views', {
     default_view: {
       default: 'week', label: 'Default view', type: 'select',
-      options: [{ value: 'day', label: 'Day' }, { value: 'nday', label: 'N-Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }],
+      options: [{ value: 'day', label: 'Day' }, { value: 'nday', label: 'N-Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }],
     },
+    show_nday_button:   { default: false, label: 'Show N-Day view button in header', type: 'checkbox' },
+    show_saved_views:   { default: false, label: 'Show Saved Views (★) button in header', type: 'checkbox' },
     nday_count:     { default: 5, label: 'N-day view columns', type: 'number', min: 1, max: 14 },
     nday_navigation: {
       default: 'fixed', label: 'N-day arrow key behavior', type: 'select',
@@ -146,7 +162,8 @@ export const SETTINGS = {
     allday_section_day_suffix:  { default: false, label: 'Show day index suffix on multi-day events (all-day section)', type: 'checkbox' },
     regular_section_day_suffix: { default: false, label: 'Show day index suffix on multi-day events (regular section)', type: 'checkbox' },
     toast_duration_ms:          { default: 3000, label: 'Toast notification duration', type: 'number', min: 500, max: 30000, suffix: 'ms' },
-    zoom_hour_height_px:        { default: 72,   label: 'Hour height (zoom)', type: 'number', min: 24, max: 240, suffix: 'px' },
+    zoom_fit_24h:               { default: true, label: 'Fit full day (24h) to screen', type: 'checkbox' },
+    zoom_hour_height_px:        { default: 72,   label: 'Hour height (zoom, when not fitting)', type: 'number', min: 24, max: 240, suffix: 'px' },
     scroll_step_px:             { default: 200,  label: 'Scroll step (Ctrl+J/K)', type: 'number', min: 50, max: 1000, suffix: 'px' },
   }),
 

@@ -1,21 +1,25 @@
 /**
  * search_panel extension
  *
- * Registers the event search panel into the sidebar.
- * Previously this was wired up directly in app.js.
+ * A single powerful search bar shown in an on-demand overlay (Ctrl+F, or "/";
+ * Ctrl+Shift+F for regex), not a permanent sidebar panel. It searches every
+ * scope by default (title, description, date, calendar). The overlay closes on
+ * Escape, a backdrop click, or when a result is opened.
  *
- * The extension creates the panel, registers it at the top of the sidebar
- * via calendar.registerSidebarPanel(), and subscribes to event data changes
- * so the results stay current.
+ * The extension builds the panel, mounts it in the overlay, and subscribes to
+ * event data changes so results stay current while open.
  */
 
 import { createSearchPanel } from './ui.js';
-import { isNarrowScreen } from '../../util/platform.js';
+import { el } from '../../util/dom.js';
 
 export function activate(calendar) {
-  const wrapper = document.createElement('div');
+  // The search panel lives in an on-demand overlay (Ctrl+F), not the sidebar.
+  // `.search-panel-wrapper` makes the keyboard zone (scope shortcuts) resolve.
+  const wrapper = el('div', { class: 'search-panel-wrapper' });
   const panel = createSearchPanel(wrapper, {
     onEventClick: (event) => {
+      closeSearch();
       // For recurrence instances, resolve the base event for the dialog
       let baseEvent = event;
       let recurrenceDate = null;
@@ -74,31 +78,57 @@ export function activate(calendar) {
     },
   });
 
-  calendar.registerSidebarPanel(wrapper);
+  // ── Overlay: a single powerful search bar, opened on demand ──
+
+  const overlay = el('div', { class: 'search-overlay hidden' }, [
+    el('div', { class: 'search-dialog' }, [wrapper]),
+  ]);
+  document.body.appendChild(overlay);
+
+  function isOpen() { return !overlay.classList.contains('hidden'); }
+
+  function openSearch(mode) {
+    overlay.classList.remove('hidden');
+    if (mode === 'regex') panel.focusRegex(); else panel.focusFuzzy();
+    panel.selectInput?.();
+  }
+
+  function closeSearch() {
+    if (!isOpen()) return;
+    overlay.classList.add('hidden');
+    // Return focus to the calendar grid so activeZone re-resolves to mainView
+    // and keyboard shortcuts (d/m/y/*/arrows) resume working.
+    const main = document.getElementById('calendar-container');
+    if (main) {
+      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+      main.focus({ preventScroll: true });
+    }
+  }
+
+  // Close on backdrop click and on Escape (capture, so it beats the input's
+  // own Escape-to-clear handler — one Escape always dismisses the bar).
+  overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeSearch(); });
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); closeSearch(); }
+  }, true);
 
   // Keep search results fresh when event data changes
   calendar.subscribe('events', () => panel.update?.());
 
   // ── Search keyboard shortcuts ──
 
-  function ensureSidebarOpen() {
-    const sidebar = document.getElementById('calendar-panel');
-    if (sidebar.classList.contains('collapsed')) sidebar.classList.remove('collapsed');
-    if (isNarrowScreen() && !sidebar.classList.contains('open')) sidebar.classList.add('open');
-  }
-
   calendar.registerAction('ui.search', {
     name: 'Search events', category: 'UI',
     zone: ['global'],
     defaults: ['/', 'Ctrl+f'],
-    handler: () => { ensureSidebarOpen(); panel.focusFuzzy(); },
+    handler: () => openSearch('fuzzy'),
   });
 
   calendar.registerAction('ui.search-regex', {
     name: 'Search events (regex)', category: 'UI',
     zone: ['global'],
     defaults: ['Ctrl+Shift+f'],
-    handler: () => { ensureSidebarOpen(); panel.focusRegex(); },
+    handler: () => openSearch('regex'),
   });
 
   // ── Search scope toggles ──
